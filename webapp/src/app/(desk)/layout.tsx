@@ -1,4 +1,5 @@
 import {
+  getAiStatus,
   getCurrentUser,
   getLastWritten,
   getMonthSummary,
@@ -12,6 +13,7 @@ import { connection } from 'next/server';
 import { MiniCalendar } from '@/components/calendar/mini-calendar';
 import { DeskShell } from '@/components/desk/desk-shell';
 import { HappyReminderNote } from '@/components/desk/happy-reminder-note';
+import { AiStatusProvider } from '@/components/providers/ai-status';
 import { TimezoneSync } from '@/components/journal/timezone-sync';
 import { UndoProvider } from '@/components/journal/undo-toast';
 import { Logo } from '@/components/ui/logo';
@@ -33,34 +35,41 @@ export default async function DeskLayout({ children }: { children: React.ReactNo
   if (!user) return <NotReady />;
 
   const today = todayIn(user.timezone);
-  const [last, reminder, month] = await Promise.all([
+  const [last, reminder, month, ai] = await Promise.all([
     getLastWritten(user),
     pickHappyReminder(user),
     getMonthSummary(user, monthOf(today)),
+    // AI being unavailable must never break the journal.
+    getAiStatus(user).catch((error: unknown) => {
+      console.error('AI status unavailable:', (error as Error).name);
+      return null;
+    }),
   ]);
   const welcome = welcomeMessage(last, today, user.name);
 
   return (
     <UndoProvider>
-      <TimezoneSync current={user.timezone} />
-      <DeskShell
-        today={today}
-        sidebar={
-          <>
-            <Logo />
-            <MiniCalendar initial={month} />
-            <section aria-label="Welcome" className="px-frame px-paper m-1 px-4 py-3">
-              <h2 className="font-display text-xl leading-tight font-bold text-meadow">
-                {welcome.title}
-              </h2>
-              <p className="mt-1 font-hand text-xl leading-[22px]">{welcome.detail}</p>
-            </section>
-            <HappyReminderNote reminder={reminder} today={today} />
-          </>
-        }
-      >
-        {children}
-      </DeskShell>
+      <AiStatusProvider status={ai}>
+        <TimezoneSync current={user.timezone} />
+        <DeskShell
+          today={today}
+          sidebar={
+            <>
+              <Logo />
+              <MiniCalendar initial={month} />
+              <section aria-label="Welcome" className="px-frame px-paper m-1 px-4 py-3">
+                <h2 className="font-display text-xl leading-tight font-bold text-meadow">
+                  {welcome.title}
+                </h2>
+                <p className="mt-1 font-hand text-xl leading-[22px]">{welcome.detail}</p>
+              </section>
+              <HappyReminderNote reminder={reminder} today={today} />
+            </>
+          }
+        >
+          {children}
+        </DeskShell>
+      </AiStatusProvider>
     </UndoProvider>
   );
 }

@@ -71,6 +71,18 @@ docker compose --profile tools up -d adminer   # DB browser at http://localhost:
 pnpm db:studio                                 # Drizzle Studio
 ```
 
+## AI helper for reframes (optional)
+
+Journey can reflect with you and suggest kinder thoughts while you write a reframe (plan §5). It never touches gratitude entries, and only sends a reframe when you press a button. Pick a provider in `.env`:
+
+| Provider | `.env` | Where your text goes |
+|---|---|---|
+| **Local** (Ollama, LM Studio, llama.cpp, vLLM…) | `LLM_PROVIDER=local`, `LOCAL_LLM_BASE_URL` (from Docker: `http://host.docker.internal:11434/v1` for Ollama, `:1234/v1` for LM Studio), optional `LOCAL_LLM_MODEL` | 🏠 Stays on your machine |
+| **Anthropic** | `LLM_PROVIDER=anthropic`, `ANTHROPIC_API_KEY` (model defaults to `claude-haiku-5-5`) | ☁️ Anthropic, after you consent |
+| **OpenAI** | `LLM_PROVIDER=openai`, `OPENAI_API_KEY`, `OPENAI_MODEL` (a small, fast one) | ☁️ OpenAI, after you consent |
+
+Then restart the app. In **Settings** (wind chime → *AI helper & more settings*) you can switch between configured providers, set the model, **Test connection**, turn the helper off, and set a monthly token cap for cloud use. API keys stay in `.env`; they're never stored in the database or sent to the browser. A crisis check runs in the app before anything is sent to a model (plan §5.6).
+
 ## Scripts
 
 Run from the repo root (they delegate to the right package). Inside a package, its own `pnpm <script>` works too.
@@ -90,7 +102,7 @@ Run from the repo root (they delegate to the right package). Inside a package, i
 
 ## Tests
 
-Unit tests need nothing. Integration and end-to-end tests need the database container (`docker compose up -d db`) and use a **separate `journey_test` database** that they create, migrate and wipe themselves, so your real journal is never touched. The first time, install the browser for e2e: `cd webapp && npx playwright install chromium`.
+Unit tests need nothing. Integration and end-to-end tests need the database container (`docker compose up -d db`) and use a **separate `journey_test` database** that they create, migrate and wipe themselves, so your real journal is never touched. AI tests talk to a small mock LLM server (`backend/tests/support/mock-llm.mjs`), never a real model. The first time, install the browser for e2e: `cd webapp && npx playwright install chromium`.
 
 ## Security note
 

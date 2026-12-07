@@ -71,10 +71,16 @@ function toEntryView(entry: EntryRow, reframe: ReframeDetailRow | null): EntryVi
             moodBefore: reframe.moodBefore,
             moodAfter: reframe.moodAfter,
             status: reframe.status,
+            aiProvider: aiProviderOf(reframe.aiProvider),
+            aiModel: reframe.aiModel,
+            aiTranscript: reframe.aiTranscript ?? null,
           }
         : null,
   };
 }
+
+const aiProviderOf = (v: string | null) =>
+  v === 'local' || v === 'anthropic' || v === 'openai' ? v : null;
 
 /** Get-or-create the journal day row for `date`, returning its id. */
 async function ensureDay(tx: Executor, owner: Owner, date: IsoDate): Promise<string> {
@@ -220,17 +226,25 @@ export async function createReframeEntry(
       })
       .returning();
     if (!entry) throw new Error('Failed to insert entry');
-    await tx.insert(reframeDetails).values({
-      entryId: entry.id,
-      emotions: data.emotions,
-      automaticThought: data.automaticThought,
-      finalReframe: data.finalReframe,
-      moodBefore: data.moodBefore,
-      moodAfter: data.moodAfter,
-      status: data.finalReframe ? 'complete' : 'draft',
-    });
+    await tx.insert(reframeDetails).values({ entryId: entry.id, ...reframeDetail(data) });
     return loadEntryView(tx, entry.id);
   });
+}
+
+/** The reframe_details columns for a validated reframe (complete once a reframe is written). */
+function reframeDetail(data: z.output<typeof reframeInputSchema>) {
+  return {
+    emotions: data.emotions,
+    automaticThought: data.automaticThought,
+    thinkingTraps: data.thinkingTraps,
+    finalReframe: data.finalReframe,
+    moodBefore: data.moodBefore,
+    moodAfter: data.moodAfter,
+    status: data.finalReframe ? ('complete' as const) : ('draft' as const),
+    aiProvider: data.aiProvider,
+    aiModel: data.aiModel,
+    aiTranscript: data.aiTranscript,
+  };
 }
 
 export async function updateGratitudeEntry(
@@ -262,14 +276,7 @@ export async function updateReframeEntry(
     if (entry.type !== 'reframe')
       throw new JournalError('not_found', 'That entry couldn’t be found.');
     await tx.update(entries).set({ body: data.situation }).where(eq(entries.id, entry.id));
-    const detail = {
-      emotions: data.emotions,
-      automaticThought: data.automaticThought,
-      finalReframe: data.finalReframe,
-      moodBefore: data.moodBefore,
-      moodAfter: data.moodAfter,
-      status: data.finalReframe ? ('complete' as const) : ('draft' as const),
-    };
+    const detail = reframeDetail(data);
     await tx
       .insert(reframeDetails)
       .values({ entryId: entry.id, ...detail })
@@ -302,6 +309,9 @@ export async function deleteEntry(owner: Owner, entryId: string): Promise<Delete
             moodBefore: reframe.moodBefore,
             moodAfter: reframe.moodAfter,
             status: reframe.status,
+            aiProvider: aiProviderOf(reframe.aiProvider),
+            aiModel: reframe.aiModel,
+            aiTranscript: reframe.aiTranscript ?? null,
           }
         : null,
     };
@@ -349,6 +359,9 @@ export async function restoreEntry(owner: Owner, snapshot: unknown): Promise<Ent
         moodBefore: r?.moodBefore ?? null,
         moodAfter: r?.moodAfter ?? null,
         status: r?.status ?? 'draft',
+        aiProvider: r?.aiProvider ?? null,
+        aiModel: r?.aiModel ?? null,
+        aiTranscript: r?.aiTranscript ?? null,
       });
     }
     // Re-check ownership (the id might belong to someone else's existing entry).

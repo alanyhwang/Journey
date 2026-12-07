@@ -1,12 +1,14 @@
 'use client';
 
 import { EMOTIONS, MAX_TEXT, type EntryView } from '@journey/backend/shared';
-import { useActionState, useEffect, useMemo, useRef } from 'react';
+import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 
 import { saveReframeAction, type ActionState } from '@/app/actions/journal';
 import { FlowerRating } from '@/components/ui/flower-rating';
 import { CloseIcon, CloudToSunIcon } from '@/components/ui/icons';
 import { WoodenButton } from '@/components/ui/wooden-button';
+
+import { ReframeAssistant } from './ai/reframe-assistant';
 
 const initial: ActionState = { ok: false };
 
@@ -48,6 +50,10 @@ export function ReframePanel({
   }, [state, onClose]);
 
   const r = entry?.reframe;
+  const formRef = useRef<HTMLFormElement>(null);
+  // Controlled so a suggestion from Journey can be dropped in (then edited freely).
+  const [finalReframe, setFinalReframe] = useState(r?.finalReframe ?? '');
+  const finalRef = useRef<HTMLTextAreaElement>(null);
   const titleId = `reframe-title-${entryId ?? 'new'}`;
 
   return (
@@ -58,6 +64,7 @@ export function ReframePanel({
       className="paper-dialog px-frame m-auto max-h-[90dvh] w-[min(760px,92vw)] bg-paper p-0 text-ink"
     >
       <form
+        ref={formRef}
         action={formAction}
         className="wood-scroll flex max-h-[90dvh] flex-col gap-5 px-8 pt-6 pb-7"
       >
@@ -80,7 +87,7 @@ export function ReframePanel({
         </header>
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-extrabold tracking-[0.12em] text-ink-soft uppercase">
+          <span className="text-xs font-bold tracking-[0.12em] text-ink-soft uppercase">
             1 · What happened?
           </span>
           <textarea
@@ -95,7 +102,7 @@ export function ReframePanel({
         </label>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1.5 text-xs font-extrabold tracking-[0.12em] text-ink-soft uppercase">
+          <legend className="mb-1.5 text-xs font-bold tracking-[0.12em] text-ink-soft uppercase">
             2 · How did you feel?
           </legend>
           <div className="flex flex-wrap gap-1.5">
@@ -125,7 +132,7 @@ export function ReframePanel({
         </fieldset>
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-extrabold tracking-[0.12em] text-ink-soft uppercase">
+          <span className="text-xs font-bold tracking-[0.12em] text-ink-soft uppercase">
             3 · What went through your mind?
           </span>
           <textarea
@@ -137,14 +144,25 @@ export function ReframePanel({
           />
         </label>
 
+        <ReframeAssistant
+          formRef={formRef}
+          saved={r}
+          onUseReframe={(text) => {
+            setFinalReframe(text);
+            finalRef.current?.focus();
+          }}
+        />
+
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-extrabold tracking-[0.12em] text-meadow uppercase">
+          <span className="text-xs font-bold tracking-[0.12em] text-meadow uppercase">
             4 · A kinder, more balanced way to see it
           </span>
           <textarea
+            ref={finalRef}
             name="finalReframe"
             maxLength={MAX_TEXT}
-            defaultValue={r?.finalReframe ?? ''}
+            value={finalReframe}
+            onChange={(e) => setFinalReframe(e.target.value)}
             placeholder="What would you tell a friend in this situation?"
             className={`${field} min-h-[70px]`}
           />

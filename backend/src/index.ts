@@ -27,4 +27,15 @@ export { pickHappyReminder } from './reminders/happy-reminder';
 export { DEFAULT_PREFERENCES, getPreferences, updatePreferences } from './users/preferences';
 export { syncBrowserTimezone } from './users/timezone';
 
+// AI reframing (phase 5)
+export {
+  getAiStatus,
+  getCrisisResources,
+  reflectOnMoment,
+  suggestReframes,
+  testAiConnection,
+} from './ai/service';
+export { getAiSettings, recordCloudConsent, updateAiSettings } from './ai/settings';
+export { isAiError } from './ai/types';
+
 export * from './shared';

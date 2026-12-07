@@ -33,6 +33,10 @@ describe('reframeInputSchema', () => {
       finalReframe: '',
       moodBefore: null,
       moodAfter: null,
+      thinkingTraps: [],
+      aiProvider: null,
+      aiModel: null,
+      aiTranscript: null,
     });
   });
 

@@ -5,8 +5,10 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   real,
   smallint,
   text,
@@ -47,11 +49,16 @@ export const settings = pgTable('settings', {
     .references(() => users.id, { onDelete: 'cascade' }),
 
   // AI (plan §5). Keys are never stored here — only which provider/model to use.
-  aiEnabled: boolean('ai_enabled').notNull().default(false),
-  aiProvider: aiProvider('ai_provider').notNull().default('off'),
+  /** The user's AI on/off switch (AI also needs a configured provider in .env). */
+  aiEnabled: boolean('ai_enabled').notNull().default(true),
+  /** null = follow LLM_PROVIDER from .env until a provider is picked in settings. */
+  aiProvider: aiProvider('ai_provider'),
+  /** null = the provider's default model from .env. */
   aiModel: text('ai_model'),
   aiBaseUrl: text('ai_base_url'),
   cloudAiConsentedAt: timestamp('cloud_ai_consented_at', { withTimezone: true }),
+  /** Which cloud provider the consent above was given for (plan §5.6). */
+  cloudAiConsentProvider: aiProvider('cloud_ai_consent_provider'),
   monthlyTokenCap: integer('monthly_token_cap'),
 
   // Sound (plan §3.12): ambient off, UI + typing on, pencil-on-paper by default.
@@ -145,6 +152,11 @@ export const reframeDetails = pgTable(
     moodBefore: smallint('mood_before'),
     moodAfter: smallint('mood_after'),
     status: reframeStatus('status').notNull().default('draft'),
+    /** Which AI helped with this reframe (phase 5), if any — shown on the card. */
+    aiProvider: text('ai_provider'),
+    aiModel: text('ai_model'),
+    /** The reflection conversation, kept with the entry: [{ role, content }]. */
+    aiTranscript: jsonb('ai_transcript').$type<{ role: 'user' | 'assistant'; content: string }[]>(),
   },
   (t) => [
     check('reframe_mood_before_range', sql`${t.moodBefore} between 0 and 5`),
@@ -171,6 +183,25 @@ export const resurfaced = pgTable(
     shownAt: timestamp('shown_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('resurfaced_user_shown_idx').on(t.userId, t.shownAt)],
+);
+
+// ── AI usage (phase 5) ───────────────────────────────────────────────────────
+
+/** Tokens sent to cloud AI providers per month, for the usage counter and soft cap. */
+export const aiUsage = pgTable(
+  'ai_usage',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** YYYY-MM in the user's timezone. */
+    yearMonth: text('year_month').notNull(),
+    provider: aiProvider('provider').notNull(),
+    inputTokens: integer('input_tokens').notNull().default(0),
+    outputTokens: integer('output_tokens').notNull().default(0),
+    requests: integer('requests').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.yearMonth, t.provider] })],
 );
 
 export type User = typeof users.$inferSelect;

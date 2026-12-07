@@ -10,6 +10,10 @@ export interface ReframeView {
   moodBefore: number | null;
   moodAfter: number | null;
   status: 'draft' | 'complete';
+  /** Which AI helped (phase 5), or null for a reframe written by hand. */
+  aiProvider: 'local' | 'anthropic' | 'openai' | null;
+  aiModel: string | null;
+  aiTranscript: { role: 'user' | 'assistant'; content: string }[] | null;
 }
 
 export interface EntryView {

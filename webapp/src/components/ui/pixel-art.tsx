@@ -166,6 +166,41 @@ export const BookIcon = icon([
   '...###...',
 ]);
 
+/** A little house: the AI runs on your own machine. */
+export const HomeIcon = icon([
+  '....#....',
+  '...###...',
+  '..#####..',
+  '.#######.',
+  '#########',
+  '.#.....#.',
+  '.#.##..#.',
+  '.#.##..#.',
+  '.#######.',
+]);
+
+/** A cloud: the AI runs at a cloud provider. */
+export const CloudIcon = icon([
+  '...###....',
+  '..#####...',
+  '.#######..',
+  '.########.',
+  '##########',
+  '##########',
+  '.########.',
+]);
+
+/** A small sparkle, for things Journey suggests. */
+export const SparkleIcon = icon([
+  '...#...',
+  '...#...',
+  '..###..',
+  '#######',
+  '..###..',
+  '...#...',
+  '...#...',
+]);
+
 /** Six-dot grip: "this can be dragged". */
 export const GripIcon = icon([
   '##..##',

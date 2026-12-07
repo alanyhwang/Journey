@@ -44,6 +44,17 @@ function text(formData: FormData, key: string): string {
   return typeof raw === 'string' ? raw : '';
 }
 
+/** The reflection conversation, sent as JSON in a hidden field (null when there was none). */
+function transcriptFrom(formData: FormData): ReframeInput['aiTranscript'] {
+  const raw = text(formData, 'aiTranscript');
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as ReframeInput['aiTranscript'];
+  } catch {
+    return null;
+  }
+}
+
 async function run(mutation: () => Promise<unknown>): Promise<ActionState> {
   try {
     await mutation();
@@ -88,6 +99,13 @@ export async function saveReframeAction(
     finalReframe: text(formData, 'finalReframe'),
     moodBefore: moodFrom(formData, 'moodBefore'),
     moodAfter: moodFrom(formData, 'moodAfter'),
+    // Phase 5: what the AI helped with (validated by the backend; casts only satisfy TS).
+    thinkingTraps: formData
+      .getAll('thinkingTraps')
+      .filter((v): v is string => typeof v === 'string') as ReframeInput['thinkingTraps'],
+    aiProvider: (text(formData, 'aiProvider') || null) as ReframeInput['aiProvider'],
+    aiModel: text(formData, 'aiModel') || null,
+    aiTranscript: transcriptFrom(formData),
   };
   return run(() =>
     'entryId' in target

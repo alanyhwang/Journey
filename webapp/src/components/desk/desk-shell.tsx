@@ -239,12 +239,12 @@ export function DeskShell({
       {/* The column itself lets clicks through to the meadow; only the journal catches them. */}
       <div
         inert={sceneMode}
-        className={`flex min-h-0 items-start justify-center ${away('translate-y-6')} pointer-events-none`}
+        className={`flex min-h-0 items-center justify-center ${away('translate-y-6')} pointer-events-none`}
       >
         <div
           ref={journal}
           data-testid="journal"
-          className={`flex w-full max-w-[860px] pt-4 data-dragging:z-30 data-dragging:[will-change:translate] ${sceneMode ? '' : 'pointer-events-auto'}`}
+          className={`flex w-full max-w-[860px] data-dragging:z-30 data-dragging:[will-change:translate] ${sceneMode ? '' : 'pointer-events-auto'}`}
           style={{ translate: `${offset.x}px ${offset.y}px` }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}

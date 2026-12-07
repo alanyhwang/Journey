@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { PixelArt } from '@/components/ui/pixel-art';
@@ -109,6 +110,14 @@ export function ComfortControl() {
               onChange={(v) => void update({ hideAnimals: v })}
             />
           </div>
+          <Link
+            href="/settings"
+            data-sound="tick"
+            onClick={() => setOpen(false)}
+            className="mt-4 block border-t-2 border-dashed border-[#e3d6bc] pt-3 text-sm font-bold text-meadow hover:underline"
+          >
+            AI helper & more settings →
+          </Link>
         </div>
       ) : null}
 

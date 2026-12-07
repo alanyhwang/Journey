@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { THINKING_TRAP_IDS } from '../ai/thinking-traps';
 import { isIsoDate } from '../dates';
 import { EMOTIONS, MAX_EMOTIONS, MAX_TEXT } from './constants';
 
@@ -24,6 +25,19 @@ export const gratitudeInputSchema = z.object({
 });
 export type GratitudeInput = z.input<typeof gratitudeInputSchema>;
 
+export const aiProviderSchema = z.enum(['local', 'anthropic', 'openai']);
+
+/** The reflection conversation kept with a reframe (plan §7.1 ai_transcript). */
+export const aiTranscriptSchema = z
+  .array(
+    z.object({
+      role: z.enum(['user', 'assistant']),
+      content: z.string().max(MAX_TEXT * 2),
+    }),
+  )
+  .max(12);
+export type AiTranscript = z.infer<typeof aiTranscriptSchema>;
+
 export const reframeInputSchema = z.object({
   /** What happened — stored as the entry body. */
   situation: requiredText('The situation'),
@@ -36,6 +50,15 @@ export const reframeInputSchema = z.object({
   finalReframe: optionalText('The reframe').default(''),
   moodBefore: moodSchema.default(null),
   moodAfter: moodSchema.default(null),
+  /** Phase 5: what the AI helped with, if it did. */
+  thinkingTraps: z
+    .array(z.enum(THINKING_TRAP_IDS))
+    .max(6)
+    .default([])
+    .transform((list) => [...new Set(list)]),
+  aiProvider: aiProviderSchema.nullable().default(null),
+  aiModel: z.string().trim().max(200).nullable().default(null),
+  aiTranscript: aiTranscriptSchema.nullable().default(null),
 });
 export type ReframeInput = z.input<typeof reframeInputSchema>;
 
@@ -57,6 +80,9 @@ export const deletedEntrySchema = z.object({
       moodBefore: moodSchema,
       moodAfter: moodSchema,
       status: z.enum(['draft', 'complete']),
+      aiProvider: aiProviderSchema.nullable().default(null),
+      aiModel: z.string().max(200).nullable().default(null),
+      aiTranscript: aiTranscriptSchema.nullable().default(null),
     })
     .nullable(),
 });

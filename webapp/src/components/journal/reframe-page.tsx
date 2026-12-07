@@ -1,10 +1,10 @@
 'use client';
 
-import type { EntryView } from '@journey/backend/shared';
+import { thinkingTrap, type EntryView } from '@journey/backend/shared';
 import { useCallback, useState } from 'react';
 
 import { FlowerRow } from '@/components/ui/felt-flower';
-import { CloudToSunIcon, PlusIcon } from '@/components/ui/icons';
+import { CloudToSunIcon, PlusIcon, SparkleIcon } from '@/components/ui/icons';
 import { WoodenButton } from '@/components/ui/wooden-button';
 
 import { DeleteControl } from './delete-control';
@@ -82,6 +82,14 @@ function ReframeCard({ entry, onOpen }: { entry: EntryView; onOpen: () => void }
           }`}
         >
           {complete ? 'Reframed' : 'Draft'}
+          {r?.aiProvider ? (
+            <span
+              className="ml-2 inline-flex items-center gap-1 text-meadow"
+              title="Journey helped with this one"
+            >
+              <SparkleIcon scale={1} /> with Journey
+            </span>
+          ) : null}
         </span>
         <div>
           {label('Situation')}
@@ -99,6 +107,19 @@ function ReframeCard({ entry, onOpen }: { entry: EntryView; onOpen: () => void }
           <div>
             {label('Reframe', true)}
             <p className="line-clamp-3 font-hand text-[22px] leading-[22px]">{r.finalReframe}</p>
+          </div>
+        ) : null}
+        {r && r.thinkingTraps.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {r.thinkingTraps.map((id) => (
+              <span
+                key={id}
+                title={thinkingTrap(id)?.hint}
+                className="bg-[#efe3c8] px-2 py-0.5 text-xs font-bold text-ink"
+              >
+                {thinkingTrap(id)?.name ?? id}
+              </span>
+            ))}
           </div>
         ) : null}
         {r && r.emotions.length > 0 ? (

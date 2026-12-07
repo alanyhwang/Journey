@@ -21,6 +21,11 @@ const envSchema = z.object({
   ANTHROPIC_MODEL: z.string().default('claude-haiku-5-5'),
   OPENAI_API_KEY: optional,
   OPENAI_MODEL: optional,
+  /** Optional: an OpenAI-compatible cloud endpoint other than api.openai.com. */
+  OPENAI_BASE_URL: optional,
+
+  /** Optional JSON array of { name, contact, url? } replacing the built-in crisis lines. */
+  CRISIS_RESOURCES: optional,
 });
 
 export type Env = z.infer<typeof envSchema>;
