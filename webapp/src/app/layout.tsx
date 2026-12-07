@@ -6,7 +6,7 @@ import {
   type Preferences,
 } from '@journey/backend';
 import type { Metadata } from 'next';
-import { Caveat, Gochi_Hand, Nunito, Patrick_Hand } from 'next/font/google';
+import { Pixelify_Sans, VT323 } from 'next/font/google';
 import { connection } from 'next/server';
 
 import { BookMemoryProvider } from '@/components/providers/book-memory';
@@ -14,24 +14,18 @@ import { ComfortControl } from '@/components/providers/comfort-control';
 import { PreferencesProvider } from '@/components/providers/preferences-provider';
 import { MeadowScene } from '@/components/scene/meadow-scene';
 import { SceneProvider } from '@/components/scene/scene-provider';
-import { SvgFilters } from '@/components/ui/svg-filters';
 import { positionOfDate } from '@/lib/scene/position';
 import type { Hemisphere } from '@/lib/season';
 
 import './globals.css';
 
-const caveat = Caveat({ subsets: ['latin'], variable: '--font-caveat' });
-const patrickHand = Patrick_Hand({
-  subsets: ['latin'],
-  weight: '400',
-  variable: '--font-patrick-hand',
-});
-const gochiHand = Gochi_Hand({ subsets: ['latin'], weight: '400', variable: '--font-gochi-hand' });
-const nunito = Nunito({ subsets: ['latin'], variable: '--font-nunito' });
+/* Pixel theme (ASSETS.md §1): Pixelify Sans for the interface, VT323 for what you write. */
+const pixelify = Pixelify_Sans({ subsets: ['latin'], variable: '--font-pixelify' });
+const vt323 = VT323({ subsets: ['latin'], weight: '400', variable: '--font-vt323' });
 
 export const metadata: Metadata = {
   title: 'Journey',
-  description: 'A sunny meadow scrapbook for gratitude & gentle reframing.',
+  description: 'A pixel meadow journal for gratitude & gentle reframing.',
 };
 
 /** What every page needs from the user: comfort preferences + where "today" is in the year. */
@@ -61,10 +55,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang="en"
       data-reduced-motion={String(preferences.reducedMotion)}
-      className={`${caveat.variable} ${patrickHand.variable} ${gochiHand.variable} ${nunito.variable}`}
+      className={`${pixelify.variable} ${vt323.variable}`}
     >
       <body className="min-h-dvh antialiased">
-        <SvgFilters />
         <PreferencesProvider initial={preferences}>
           <SceneProvider todayPosition={positionOfDate(today)} hemisphere={hemisphere}>
             {/* The meadow lives behind every page and persists across navigations. */}

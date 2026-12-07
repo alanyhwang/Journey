@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { PixelArt } from '@/components/ui/pixel-art';
+
 import { usePreferences } from './preferences-provider';
 
 const STYLES = [
@@ -36,15 +38,15 @@ export function ComfortControl() {
   }, [open]);
 
   return (
-    <div ref={wrapper} className="fixed right-3 bottom-3 z-40 flex flex-col items-end gap-3">
+    <div ref={wrapper} className="fixed right-4 bottom-3 z-40 flex flex-col items-end gap-2">
       {open ? (
         <div
           id={panelId}
           role="dialog"
           aria-label="Sound & comfort"
-          className="w-[300px] rounded-hand border-2 border-ink bg-paper bg-grain p-5 shadow-panel"
+          className="px-frame px-paper m-1 w-[300px] p-5"
         >
-          <p className="font-display text-3xl font-bold">Sound & comfort</p>
+          <p className="font-display text-2xl font-bold">Sound & comfort</p>
 
           <div className="mt-3 flex flex-col gap-3">
             <Toggle
@@ -61,13 +63,13 @@ export function ComfortControl() {
               disabled={!p.typingSoundEnabled}
               className="flex flex-col gap-1 pl-1 disabled:opacity-50"
             >
-              <legend className="mb-1 text-xs font-extrabold tracking-[0.12em] text-ink-soft uppercase">
+              <legend className="mb-1 text-xs font-bold tracking-[0.12em] text-ink-soft uppercase">
                 Typing style
               </legend>
               {STYLES.map((s) => (
                 <label
                   key={s.value}
-                  className="flex cursor-pointer items-center gap-2 font-hand text-lg"
+                  className="flex cursor-pointer items-center gap-2 font-hand text-xl"
                 >
                   <input
                     type="radio"
@@ -82,7 +84,7 @@ export function ComfortControl() {
               ))}
             </fieldset>
             <label className="flex flex-col gap-1">
-              <span className="text-xs font-extrabold tracking-[0.12em] text-ink-soft uppercase">
+              <span className="text-xs font-bold tracking-[0.12em] text-ink-soft uppercase">
                 Volume
               </span>
               <input
@@ -117,7 +119,7 @@ export function ComfortControl() {
         aria-controls={open ? panelId : undefined}
         data-sound="tick"
         onClick={() => setOpen((v) => !v)}
-        className="flex size-11 cursor-pointer items-center justify-center rounded-full border-2 border-ink bg-paper shadow-panel hover:bg-page"
+        className="px-frame px-btn m-1 flex size-10 items-center justify-center"
       >
         <WindChimeIcon muted={!p.uiSoundEnabled && !p.typingSoundEnabled} />
       </button>
@@ -135,7 +137,7 @@ function Toggle({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-3 font-hand text-lg">
+    <label className="flex cursor-pointer items-center justify-between gap-3 font-hand text-xl">
       {label}
       <input
         type="checkbox"
@@ -147,31 +149,41 @@ function Toggle({
       />
       <span
         aria-hidden="true"
-        className="relative h-6 w-11 shrink-0 rounded-full border-2 border-ink bg-[#e6dcc6] transition-colors peer-checked:bg-leaf peer-focus-visible:outline-3 peer-focus-visible:outline-meadow after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-paper after:transition-transform peer-checked:after:translate-x-5"
+        className="relative h-6 w-11 shrink-0 border-[3px] border-ink bg-[#e6dcc6] peer-checked:bg-leaf peer-focus-visible:outline-3 peer-focus-visible:outline-meadow after:absolute after:top-0.5 after:left-0.5 after:size-3.5 after:bg-paper after:shadow-[inset_-2px_-2px_0_rgb(58_42_30/0.25)] after:[transition:transform_120ms_steps(3)] peer-checked:after:translate-x-[19px]"
       />
     </label>
   );
 }
 
+const CHIME = [
+  '.....kkkkkkkkk.....',
+  '...kk....k....kk...',
+  '..k.k....k....k.k..',
+  '....k....k....k....',
+  '....k....k....k....',
+  '...kbk...k....k....',
+  '...kbk..kyk..krk...',
+  '...kbk..kyk..krk...',
+  '...kkk..kyk..krk...',
+  '........kyk..kkk...',
+  '........kkk........',
+];
+
+/** Pixel wind chime (sky, sunshine and rose tubes); a red slash when all sound is off. */
 function WindChimeIcon({ muted }: { muted: boolean }) {
   return (
-    <svg
-      width="26"
-      height="26"
-      viewBox="0 0 26 26"
-      aria-hidden="true"
-      fill="none"
-      stroke="#4A3527"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-    >
-      <path d="M5 6 Q13 1 21 6" />
-      <path d="M13 2.5v1.5" />
-      <path d="M8 5.5v9M13 4.5v12M18 5.5v8" />
-      <rect x="6.6" y="14.5" width="2.8" height="5" rx="1.2" fill="#A9D8F0" />
-      <rect x="11.6" y="16.5" width="2.8" height="6" rx="1.2" fill="#F6C744" />
-      <rect x="16.6" y="13.5" width="2.8" height="4.5" rx="1.2" fill="#E58C8A" />
-      {muted ? <path d="M3 23L23 3" stroke="#A3402C" strokeWidth="2.2" /> : null}
-    </svg>
+    <span className="relative">
+      <PixelArt
+        grid={CHIME}
+        scale={2}
+        colors={{ k: '#3A2A1E', b: '#A9D8F0', y: '#F6C744', r: '#E58C8A' }}
+      />
+      {muted ? (
+        <span
+          aria-hidden="true"
+          className="absolute top-1/2 left-0 h-[3px] w-full -rotate-45 bg-[#a3402c]"
+        />
+      ) : null}
+    </span>
   );
 }

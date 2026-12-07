@@ -2,8 +2,8 @@
 @import './scene.css';
 
 /*
- * Design tokens — source of truth: ASSETS.md §1 (style tile v0.1).
- * Season palettes: plan.md §4.2 (wired up in phase 4).
+ * Pixel theme (ASSETS.md §1) — matches the pixel-art meadow: square corners with notched
+ * pixel frames, flat colours with a 1-unit bevel, chunky wooden buttons, pixel fonts.
  */
 @theme {
   --color-sunshine: #f6c744;
@@ -14,146 +14,158 @@
   --color-oak: #a86b3c;
   --color-walnut: #6b4226;
   --color-walnut-dark: #5a361d;
-  --color-paper: #fffbf0;
-  --color-page: #fffdf6;
+  --color-paper: #fff8e7;
+  --color-page: #fffcf2;
   --color-desk: #f7f0dd;
-  --color-ink: #4a3527;
+  --color-ink: #3a2a1e;
   --color-ink-soft: #6b5444;
   --color-cream: #fff4dc;
   --color-leaf-shadow: #d7ebc4;
 }
 
-/* Fonts come from next/font (layout.tsx) as CSS variables. */
+/* Fonts come from next/font (layout.tsx): Pixelify Sans for UI, VT323 for writing. */
 @theme inline {
-  --font-display: var(--font-caveat), cursive;
-  --font-hand: var(--font-patrick-hand), cursive;
-  --font-note: var(--font-gochi-hand), cursive;
-  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
-}
-
-/*
- * ── Procedural textures ─────────────────────────────────────────────────────
- * SVG turbulence noise as data URIs (ASSETS.md §1, docs/asset-sources.md §7): paper grain
- * and wood streaks with no image files. Tinted in ink brown so they read as fibres, not grey.
- */
-:root {
-  --tex-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.29 0 0 0 0 0.21 0 0 0 0 0.15 0 0 0 0.11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --tex-wood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='160'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.32' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.22 0 0 0 0 0.12 0 0 0 0 0.05 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
-}
-
-/* ── Hand-made surfaces (ASSETS.md §1 "Line & shape", "Components") ───────── */
-
-/* Paper grain for pages, sheets and panels. */
-@utility bg-grain {
-  background-image: var(--tex-paper);
-}
-/* The desk behind everything (until the meadow arrives in phase 4). */
-@utility paper-desk {
-  background-color: var(--color-desk);
-  background-image: var(--tex-paper);
-  background-size: 320px 320px;
-}
-
-/* Uneven radii read as hand-cut paper. */
-@utility rounded-hand {
-  border-radius: 18px 26px 16px 24px / 24px 16px 26px 18px;
-}
-@utility rounded-hand-alt {
-  border-radius: 24px 16px 26px 18px / 18px 26px 16px 24px;
-}
-@utility shadow-panel {
-  box-shadow: 4px 5px 0 rgb(74 53 39 / 0.12);
-}
-@utility shadow-card {
-  box-shadow: 2px 4px 10px rgb(74 53 39 / 0.14);
-}
-@utility bg-wood {
-  background-color: #b5773f;
-  background-image:
-    var(--tex-wood), radial-gradient(circle at 34% 28%, #d9a468 0, #b5773f 45%, #8e5427 100%);
-  background-size:
-    300px 80px,
-    100% 100%;
-}
-@utility bg-wood-dark {
-  background-color: #6b4226;
-  background-image:
-    var(--tex-wood), radial-gradient(ellipse at 30% 10%, #8a5a34 0, #6b4226 55%, #4f2f18 100%);
-  background-size:
-    600px 160px,
-    100% 100%;
-}
-/* Ruled journal paper (lines only — the card underneath carries the grain). */
-@utility bg-ruled {
-  background-image: repeating-linear-gradient(
-    180deg,
-    transparent 0 29px,
-    rgb(169 216 240 / 0.55) 29px 30px
-  );
+  --font-display: var(--font-pixelify), ui-monospace, monospace;
+  --font-hand: var(--font-vt323), ui-monospace, monospace;
+  --font-note: var(--font-pixelify), ui-monospace, monospace;
+  --font-sans: var(--font-pixelify), ui-monospace, monospace;
 }
 
 @layer components {
-  /* Wooden-scroll overflow for long pages (plan D6). */
+  /*
+   * Pixel frame: a 1-unit ink border drawn with box-shadows outside the box, which leaves
+   * the corners notched (the classic pixel-art window), plus an inner bevel and a blocky
+   * drop shadow. Give framed elements a little margin — the frame sits outside.
+   */
+  .px-frame {
+    --u: 4px;
+    --ink: #3a2a1e;
+    --hi: rgb(255 255 255 / 0.6);
+    --lo: rgb(58 42 30 / 0.16);
+    --drop: rgb(30 22 14 / 0.3);
+    box-shadow:
+      0 calc(var(--u) * -1) 0 0 var(--ink),
+      0 var(--u) 0 0 var(--ink),
+      calc(var(--u) * -1) 0 0 0 var(--ink),
+      var(--u) 0 0 0 var(--ink),
+      inset var(--u) var(--u) 0 0 var(--hi),
+      inset calc(var(--u) * -1) calc(var(--u) * -1) 0 0 var(--lo),
+      var(--u) calc(var(--u) * 2) 0 0 var(--drop);
+  }
+  .px-frame-sm {
+    --u: 3px;
+  }
+  .px-flat {
+    --hi: transparent;
+    --lo: transparent;
+    --drop: transparent;
+  }
+
+  /* Paper panels and cards. */
+  .px-paper {
+    background-color: var(--color-paper);
+  }
+  .px-page {
+    background-color: var(--color-page);
+  }
+
+  /* Ruled lines for written entries (crisp 2px lines). */
+  .px-ruled {
+    background-image: repeating-linear-gradient(
+      180deg,
+      transparent 0 26px,
+      rgb(169 216 240 / 0.75) 26px 28px
+    );
+  }
+
+  /* Buttons: paper chips, and chunky wood for the "physical" ones. */
+  .px-btn {
+    cursor: pointer;
+    background-color: var(--color-paper);
+    transition: transform 60ms steps(2);
+  }
+  .px-btn:hover {
+    background-color: #fff2cf;
+  }
+  .px-btn:active {
+    transform: translateY(2px);
+    --drop: transparent;
+  }
+  .px-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  .px-wood {
+    --hi: #d9a468;
+    --lo: #7e4a22;
+    cursor: pointer;
+    color: var(--color-cream);
+    background-color: #b5773f;
+    background-image: repeating-linear-gradient(
+      180deg,
+      transparent 0 7px,
+      rgb(110 63 34 / 0.35) 7px 9px
+    );
+    text-shadow: 2px 2px 0 #5a361d;
+    transition: transform 60ms steps(2);
+  }
+  .px-wood:hover {
+    background-color: #c4864a;
+  }
+  .px-wood:active {
+    transform: translateY(3px);
+    --drop: transparent;
+  }
+  .px-wood:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  .px-leaf {
+    background-color: var(--color-leaf-shadow);
+    color: #2e5e2a;
+  }
+  .px-leaf:hover {
+    background-color: #c5e2ad;
+  }
+
+  /* Inset text fields. */
+  .px-field {
+    background-color: var(--color-page);
+    box-shadow:
+      inset 3px 3px 0 0 rgb(58 42 30 / 0.22),
+      0 -3px 0 0 #3a2a1e,
+      0 3px 0 0 #3a2a1e,
+      -3px 0 0 0 #3a2a1e,
+      3px 0 0 0 #3a2a1e;
+    outline: none;
+  }
+  .px-field:focus {
+    box-shadow:
+      inset 3px 3px 0 0 rgb(58 42 30 / 0.22),
+      0 -3px 0 0 #3f7d3a,
+      0 3px 0 0 #3f7d3a,
+      -3px 0 0 0 #3f7d3a,
+      3px 0 0 0 #3f7d3a;
+  }
+
+  /* Wooden-scroll overflow for long pages (plan D6): chunky pixel scrollbar. */
   .wood-scroll {
     overflow-y: auto;
     scrollbar-color: #a86b3c #efe3c8;
   }
   .wood-scroll::-webkit-scrollbar {
-    width: 16px;
+    width: 14px;
   }
   .wood-scroll::-webkit-scrollbar-track {
     background: #efe3c8;
-    border-radius: 8px;
   }
   .wood-scroll::-webkit-scrollbar-thumb {
-    background: repeating-linear-gradient(0deg, #8e5427 0 3px, #b5773f 3px 8px);
+    background: repeating-linear-gradient(0deg, #8e5427 0 3px, #b5773f 3px 9px);
     border: 3px solid #efe3c8;
-    border-radius: 8px;
   }
 
   /*
-   * Wall-calendar month flip (plan §3.2): the sheet swings over the top hinge.
-   * Next month: the old sheet lifts away. Previous month: the earlier sheet swings back down.
-   * prefers-reduced-motion shortens these to an instant change (see base layer).
-   */
-  @keyframes calendar-lift-away {
-    0% {
-      transform: perspective(1800px) rotateX(0deg);
-      opacity: 1;
-    }
-    70% {
-      opacity: 1;
-    }
-    100% {
-      transform: perspective(1800px) rotateX(105deg);
-      opacity: 0;
-    }
-  }
-  @keyframes calendar-swing-down {
-    0% {
-      transform: perspective(1800px) rotateX(105deg);
-      opacity: 0;
-    }
-    30% {
-      opacity: 1;
-    }
-    100% {
-      transform: perspective(1800px) rotateX(0deg);
-      opacity: 1;
-    }
-  }
-  .calendar-lift-away {
-    transform-origin: top center;
-    animation: calendar-lift-away 620ms cubic-bezier(0.45, 0.05, 0.35, 1) forwards;
-  }
-  .calendar-swing-down {
-    transform-origin: top center;
-    animation: calendar-swing-down 620ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
-  }
-
-  /*
-   * Journal page turn (plan §3.3): one page swings over the spine. Forward, the right page
-   * turns leftwards (hinge on its left edge); back, the left page turns rightwards.
+   * Journal page turn (plan §3.3): one page swings over the spine, in steps like the art.
    * The turning page has two faces — the old page on the front, the new one on the back.
    */
   @keyframes page-turn-forward {
@@ -183,8 +195,8 @@
   }
   .page-turn {
     transform-style: preserve-3d;
-    animation-duration: 760ms;
-    animation-timing-function: cubic-bezier(0.45, 0.05, 0.3, 1);
+    animation-duration: 720ms;
+    animation-timing-function: steps(10, end);
     animation-fill-mode: forwards;
   }
   .page-turn-forward {
@@ -205,22 +217,48 @@
   .page-face-back {
     transform: rotateY(180deg);
   }
-  /* A soft shadow sweeps across the turning page at its steepest point. */
   .page-face::after {
     content: '';
     position: absolute;
     inset: 0;
     pointer-events: none;
-    border-radius: inherit;
-    background: linear-gradient(90deg, rgb(74 53 39 / 0.28), transparent 55%);
-    animation: page-shade 760ms ease-in-out forwards;
+    background: linear-gradient(90deg, rgb(58 42 30 / 0.3), transparent 55%);
+    animation: page-shade 720ms steps(6) forwards;
+  }
+
+  /* The sidebar calendar slides to the next/previous month in pixel steps. */
+  @keyframes cal-slide-forward {
+    from {
+      transform: translateX(40%);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  @keyframes cal-slide-back {
+    from {
+      transform: translateX(-40%);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  .cal-slide-forward {
+    animation: cal-slide-forward 240ms steps(4) both;
+  }
+  .cal-slide-back {
+    animation: cal-slide-back 240ms steps(4) both;
   }
 
   /* Opening the book without a previous spread (e.g. first visit). */
   @keyframes book-open {
     from {
       opacity: 0;
-      transform: translateY(14px) scale(0.985);
+      transform: translateY(12px);
     }
     to {
       opacity: 1;
@@ -228,13 +266,15 @@
     }
   }
   .book-open {
-    animation: book-open 420ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+    animation: book-open 360ms steps(6) both;
   }
 
   /* Pop-out panels (reframe) use the native <dialog>. */
+  dialog.paper-dialog {
+    overflow: visible;
+  }
   dialog.paper-dialog::backdrop {
-    background: rgb(74 53 39 / 0.35);
-    backdrop-filter: blur(2px);
+    background: rgb(58 42 30 / 0.4);
   }
 }
 
@@ -250,8 +290,8 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-meadow);
-    outline-offset: 3px;
+    outline: 3px dashed var(--color-meadow);
+    outline-offset: 4px;
   }
 
   /* OS "reduce motion" or the app's "Calm motion" setting: animations finish instantly

@@ -34,12 +34,13 @@
   background-color: rgb(247 240 221 / 0);
   transition: background-color 600ms ease;
 }
-/* Journal open: blurred, softened, slowed (slowing happens in the render loop). */
+/* Writing: softened and slowed (slowing happens in the render loop) — no blur, so the
+   meadow stays a pleasant backdrop while you type. */
 .meadow-dim .pixel-canvas {
-  filter: blur(2px) saturate(0.9);
+  filter: saturate(0.85);
 }
 .meadow-dim .meadow-veil {
-  background-color: rgb(247 240 221 / 0.42);
+  background-color: rgb(247 240 221 / 0.22);
 }
 
 /* Invisible buttons over animals and scene objects (click, keyboard, screen readers). */

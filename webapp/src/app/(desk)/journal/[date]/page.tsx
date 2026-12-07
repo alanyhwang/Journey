@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { connection } from 'next/server';
 
-import { JournalSpread } from '@/components/journal/journal-spread';
+import { JournalView } from '@/components/journal/journal-view';
 import { formatShortDate } from '@/lib/format-date';
 
 type Props = { params: Promise<{ date: string }> };
@@ -28,5 +28,5 @@ export default async function JournalDatePage({ params }: Props) {
   if (date > today) redirect(`/journal/${today}`);
 
   const day = await getJournalDay(user, date);
-  return <JournalSpread day={day} timezone={user.timezone} />;
+  return <JournalView day={day} />;
 }

@@ -26,7 +26,7 @@ export function ReframePage({ date, entries }: { date: string; entries: EntryVie
       action={
         <WoodenButton
           shape="round"
-          size="md"
+          size="sm"
           aria-label="Add reframe"
           onClick={() => setOpenId('new')}
         >
@@ -35,19 +35,15 @@ export function ReframePage({ date, entries }: { date: string; entries: EntryVie
       }
     >
       {entries.length === 0 ? (
-        <p className="mt-6 text-center font-hand text-xl text-ink-soft">
+        <p className="mt-6 text-center font-hand text-2xl leading-snug text-ink-soft">
           Something weighing on you? Write it here and look at it from a kinder angle.
         </p>
       ) : null}
 
-      <ol className="flex flex-col gap-4">
-        {entries.map((entry, i) => (
+      <ol className="flex flex-col gap-3">
+        {entries.map((entry) => (
           <li key={entry.id}>
-            <ReframeCard
-              entry={entry}
-              tilt={i % 2 ? '-rotate-[0.5deg]' : 'rotate-[0.7deg]'}
-              onOpen={() => setOpenId(entry.id)}
-            />
+            <ReframeCard entry={entry} onOpen={() => setOpenId(entry.id)} />
           </li>
         ))}
       </ol>
@@ -60,38 +56,28 @@ export function ReframePage({ date, entries }: { date: string; entries: EntryVie
   );
 }
 
-function ReframeCard({
-  entry,
-  tilt,
-  onOpen,
-}: {
-  entry: EntryView;
-  tilt: string;
-  onOpen: () => void;
-}) {
+function ReframeCard({ entry, onOpen }: { entry: EntryView; onOpen: () => void }) {
   const r = entry.reframe;
   const complete = r?.status === 'complete';
   const label = (text: string, green = false) => (
     <p
-      className={`text-xs font-extrabold tracking-[0.1em] uppercase ${green ? 'text-meadow' : 'text-ink-soft'}`}
+      className={`text-xs font-bold tracking-[0.1em] uppercase ${green ? 'text-meadow' : 'text-ink-soft'}`}
     >
       {text}
     </p>
   );
 
   return (
-    <article
-      className={`group relative rounded-md border-[1.5px] border-[#cdbd9c] bg-page bg-grain shadow-card ${tilt}`}
-    >
+    <article className="group px-frame px-frame-sm relative m-1 bg-paper">
       <button
         data-sound="tick"
         type="button"
         onClick={onOpen}
         aria-label={`Open reframe: ${entry.body.slice(0, 60)}`}
-        className="flex w-full cursor-pointer flex-col gap-2 rounded-md px-5 pt-3 pb-10 text-left hover:bg-[#fffaf0]"
+        className="flex w-full cursor-pointer flex-col gap-2 px-4 pt-2.5 pb-10 text-left hover:bg-[#fffaf0]"
       >
         <span
-          className={`self-start rounded-full px-3 py-0.5 text-xs font-extrabold tracking-[0.08em] uppercase ${
+          className={`self-start px-2 py-0.5 text-xs font-bold tracking-[0.08em] uppercase ${
             complete ? 'bg-leaf-shadow text-[#2e5e2a]' : 'bg-[#f3e6cf] text-ink-soft'
           }`}
         >
@@ -99,18 +85,20 @@ function ReframeCard({
         </span>
         <div>
           {label('Situation')}
-          <p className="line-clamp-2 font-hand text-lg leading-snug">{entry.body}</p>
+          <p className="line-clamp-2 font-hand text-[22px] leading-[22px]">{entry.body}</p>
         </div>
         {r?.automaticThought ? (
           <div>
             {label('Thought')}
-            <p className="line-clamp-2 font-hand text-lg leading-snug">{r.automaticThought}</p>
+            <p className="line-clamp-2 font-hand text-[22px] leading-[22px]">
+              {r.automaticThought}
+            </p>
           </div>
         ) : null}
         {r?.finalReframe ? (
           <div>
             {label('Reframe', true)}
-            <p className="line-clamp-3 font-hand text-lg leading-snug">{r.finalReframe}</p>
+            <p className="line-clamp-3 font-hand text-[22px] leading-[22px]">{r.finalReframe}</p>
           </div>
         ) : null}
         {r && r.emotions.length > 0 ? (
@@ -118,7 +106,7 @@ function ReframeCard({
             {r.emotions.map((e) => (
               <span
                 key={e}
-                className="rounded-full bg-[#e4ebf2] px-2.5 py-0.5 text-xs font-bold text-[#3d5269] capitalize"
+                className="bg-[#e4ebf2] px-2 py-0.5 text-xs font-bold text-[#3d5269] capitalize"
               >
                 {e}
               </span>
@@ -126,7 +114,7 @@ function ReframeCard({
           </div>
         ) : null}
       </button>
-      <div className="absolute inset-x-5 bottom-2 flex items-center justify-between">
+      <div className="absolute inset-x-4 bottom-1.5 flex items-center justify-between">
         <MoodChange before={r?.moodBefore ?? null} after={r?.moodAfter ?? null} />
         <div className="ml-auto opacity-70 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
           <DeleteControl entryId={entry.id} what="Reframe" />

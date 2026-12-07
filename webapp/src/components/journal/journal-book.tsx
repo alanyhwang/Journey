@@ -5,9 +5,7 @@ import { useEffect, useState } from 'react';
 
 import { useBookMemory } from '@/components/providers/book-memory';
 import { usePreferences } from '@/components/providers/preferences-provider';
-import { useSceneDim, useSceneFocus } from '@/components/scene/scene-provider';
 import { formatShortDate } from '@/lib/format-date';
-import { positionOfDate } from '@/lib/scene/position';
 
 import { GratitudePage } from './gratitude-page';
 import { ReframePage } from './reframe-page';
@@ -34,9 +32,6 @@ function turnBetween(from: JournalDayView | null, to: JournalDayView, calm: bool
 export function JournalBook({ day }: { day: JournalDayView }) {
   const { recall, remember } = useBookMemory();
   const { reducedMotion, play } = usePreferences();
-  // Behind the open book the meadow shows this day's season, dimmed and slowed (plan §4).
-  useSceneFocus(positionOfDate(day.date));
-  useSceneDim(true);
   const [opening] = useState(() => recall() === null);
   const [turn, setTurn] = useState<Turn | null>(() => turnBetween(recall(), day, reducedMotion));
 
@@ -61,7 +56,7 @@ export function JournalBook({ day }: { day: JournalDayView }) {
 
   return (
     <div
-      className={`relative grid min-h-0 flex-1 grid-cols-2 rounded-[26px] border-[3px] border-walnut-dark bg-wood-dark p-3.5 shadow-[0_10px_24px_rgb(74_53_39/0.3)] [perspective:4200px] ${
+      className={`px-frame relative m-1 grid min-h-0 flex-1 grid-cols-2 gap-1 bg-walnut p-2.5 [--hi:#8e5a33] [--lo:#3f2614] [perspective:4200px] ${
         opening ? 'book-open' : ''
       }`}
     >
@@ -86,10 +81,10 @@ export function JournalBook({ day }: { day: JournalDayView }) {
           onAnimationEnd={(e) => {
             if (e.target === e.currentTarget) setTurn(null);
           }}
-          className={`page-turn absolute top-3.5 bottom-3.5 z-20 ${
+          className={`page-turn absolute top-2.5 bottom-2.5 z-20 ${
             turn.dir === 'forward'
-              ? 'page-turn-forward right-3.5 left-1/2'
-              : 'page-turn-back right-1/2 left-3.5'
+              ? 'page-turn-forward right-2.5 left-[calc(50%+2px)]'
+              : 'page-turn-back right-[calc(50%+2px)] left-2.5'
           }`}
         >
           {turn.dir === 'forward' ? (

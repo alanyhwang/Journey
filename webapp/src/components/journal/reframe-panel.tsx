@@ -3,7 +3,7 @@
 import { EMOTIONS, MAX_TEXT, type EntryView } from '@journey/backend/shared';
 import { useActionState, useEffect, useMemo, useRef } from 'react';
 
-import { saveReframeAction, type ActionState } from '@/app/journal/actions';
+import { saveReframeAction, type ActionState } from '@/app/actions/journal';
 import { FlowerRating } from '@/components/ui/flower-rating';
 import { CloseIcon, CloudToSunIcon } from '@/components/ui/icons';
 import { WoodenButton } from '@/components/ui/wooden-button';
@@ -11,7 +11,7 @@ import { WoodenButton } from '@/components/ui/wooden-button';
 const initial: ActionState = { ok: false };
 
 const field =
-  'w-full resize-none rounded-lg border-2 border-[#cdbd9c] bg-page px-3 py-2 font-hand text-xl leading-snug outline-none [field-sizing:content] focus:border-meadow placeholder:text-ink-soft/70';
+  'px-field w-full resize-none px-3 py-2 font-hand text-2xl leading-[24px] [field-sizing:content] placeholder:text-ink-soft/70';
 
 /**
  * Pop-out reframing panel (plan §5.1–5.2). Phase 1: a guided form without AI —
@@ -55,13 +55,16 @@ export function ReframePanel({
       ref={dialogRef}
       onClose={onClose}
       aria-labelledby={titleId}
-      className="paper-dialog m-auto max-h-[90dvh] w-[min(760px,92vw)] rounded-hand border-2 border-ink bg-paper bg-grain p-0 text-ink shadow-[6px_8px_0_rgb(74_53_39/0.18)]"
+      className="paper-dialog px-frame m-auto max-h-[90dvh] w-[min(760px,92vw)] bg-paper p-0 text-ink"
     >
-      <form action={formAction} className="flex flex-col gap-5 px-8 pt-6 pb-7">
+      <form
+        action={formAction}
+        className="wood-scroll flex max-h-[90dvh] flex-col gap-5 px-8 pt-6 pb-7"
+      >
         <header className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <CloudToSunIcon />
-            <h2 id={titleId} className="font-display text-4xl font-bold">
+            <h2 id={titleId} className="font-display text-3xl font-bold">
               {entry ? 'Your reframe' : 'Reframe a hard moment'}
             </h2>
           </div>
@@ -70,7 +73,7 @@ export function ReframePanel({
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="cursor-pointer rounded-full p-1.5 text-ink-soft hover:bg-[#f3e6cf] hover:text-ink"
+            className="cursor-pointer p-1.5 text-ink-soft hover:bg-[#f3e6cf] hover:text-ink"
           >
             <CloseIcon />
           </button>
@@ -95,12 +98,12 @@ export function ReframePanel({
           <legend className="mb-1.5 text-xs font-extrabold tracking-[0.12em] text-ink-soft uppercase">
             2 · How did you feel?
           </legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {EMOTIONS.map((emotion) => (
               <label
                 data-sound="tick"
                 key={emotion}
-                className="cursor-pointer rounded-full border-2 border-[#cdbd9c] bg-page px-3 py-1 font-bold capitalize transition-colors select-none has-checked:border-[#6fa0c8] has-checked:bg-[#e4ebf2] has-checked:text-[#3d5269] has-focus-visible:outline-3 has-focus-visible:outline-meadow"
+                className="px-frame px-frame-sm px-flat m-1 cursor-pointer bg-page px-3 py-0.5 font-bold capitalize select-none hover:bg-[#fff2cf] has-checked:bg-[#cfe0ef] has-checked:text-[#2f4a66] has-checked:[--ink:#3d6e9e] has-focus-visible:outline-3 has-focus-visible:outline-meadow"
               >
                 <input
                   type="checkbox"
@@ -172,7 +175,7 @@ export function ReframePanel({
               data-sound="tick"
               type="button"
               onClick={onClose}
-              className="cursor-pointer rounded-full px-3 py-1 font-bold text-ink-soft hover:text-ink"
+              className="cursor-pointer px-3 py-1 font-bold text-ink-soft hover:bg-[#f3e6cf] hover:text-ink"
             >
               Cancel
             </button>

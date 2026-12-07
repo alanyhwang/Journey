@@ -20,8 +20,8 @@ const present = (weights: SeasonWeights): Season[] => SEASONS.filter((s) => weig
 
 /**
  * The living meadow behind every page (plan §4), in pixel art. Glides between seasons
- * (shortest way round the year, ~1–2.5 s) whenever the focused month/day changes; dims and
- * slows while the journal is open; freezes when the tab is hidden; still with reduced motion.
+ * (shortest way round the year, ~1–2.5 s) whenever the focused month/day changes; softens
+ * and slows while you write; freezes when the tab is hidden; still with reduced motion.
  */
 export function MeadowScene() {
   const { focus, dim, rest, objects, todayPosition, hemisphere } = useScene();
@@ -94,7 +94,7 @@ export function MeadowScene() {
         still={reducedMotion}
         slow={dim}
         paused={hidden}
-        sun={rest || dim}
+        sun
         objects={objects && !dim ? objects : null}
       />
       <div className="meadow-scanlines" />

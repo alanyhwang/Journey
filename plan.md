@@ -32,8 +32,9 @@
 | D22 | Sound | Ambient sound **off** by default. **Satisfying UI sounds on** by default: button clicks, **typing sounds**, page flips. Each has its own toggle. |
 | D23 | Doodles | **Pencil + eraser** only for v1. |
 | D24 | Photos | **Not in v1** (§13). |
-| D25 | Happy reminders | Shown **only when the app is opened**: at most one, on the welcome screen. Nowhere else. |
-| D26 | Interactions while writing | All animal interactions (toys and click reactions) are **disabled while the journal is open**. They only work in the meadow. |
+| D25 | Happy reminders | Shown **only when the app is opened**: at most one, in the sidebar, and it stays the same (or dismissed) until the app is opened again. Nowhere else. |
+| D26 | Interactions while writing | All animal interactions (toys and click reactions) are **disabled while you write** (a text box has focus); the meadow softens and slows then. Otherwise the animals around the journal stay clickable. |
+| D28 | Layout & style | **One "desk" screen** (2026-12-07): a tall sidebar on the left (logo, month calendar, welcome note, happy reminder) and a smaller journal on the right, with the meadow visible around both. The whole UI is **pixel style** to match the pixel-art meadow (ASSETS.md §1). |
 | D27 | Typing sound | Default style: **pencil on paper**. |
 
 ---
@@ -60,16 +61,16 @@ It should feel like opening a real scrapbook in a sunny meadow. Think trees and 
 
 ```
 Open app (no login)
-  └─► Meadow scene in the current season, with animals playing
-        • "Welcome back! Your last entry was 4 days ago (Tue, Dec 3) 🌼"
-        • A happy reminder (only here, on opening): "Hey, btw, this made you happy on Oct 12! 🌻"
-        • Calendar (e.g. hanging from a tree branch) and journal (resting on a picnic blanket) are on screen
-  └─► Calendar
-        • Opens on the current month with today highlighted
-        • Written days show a small flower (colour/size = that day's mood)
+  └─► The desk over the meadow (current season, animals playing):
+        sidebar on the left, today's journal page open on the right
+        • Sidebar: "Welcome back! Your last entry was 4 days ago (Tue, Dec 3) 🌼"
+        • Sidebar: a happy reminder (only on opening): "Hey, btw, this made you happy on Oct 12! 🌻"
+  └─► Calendar (in the sidebar)
+        • Opens on the current month with today highlighted and the open day marked
+        • Written days show a small flower (colour = that day's mood)
         • Future dates are greyed out and can't be clicked
-        • Flip months ◄ ► (page-flip animation), and the scenery shifts toward that month's season
-        • Click a date ─► the journal opens and flips to that date
+        • Flip months ◄ ► (stepped slide), and the scenery shifts toward that month's season
+        • Click a date ─► the journal beside it turns to that date
              ├─ date has entries ─► show the spread
              └─ date is empty    ─► blank spread: "Write about Tuesday, Dec 3?"
   └─► Journal
@@ -78,7 +79,8 @@ Open app (no login)
         • Wooden "+" button ─► new entry; the page flips / scrolls to it
         • Reframe ─► pop-out conversation panel
         • Stickers, washi tape, doodles anywhere on the page
-  └─► Close journal / calendar ─► full-screen meadow; watch the animals play
+  └─► "Enjoy the meadow" ─► sidebar and journal put away; the calendar hangs on the tree,
+        the book waits on the picnic blanket (click either to come back)
 ```
 
 ---
@@ -89,18 +91,18 @@ Open app (no login)
 | Feature | Details |
 |---|---|
 | Last-journal reminder | "Your last entry was *N days ago* (date)", with friendly copy that changes with the gap. Based on **when you last wrote** (`created_at`/`updated_at`), not the date an entry is filed under, so backfilling counts as journalling today. First launch shows an onboarding message instead. |
-| Calendar & journal as objects | Both live *in* the scene (e.g. calendar on a tree, journal on a picnic blanket). Click to open, then close to return them to the scene. |
+| Calendar & journal as objects | In scene mode both live *in* the scene (calendar on a tree branch, journal on a picnic blanket). Click either to bring the desk back. |
 | Scene mode | With both closed, the meadow fills the screen so you can just watch the animals and listen to the ambient sound. A small "leaf" toggle hides all UI. |
-| Jump to today | A ribbon-bookmark "Today" control on the journal. |
+| Jump to today | A "Today" button beside the journal's date sign. |
 
 ### 3.2 Calendar
 | Feature | Details |
 |---|---|
-| Month grid | Hand-drawn style, today highlighted, future dates greyed out and disabled. |
+| Month grid | Compact pixel calendar in the sidebar: today highlighted, the open day marked, future dates greyed out and disabled. |
 | Entry markers | A small flower per written day. Its colour or size reflects the **day mood** (§3.4). |
-| Month flipping | Arrows, mouse wheel or keyboard. **Wall-calendar page-flip animation** (the page lifts and flips over the top). |
+| Month flipping | Arrows, mouse wheel or keyboard, with a stepped slide. It also follows the journal into other months. |
 | Season link | Each flip moves the background scenery toward that month's season (§4.2). |
-| Date click | Opens the journal and **flips to that date** in the right direction. Empty past dates open a blank spread. |
+| Date click | The journal beside it **turns to that date** in the right direction. Empty past dates open a blank spread. |
 | Month recap link | A small "📜 Month in review" tag on the calendar opens that month's recap (§3.9). |
 
 ### 3.3 Journal (book view)
@@ -582,7 +584,7 @@ Catalogs (stickers, washi patterns, reward rules, prompts, thinking traps) are *
 | **1. Core journal** | Data model, entries CRUD (gratitude + reframe without AI), per-entry mood, journal by date, today default, backfill blank spread, no future dates |
 | **2. Calendar & navigation** ✅ | Big wall calendar with felted-flower mood markers and month-flip animation (arrows, keyboard, wheel), date → journal page, last-entry reminder, **happy reminders** (moved up from phase 7), journal ↔ calendar links. *Page-flip into the book is phase 3; open/close in the meadow is phase 4.* |
 | **3. Look & feel + art pass 1** ✅ | Book page-turn over the spine (custom 3D, remembers the last spread so calendar → day turns too), wooden add button, wooden-scroll overflow, paper/felt/wood styling, fonts, flower rating, reduced motion, **UI click and typing sounds** (they make the core experience feel good early) |
-| **4. Seasons & meadow** ✅ | 4-season **pixel-art** meadow behind every page (cabin, pond, mountain, pines; seasons as palette swaps — see ASSETS.md) (colours blend the short way round the year, leaning to the dominant season), particles, 11 animals with idle loops, random events and click reactions with sounds, scene mode (calendar on the tree, book on the blanket), dimmed meadow behind the journal, “Hide meadow animals”. *Animal mini-interactions + toy basket stay in phase 7.* |
+| **4. Seasons & meadow** ✅ | 4-season **pixel-art** meadow behind every page (cabin, pond, mountain, pines; seasons as palette swaps — see ASSETS.md) (colours blend the short way round the year, leaning to the dominant season), particles, 11 animals with idle loops, random events and click reactions with sounds, scene mode (calendar on the tree, book on the blanket), meadow softens while you write, “Hide meadow animals”. **Then: the desk redesign** (D28): sidebar calendar + journal on one screen, pixel-style UI (Pixelify Sans / VT323, pixel frames, wooden pixel buttons, pixel icons and flowers). *Animal mini-interactions + toy basket stay in phase 7.* |
 | **5. AI reframing** | `LLMProvider` + local (OpenAI-compatible) / Anthropic / OpenAI adapters, pop-out reframe panel, guided flow, structured output + validation fallback, safety check, provider badge, settings page with "Test connection" |
 | **6. Decorations** | Stickers (drawer, drag/rotate/scale), washi tape, doodles (pencil + eraser), persistence, rendering on flip |
 | **7. Delight** | Mood garden, sunshine jar, sticker rewards engine, **animal mini-interactions + toy basket**, ambient soundscapes |

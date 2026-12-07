@@ -1,0 +1,81 @@
+import {
+  getCurrentUser,
+  getLastWritten,
+  getMonthSummary,
+  monthOf,
+  pickHappyReminder,
+  todayIn,
+  type User,
+} from '@journey/backend';
+import { connection } from 'next/server';
+
+import { MiniCalendar } from '@/components/calendar/mini-calendar';
+import { DeskShell } from '@/components/desk/desk-shell';
+import { HappyReminderNote } from '@/components/desk/happy-reminder-note';
+import { TimezoneSync } from '@/components/journal/timezone-sync';
+import { UndoProvider } from '@/components/journal/undo-toast';
+import { Logo } from '@/components/ui/logo';
+import { welcomeMessage } from '@/lib/welcome';
+
+/**
+ * The desk (plan §2, §3.1): a tall sidebar on the left — logo, welcome, the month calendar
+ * and the happy reminder — and the open journal on the right, with the meadow showing all
+ * around. The layout persists while you move between days, so the calendar keeps its
+ * month and only the journal's pages turn.
+ */
+export default async function DeskLayout({ children }: { children: React.ReactNode }) {
+  await connection(); // per request — reads the database
+
+  const user: User | null = await getCurrentUser().catch((error: unknown) => {
+    console.error(error);
+    return null;
+  });
+  if (!user) return <NotReady />;
+
+  const today = todayIn(user.timezone);
+  const [last, reminder, month] = await Promise.all([
+    getLastWritten(user),
+    pickHappyReminder(user),
+    getMonthSummary(user, monthOf(today)),
+  ]);
+  const welcome = welcomeMessage(last, today, user.name);
+
+  return (
+    <UndoProvider>
+      <TimezoneSync current={user.timezone} />
+      <DeskShell
+        today={today}
+        sidebar={
+          <>
+            <Logo />
+            <MiniCalendar initial={month} />
+            <section aria-label="Welcome" className="px-frame px-paper m-1 px-4 py-3">
+              <h2 className="font-display text-xl leading-tight font-bold text-meadow">
+                {welcome.title}
+              </h2>
+              <p className="mt-1 font-hand text-xl leading-[22px]">{welcome.detail}</p>
+            </section>
+            <HappyReminderNote reminder={reminder} today={today} />
+          </>
+        }
+      >
+        {children}
+      </DeskShell>
+    </UndoProvider>
+  );
+}
+
+function NotReady() {
+  return (
+    <main className="pointer-events-auto mx-auto flex min-h-dvh max-w-2xl flex-col justify-center gap-6 px-8 py-16">
+      <Logo />
+      <section className="px-frame px-paper p-8">
+        <p className="font-display text-3xl font-bold text-meadow">The journal isn’t ready yet.</p>
+        <p className="mt-3 font-hand text-2xl leading-snug">
+          Couldn’t reach the database or find the journal owner. Check that Postgres is running and
+          run the migrate + seed scripts (see README).
+        </p>
+      </section>
+    </main>
+  );
+}

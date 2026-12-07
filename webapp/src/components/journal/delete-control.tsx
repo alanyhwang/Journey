@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 
-import { deleteEntryAction } from '@/app/journal/actions';
+import { deleteEntryAction } from '@/app/actions/journal';
 import { TrashIcon } from '@/components/ui/icons';
 
 import { useUndo } from './undo-toast';
@@ -32,7 +32,7 @@ export function DeleteControl({ entryId, what }: { entryId: string; what: string
         type="button"
         aria-label={`Delete ${what.toLowerCase()}`}
         onClick={() => setConfirming(true)}
-        className="cursor-pointer rounded-full p-1.5 text-ink-soft hover:bg-[#f3e6cf] hover:text-ink"
+        className="cursor-pointer p-1.5 text-ink-soft hover:bg-[#f3e6cf] hover:text-ink"
       >
         <TrashIcon />
       </button>
@@ -47,7 +47,7 @@ export function DeleteControl({ entryId, what }: { entryId: string; what: string
         type="button"
         onClick={remove}
         disabled={pending}
-        className="cursor-pointer rounded-full bg-felt-rose px-3 py-0.5 text-ink hover:brightness-95 disabled:opacity-60"
+        className="px-frame px-frame-sm px-flat m-1 cursor-pointer bg-felt-rose px-3 py-0.5 text-ink hover:brightness-95 disabled:opacity-60"
       >
         {pending ? '…' : 'Yes'}
       </button>
@@ -58,7 +58,7 @@ export function DeleteControl({ entryId, what }: { entryId: string; what: string
           setConfirming(false);
           setError(null);
         }}
-        className="cursor-pointer rounded-full px-2 py-0.5 text-ink-soft hover:text-ink"
+        className="cursor-pointer px-2 py-0.5 text-ink-soft hover:bg-[#f3e6cf] hover:text-ink"
       >
         No
       </button>

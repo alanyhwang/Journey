@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
 import { usePreferences } from '@/components/providers/preferences-provider';
@@ -114,7 +113,6 @@ export function PixelMeadow({
   sun: boolean;
   objects: SceneObjects | null;
 }) {
-  const router = useRouter();
   const { play } = usePreferences();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [layout, setLayout] = useState<{ scale: number; ox: number; oy: number } | null>(null);
@@ -298,12 +296,12 @@ export function PixelMeadow({
             />
             <button
               type="button"
-              aria-label="Open today’s journal page"
+              aria-label="Open the journal"
               className="pixel-hotspot"
               style={box(BLANKET.x - 18, BLANKET.y - 10, 40, 18)}
               onClick={() => {
                 play('page');
-                router.push(objects.journalHref);
+                objects.onOpenJournal();
               }}
             />
           </>

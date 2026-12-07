@@ -3,7 +3,7 @@
 import { MAX_TEXT, type EntryView } from '@journey/backend/shared';
 import { useActionState, useEffect, useMemo } from 'react';
 
-import { saveGratitudeAction, type ActionState, type EntryTarget } from '@/app/journal/actions';
+import { saveGratitudeAction, type ActionState, type EntryTarget } from '@/app/actions/journal';
 import { FlowerRating } from '@/components/ui/flower-rating';
 import { WoodenButton } from '@/components/ui/wooden-button';
 
@@ -35,7 +35,7 @@ export function GratitudeForm({
   return (
     <form
       action={formAction}
-      className="flex flex-col gap-3 rounded-hand border-2 border-meadow/60 bg-page p-4 shadow-card"
+      className="px-frame px-frame-sm m-1 flex flex-col gap-3 bg-paper p-3 [--ink:#3f7d3a]"
     >
       <label className="flex flex-col gap-1">
         <span className="sr-only">What are you grateful for?</span>
@@ -47,14 +47,14 @@ export function GratitudeForm({
           autoFocus
           placeholder="Something small that made you smile…"
           aria-invalid={Boolean(state.fieldErrors?.body)}
-          className="[field-sizing:content] min-h-[90px] w-full resize-none bg-transparent bg-ruled font-hand text-xl leading-[30px] outline-none placeholder:text-ink-soft/70"
+          className="px-ruled [field-sizing:content] min-h-[84px] w-full resize-none bg-transparent font-hand text-2xl leading-[28px] outline-none placeholder:text-ink-soft/70"
         />
       </label>
       <FlowerRating
         label="How did this feel?"
         name="moodRating"
         defaultValue={entry?.moodRating ?? null}
-        size={34}
+        size={27}
       />
       {state.error ? (
         <p role="alert" className="text-sm font-bold text-[#a3402c]">
@@ -69,7 +69,7 @@ export function GratitudeForm({
           data-sound="tick"
           type="button"
           onClick={onDone}
-          className="cursor-pointer rounded-full px-3 py-1 font-bold text-ink-soft hover:text-ink"
+          className="cursor-pointer px-3 py-1 font-bold text-ink-soft hover:bg-[#f3e6cf] hover:text-ink"
         >
           Cancel
         </button>

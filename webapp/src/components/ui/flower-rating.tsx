@@ -13,7 +13,7 @@ export function FlowerRating({
   name,
   defaultValue = null,
   onChange,
-  size = 40,
+  size = 36,
 }: {
   label: string;
   name?: string;
@@ -32,7 +32,7 @@ export function FlowerRating({
 
   return (
     <div className="flex flex-col gap-1">
-      <span id={labelId} className="font-hand text-lg">
+      <span id={labelId} className="font-hand text-xl">
         {label}
       </span>
       <div role="group" aria-labelledby={labelId} className="flex items-center gap-0.5">
@@ -44,7 +44,7 @@ export function FlowerRating({
             aria-label={`${n} ${n === 1 ? 'flower' : 'flowers'}`}
             aria-pressed={value === n}
             onClick={() => pick(n)}
-            className="cursor-pointer rounded-full transition-transform duration-150 hover:scale-110 active:scale-95"
+            className="cursor-pointer p-0.5 hover:-translate-y-0.5 active:translate-y-0.5"
           >
             <FeltFlower on={value !== null && n <= value} size={size} />
           </button>

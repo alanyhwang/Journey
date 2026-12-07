@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 
-import { syncTimezoneAction } from '@/app/journal/actions';
+import { syncTimezoneAction } from '@/app/actions/journal';
 
 /** Tells the server the browser's timezone so "today" matches the user's day (plan §3.13). */
 export function TimezoneSync({ current }: { current: string }) {

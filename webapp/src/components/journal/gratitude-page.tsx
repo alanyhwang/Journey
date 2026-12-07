@@ -35,7 +35,7 @@ export function GratitudePage({
       action={
         <WoodenButton
           shape="round"
-          size="md"
+          size="sm"
           aria-label="Add gratitude"
           onClick={() => setAdding(true)}
         >
@@ -44,21 +44,19 @@ export function GratitudePage({
       }
     >
       {entries.length === 0 && !adding ? (
-        <p className="mt-6 text-center font-hand text-2xl text-ink-soft">{emptyMessage}</p>
+        <p className="mt-6 text-center font-hand text-2xl leading-snug text-ink-soft">
+          {emptyMessage}
+        </p>
       ) : null}
 
-      <ol className="flex flex-col gap-4">
-        {entries.map((entry, i) => (
+      <ol className="flex flex-col gap-3">
+        {entries.map((entry) => (
           <li key={entry.id}>
             {editingId === entry.id ? (
               <GratitudeForm target={{ entryId: entry.id }} entry={entry} onDone={stopEditing} />
             ) : (
-              <article
-                className={`group relative rounded-md border-[1.5px] border-[#cdbd9c] bg-page bg-grain px-5 pt-3 pb-2 shadow-card ${
-                  i % 2 ? 'rotate-[0.5deg]' : '-rotate-[0.6deg]'
-                }`}
-              >
-                <p className="bg-ruled font-hand text-xl leading-[30px] whitespace-pre-wrap">
+              <article className="group px-frame px-frame-sm relative m-1 bg-paper px-4 pt-2 pb-1.5">
+                <p className="px-ruled font-hand text-2xl leading-[28px] whitespace-pre-wrap">
                   {entry.body}
                 </p>
                 <div className="mt-1 flex min-h-9 items-center justify-between">
@@ -69,7 +67,7 @@ export function GratitudePage({
                       type="button"
                       aria-label="Edit gratitude"
                       onClick={() => setEditingId(entry.id)}
-                      className="cursor-pointer rounded-full p-1.5 text-ink-soft hover:bg-[#f3e6cf] hover:text-ink"
+                      className="cursor-pointer p-1.5 text-ink-soft hover:bg-[#f3e6cf] hover:text-ink"
                     >
                       <PencilIcon />
                     </button>

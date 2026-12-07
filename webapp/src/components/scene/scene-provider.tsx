@@ -4,19 +4,19 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
 import type { Hemisphere } from '@/lib/season';
 
-/** Things a page can place in the meadow (scene mode on the home screen). */
+/** Things the desk places in the meadow while it's put away (scene mode). */
 export interface SceneObjects {
   /** Clicking the little calendar hanging on the tree. */
   onOpenCalendar: () => void;
-  /** Where the book on the picnic blanket leads. */
-  journalHref: string;
+  /** Clicking the book on the picnic blanket. */
+  onOpenJournal: () => void;
 }
 
 interface SceneContextValue {
   /** Season position the scene should show (fractional 0-based month), or null for today. */
   focus: number | null;
   setFocus: (position: number | null) => void;
-  /** Journal open: meadow dims, slows, and its animals can't be clicked (plan §4.3, D26). */
+  /** Writing: the meadow softens, slows, and its animals can't be clicked (plan §4.3, D26). */
   dim: boolean;
   setDim: (dim: boolean) => void;
   /** Scene mode: ignore the focus and settle on today's season (plan §4.2). */
@@ -45,7 +45,7 @@ export function useSceneFocus(position: number | null) {
   }, [position, setFocus]);
 }
 
-/** Dim the meadow while mounted (the open journal). */
+/** Dim the meadow while writing. */
 export function useSceneDim(dim: boolean) {
   const { setDim } = useScene();
   useEffect(() => {

@@ -3,7 +3,7 @@
 import type { DeletedEntry } from '@journey/backend/shared';
 import { createContext, useCallback, useContext, useEffect, useState, useTransition } from 'react';
 
-import { restoreEntryAction } from '@/app/journal/actions';
+import { restoreEntryAction } from '@/app/actions/journal';
 
 /** "Entry deleted · Undo" toast (plan §3.3). Holds the deleted entry's snapshot for ~8 s. */
 
@@ -57,15 +57,15 @@ export function UndoProvider({ children }: { children: React.ReactNode }) {
           <div
             key={toast.key}
             role="status"
-            className="pointer-events-auto flex items-center gap-4 rounded-hand border-2 border-ink bg-paper px-5 py-3 shadow-card"
+            className="px-frame px-paper pointer-events-auto flex items-center gap-4 px-5 py-2.5"
           >
-            <span className="font-hand text-xl">{error ?? toast.message}</span>
+            <span className="font-hand text-2xl">{error ?? toast.message}</span>
             <button
               data-sound="tick"
               type="button"
               onClick={undo}
               disabled={pending}
-              className="cursor-pointer rounded-full bg-leaf-shadow px-4 py-1 font-bold text-meadow hover:bg-[#c5e2ad] disabled:opacity-60"
+              className="px-frame px-frame-sm px-flat px-leaf m-1 cursor-pointer px-4 py-1 font-bold disabled:opacity-60"
             >
               {pending ? 'Restoring…' : 'Undo'}
             </button>

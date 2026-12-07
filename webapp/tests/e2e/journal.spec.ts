@@ -126,10 +126,10 @@ test('backfills a past date and flips between written days', async ({ page }) =>
   await page.goto(`/journal/${todayUtc()}`);
   await page.getByRole('link', { name: /Previous written day/ }).click();
   await expect(page).toHaveURL(`/journal/${past}`);
-  await expect(page.getByText('A long phone call with Mum')).toBeVisible();
+  await expect(gratitudePage(page).getByText('A long phone call with Mum')).toBeVisible();
 
   // …and "Today" brings us back.
-  await page.getByRole('link', { name: 'Today' }).click();
+  await page.getByRole('link', { name: 'Today', exact: true }).click();
   await expect(page).toHaveURL(`/journal/${todayUtc()}`);
 });
 
