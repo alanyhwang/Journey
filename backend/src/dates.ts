@@ -53,3 +53,56 @@ export function daysBetween(a: IsoDate, b: IsoDate): number {
   };
   return Math.round((toUtc(b) - toUtc(a)) / 86_400_000);
 }
+
+// ── Day / month arithmetic (all on plain calendar dates, in UTC) ─────────────
+
+/** A calendar month, "YYYY-MM". */
+export type IsoMonth = string;
+
+const ISO_MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
+
+export function isIsoMonth(value: string): value is IsoMonth {
+  const m = ISO_MONTH.exec(value);
+  return Boolean(m && Number(m[1]) >= 1900 && Number(m[1]) <= 9999);
+}
+
+function parts(date: IsoDate): [number, number, number] {
+  return date.split('-').map(Number) as [number, number, number];
+}
+
+function format(y: number, m: number, d: number): IsoDate {
+  return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+export function daysInMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+export function addDays(date: IsoDate, days: number): IsoDate {
+  const [y, m, d] = parts(date);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return format(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+}
+
+/** Shifts by whole months, clamping the day (Mar 31 − 1 month → Feb 28/29). */
+export function addMonths(date: IsoDate, months: number): IsoDate {
+  const [y, m, d] = parts(date);
+  const total = y * 12 + (m - 1) + months;
+  const ny = Math.floor(total / 12);
+  const nm = (total % 12) + 1;
+  return format(ny, nm, Math.min(d, daysInMonth(ny, nm)));
+}
+
+export function monthOf(date: IsoDate): IsoMonth {
+  return date.slice(0, 7);
+}
+
+export function addMonthsToMonth(month: IsoMonth, months: number): IsoMonth {
+  return monthOf(addMonths(`${month}-01`, months));
+}
+
+/** First and last calendar dates of a month. */
+export function monthBounds(month: IsoMonth): { first: IsoDate; last: IsoDate } {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  return { first: format(y, m, 1), last: format(y, m, daysInMonth(y, m)) };
+}

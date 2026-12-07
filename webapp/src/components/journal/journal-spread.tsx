@@ -1,12 +1,11 @@
-import type { JournalDayView } from '@journey/backend/shared';
+import { monthOf, type JournalDayView } from '@journey/backend/shared';
 import Link from 'next/link';
 
-import { ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/icons';
-import { woodenClasses } from '@/components/ui/wooden-button';
+import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/icons';
+import { WoodenLink, woodenClasses } from '@/components/ui/wooden-button';
 import { Wordmark } from '@/components/ui/wordmark';
 import { formatLongDate, formatShortDate, relativeDay } from '@/lib/format-date';
 
-import { DateJump } from './date-jump';
 import { GratitudePage } from './gratitude-page';
 import { ReframePage } from './reframe-page';
 import { TimezoneSync } from './timezone-sync';
@@ -41,7 +40,10 @@ export function JournalSpread({ day, timezone }: { day: JournalDayView; timezone
         </nav>
 
         <div className="flex items-center justify-end gap-5">
-          <DateJump key={day.date} date={day.date} today={day.today} />
+          <WoodenLink href={`/?month=${monthOf(day.date)}`} size="sm" className="gap-2">
+            <CalendarIcon />
+            Calendar
+          </WoodenLink>
           {day.isToday ? null : (
             <Link
               href={`/journal/${day.today}`}

@@ -1,7 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { resetTestDatabase } from './support/test-db';
+
 /** Phase 1 journal flows, end to end (plan §10 phase 1). Runs serially on one test database. */
 test.describe.configure({ mode: 'serial' });
+test.beforeAll(() => resetTestDatabase());
 
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 const daysAgo = (n: number) => {
@@ -133,5 +136,4 @@ test('backfills a past date and flips between written days', async ({ page }) =>
 test('never opens a future page', async ({ page }) => {
   await page.goto('/journal/2099-01-01');
   await expect(page).toHaveURL(`/journal/${todayUtc()}`);
-  await expect(page.locator('input[type="date"]')).toHaveAttribute('max', todayUtc());
 });

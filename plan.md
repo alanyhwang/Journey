@@ -580,12 +580,12 @@ Catalogs (stickers, washi patterns, reward rules, prompts, thinking traps) are *
 |---|---|
 | **0. Setup** | Repo, Docker Compose (web + Postgres, optional Adminer profile), Next.js + Tailwind + Drizzle, seed user, lint/test tooling, `.env.example` |
 | **1. Core journal** | Data model, entries CRUD (gratitude + reframe without AI), per-entry mood, journal by date, today default, backfill blank spread, no future dates |
-| **2. Calendar & navigation** | Calendar with mood markers and month-flip animation, date → book flip, last-entry reminder, open/close journal and calendar |
+| **2. Calendar & navigation** ✅ | Big wall calendar with felted-flower mood markers and month-flip animation (arrows, keyboard, wheel), date → journal page, last-entry reminder, **happy reminders** (moved up from phase 7), journal ↔ calendar links. *Page-flip into the book is phase 3; open/close in the meadow is phase 4.* |
 | **3. Look & feel + art pass 1** | Book page-curl, wooden add button, wooden-scroll overflow, paper/felt/wood styling, fonts, flower rating, reduced motion, **UI click and typing sounds** (they make the core experience feel good early) |
 | **4. Seasons & meadow** | 4-season layered scene, gradual blend transitions, particles, background animals with idle loops, random events and click reactions, scene mode |
 | **5. AI reframing** | `LLMProvider` + local (OpenAI-compatible) / Anthropic / OpenAI adapters, pop-out reframe panel, guided flow, structured output + validation fallback, safety check, provider badge, settings page with "Test connection" |
 | **6. Decorations** | Stickers (drawer, drag/rotate/scale), washi tape, doodles (pencil + eraser), persistence, rendering on flip |
-| **7. Delight** | Mood garden, sunshine jar, **happy reminders**, sticker rewards engine, **animal mini-interactions + toy basket**, ambient soundscapes |
+| **7. Delight** | Mood garden, sunshine jar, sticker rewards engine, **animal mini-interactions + toy basket**, ambient soundscapes |
 | **8. Reflection & insight** | Tags, full-text search + filters, thinking-trap insights page, monthly recap spread with **live "so far" view** (+ optional AI summary) |
 | **9. Polish** | JSON/PDF export and import, backups, E2E tests, performance pass, production Dockerfile |
 

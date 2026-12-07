@@ -85,6 +85,46 @@
     border-radius: 8px;
   }
 
+  /*
+   * Wall-calendar month flip (plan §3.2): the sheet swings over the top hinge.
+   * Next month: the old sheet lifts away. Previous month: the earlier sheet swings back down.
+   * prefers-reduced-motion shortens these to an instant change (see base layer).
+   */
+  @keyframes calendar-lift-away {
+    0% {
+      transform: perspective(1800px) rotateX(0deg);
+      opacity: 1;
+    }
+    70% {
+      opacity: 1;
+    }
+    100% {
+      transform: perspective(1800px) rotateX(105deg);
+      opacity: 0;
+    }
+  }
+  @keyframes calendar-swing-down {
+    0% {
+      transform: perspective(1800px) rotateX(105deg);
+      opacity: 0;
+    }
+    30% {
+      opacity: 1;
+    }
+    100% {
+      transform: perspective(1800px) rotateX(0deg);
+      opacity: 1;
+    }
+  }
+  .calendar-lift-away {
+    transform-origin: top center;
+    animation: calendar-lift-away 620ms cubic-bezier(0.45, 0.05, 0.35, 1) forwards;
+  }
+  .calendar-swing-down {
+    transform-origin: top center;
+    animation: calendar-swing-down 620ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+  }
+
   /* Pop-out panels (reframe) use the native <dialog>. */
   dialog.paper-dialog::backdrop {
     background: rgb(74 53 39 / 0.35);

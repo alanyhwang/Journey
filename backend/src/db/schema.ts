@@ -152,6 +152,27 @@ export const reframeDetails = pgTable(
   ],
 );
 
+// ── Resurfacing (phase 2: happy reminders; phase 7: sunshine jar) ────────────
+
+export const resurfaceSource = pgEnum('resurface_source', ['reminder', 'on_this_day', 'jar']);
+
+/** Which past entries were shown back to the user, and when — so they don't repeat too soon. */
+export const resurfaced = pgTable(
+  'resurfaced',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => entries.id, { onDelete: 'cascade' }),
+    source: resurfaceSource('source').notNull(),
+    shownAt: timestamp('shown_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('resurfaced_user_shown_idx').on(t.userId, t.shownAt)],
+);
+
 export type User = typeof users.$inferSelect;
 export type Settings = typeof settings.$inferSelect;
 export type JournalDayRow = typeof journalDays.$inferSelect;

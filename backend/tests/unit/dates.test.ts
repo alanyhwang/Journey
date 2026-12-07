@@ -1,6 +1,53 @@
 import { describe, expect, it } from 'vitest';
 
-import { daysBetween, isFutureDate, isIsoDate, isValidTimezone, todayIn } from '../../src/dates';
+import {
+  addDays,
+  addMonths,
+  addMonthsToMonth,
+  daysBetween,
+  isFutureDate,
+  isIsoDate,
+  isIsoMonth,
+  isValidTimezone,
+  monthBounds,
+  monthOf,
+  todayIn,
+} from '../../src/dates';
+
+describe('month helpers', () => {
+  it('validates YYYY-MM', () => {
+    expect(isIsoMonth('2026-12')).toBe(true);
+    expect(isIsoMonth('2026-13')).toBe(false);
+    expect(isIsoMonth('2026-1')).toBe(false);
+    expect(isIsoMonth('2026-12-01')).toBe(false);
+  });
+
+  it('knows month bounds, including leap Februaries', () => {
+    expect(monthBounds('2026-12')).toEqual({ first: '2026-12-01', last: '2026-12-31' });
+    expect(monthBounds('2028-02')).toEqual({ first: '2028-02-01', last: '2028-02-29' });
+    expect(monthOf('2026-12-07')).toBe('2026-12');
+  });
+
+  it('shifts months across year boundaries', () => {
+    expect(addMonthsToMonth('2026-12', 1)).toBe('2027-01');
+    expect(addMonthsToMonth('2026-01', -1)).toBe('2025-12');
+    expect(addMonthsToMonth('2026-06', -18)).toBe('2024-12');
+  });
+});
+
+describe('addDays / addMonths', () => {
+  it('adds days across month and year ends', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+  });
+
+  it('clamps the day when the target month is shorter', () => {
+    expect(addMonths('2026-03-31', -1)).toBe('2026-02-28');
+    expect(addMonths('2028-02-29', -12)).toBe('2027-02-28');
+    expect(addMonths('2026-12-07', -12)).toBe('2025-12-07');
+    expect(addMonths('2026-12-07', -6)).toBe('2026-06-07');
+  });
+});
 
 describe('isIsoDate', () => {
   it('accepts real calendar dates', () => {

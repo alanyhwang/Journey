@@ -55,6 +55,15 @@ export function ChevronRightIcon({ className, size = 20 }: IconProps) {
   );
 }
 
+export function CalendarIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </svg>
+  );
+}
+
 export function CloseIcon({ className, size = 20 }: IconProps) {
   return (
     <svg {...base(size)} strokeWidth={2.6} className={className}>

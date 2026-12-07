@@ -19,9 +19,11 @@ export {
   updateReframeEntry,
 } from './journal/service';
 export type { Owner } from './journal/service';
+export { getLastWritten, getMonthSummary } from './journal/calendar';
 export { JournalError, isJournalError } from './journal/errors';
 export type { JournalErrorCode } from './journal/errors';
 
+export { pickHappyReminder } from './reminders/happy-reminder';
 export { syncBrowserTimezone } from './users/timezone';
 
 export * from './shared';
