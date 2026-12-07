@@ -1,42 +1,49 @@
-import { getCurrentUser } from '@journey/backend';
+import { getCurrentUser, type User } from '@journey/backend';
 import { connection } from 'next/server';
 
+import { TimezoneSync } from '@/components/journal/timezone-sync';
 import { Logo } from '@/components/ui/logo';
+import { WoodenLink } from '@/components/ui/wooden-button';
 
 /**
- * Phase 0 placeholder home. Proves the stack end-to-end: fonts + tokens render,
- * the database is reachable, and the seeded journal owner is found.
- * The meadow, calendar and journal replace this in phases 1–4.
+ * Interim home (phase 1): a warm welcome and a way into today's page.
+ * Phase 2 replaces this with the welcome-back reminder + flipping calendar,
+ * phase 4 with the full meadow scene.
  */
 export default async function Home() {
   await connection(); // render per request — this page reads the database
 
-  let greeting: string;
-  let status: 'ok' | 'error';
-  try {
-    const user = await getCurrentUser();
-    greeting = `Welcome, ${user.name}!`;
-    status = 'ok';
-  } catch (error) {
-    greeting = 'The journal isn’t ready yet.';
-    status = 'error';
+  const user: User | null = await getCurrentUser().catch((error: unknown) => {
     console.error(error);
-  }
+    return null;
+  });
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col justify-center gap-8 px-8 py-16">
       <Logo />
-      <section className="rounded-[18px_26px_16px_24px/24px_16px_26px_18px] border-2 border-ink bg-paper p-8 shadow-[4px_5px_0_rgba(74,53,39,0.12)]">
-        <p className="font-display text-5xl font-bold text-meadow">{greeting}</p>
-        <p className="mt-3 font-hand text-xl leading-relaxed">
-          {status === 'ok'
-            ? 'The journal is set up and the database is connected. The meadow, calendar and journal arrive in the next phases.'
-            : 'Couldn’t reach the database or find the journal owner. Check that Postgres is running and run the migrate + seed scripts (see README).'}
-        </p>
-        <p className="mt-6 text-xs font-extrabold tracking-[0.14em] text-ink-soft uppercase">
-          Phase 0 · stack check
-        </p>
-      </section>
+      {user ? (
+        <section className="flex flex-col items-start gap-5 rounded-hand border-2 border-ink bg-paper p-8 shadow-panel">
+          <TimezoneSync current={user.timezone} />
+          <p className="font-display text-5xl font-bold text-meadow">Welcome, {user.name}!</p>
+          <p className="font-hand text-xl leading-relaxed">
+            Your journal is ready. Jot down something good, or look at a hard moment from a kinder
+            angle.
+          </p>
+          <WoodenLink href="/journal" size="lg">
+            Open today’s page
+          </WoodenLink>
+        </section>
+      ) : (
+        <section className="rounded-hand border-2 border-ink bg-paper p-8 shadow-panel">
+          <p className="font-display text-5xl font-bold text-meadow">
+            The journal isn’t ready yet.
+          </p>
+          <p className="mt-3 font-hand text-xl leading-relaxed">
+            Couldn’t reach the database or find the journal owner. Check that Postgres is running
+            and run the migrate + seed scripts (see README).
+          </p>
+        </section>
+      )}
     </main>
   );
 }

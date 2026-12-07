@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Caveat, Gochi_Hand, Nunito, Patrick_Hand } from 'next/font/google';
 
+import { SvgFilters } from '@/components/ui/svg-filters';
+
 import './globals.css';
 
 const caveat = Caveat({ subsets: ['latin'], variable: '--font-caveat' });
@@ -23,7 +25,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       className={`${caveat.variable} ${patrickHand.variable} ${gochiHand.variable} ${nunito.variable}`}
     >
-      <body className="min-h-dvh antialiased">{children}</body>
+      <body className="min-h-dvh antialiased">
+        <SvgFilters />
+        {children}
+      </body>
     </html>
   );
 }

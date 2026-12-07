@@ -1,18 +1,26 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
+  date,
+  index,
   integer,
   pgEnum,
   pgTable,
   real,
+  smallint,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
 /*
- * Phase 0 schema: the single (seeded) user and their settings.
- * Journal tables (JournalDay, Entry, ReframeDetail, Tag, Decoration, …) arrive in phase 1
- * — see plan.md §7. Every table is scoped by user_id so multi-user can be added later.
+ * Schema — plan.md §7.
+ * Phase 0: the single (seeded) user and their settings.
+ * Phase 1: journal days, entries and reframe details.
+ * Later phases add tags, decorations, rewards, recaps… Every table is scoped by user
+ * (directly or through journal_days) so multi-user can be added later.
  */
 
 export const hemisphere = pgEnum('hemisphere', ['northern', 'southern']);
@@ -23,6 +31,8 @@ export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull().default('Friend'),
   timezone: text('timezone').notNull().default('UTC'),
+  /** When true, the timezone follows the browser (set false once edited by hand in settings). */
+  timezoneAuto: boolean('timezone_auto').notNull().default(true),
   hemisphere: hemisphere('hemisphere').notNull().default('northern'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true })
@@ -63,5 +73,87 @@ export const settings = pgTable('settings', {
     .$onUpdate(() => new Date()),
 });
 
+// ── Journal (phase 1) ────────────────────────────────────────────────────────
+
+export const entryType = pgEnum('entry_type', ['gratitude', 'reframe']);
+export const reframeStatus = pgEnum('reframe_status', ['draft', 'complete']);
+
+/** One row per user per calendar date that has content. Created with the first entry. */
+export const journalDays = pgTable(
+  'journal_days',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** The user-local calendar date (YYYY-MM-DD); never in the future (enforced by the service). */
+    date: date('date', { mode: 'string' }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [uniqueIndex('journal_days_user_date_uq').on(t.userId, t.date)],
+);
+
+export const entries = pgTable(
+  'entries',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    journalDayId: uuid('journal_day_id')
+      .notNull()
+      .references(() => journalDays.id, { onDelete: 'cascade' }),
+    type: entryType('type').notNull(),
+    /** Gratitude text, or the reframe's situation. */
+    body: text('body').notNull(),
+    /** Gratitude mood, 0–5 felted flowers (reframes keep before/after in reframe_details). */
+    moodRating: smallint('mood_rating'),
+    /** Order within its day and type (left/right page). */
+    position: integer('position').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    index('entries_journal_day_idx').on(t.journalDayId),
+    index('entries_updated_at_idx').on(t.updatedAt),
+    check('entries_mood_rating_range', sql`${t.moodRating} between 0 and 5`),
+  ],
+);
+
+/** The structured part of a reframe entry (1:1 with entries where type = 'reframe'). */
+export const reframeDetails = pgTable(
+  'reframe_details',
+  {
+    entryId: uuid('entry_id')
+      .primaryKey()
+      .references(() => entries.id, { onDelete: 'cascade' }),
+    emotions: text('emotions')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    automaticThought: text('automatic_thought').notNull().default(''),
+    /** Filled by the AI flow in phase 5; empty until then. */
+    thinkingTraps: text('thinking_traps')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    finalReframe: text('final_reframe').notNull().default(''),
+    moodBefore: smallint('mood_before'),
+    moodAfter: smallint('mood_after'),
+    status: reframeStatus('status').notNull().default('draft'),
+  },
+  (t) => [
+    check('reframe_mood_before_range', sql`${t.moodBefore} between 0 and 5`),
+    check('reframe_mood_after_range', sql`${t.moodAfter} between 0 and 5`),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Settings = typeof settings.$inferSelect;
+export type JournalDayRow = typeof journalDays.$inferSelect;
+export type EntryRow = typeof entries.$inferSelect;
+export type ReframeDetailRow = typeof reframeDetails.$inferSelect;

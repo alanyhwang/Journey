@@ -1,8 +1,27 @@
 /**
- * Public API of @journey/backend — the only entry point the webapp imports.
+ * Public API of @journey/backend — the server entry point the webapp imports.
  * Keep the database client and raw queries behind this boundary; expose services instead.
- * Server-only: never import this from a client component.
+ * Client components must use `@journey/backend/shared` instead (pure helpers + types).
  */
+import 'server-only';
+
 export { getCurrentUser } from './auth/current-user';
 export { checkDatabase } from './db/health';
 export type { Settings, User } from './db/schema';
+
+export {
+  createGratitudeEntry,
+  createReframeEntry,
+  deleteEntry,
+  getJournalDay,
+  restoreEntry,
+  updateGratitudeEntry,
+  updateReframeEntry,
+} from './journal/service';
+export type { Owner } from './journal/service';
+export { JournalError, isJournalError } from './journal/errors';
+export type { JournalErrorCode } from './journal/errors';
+
+export { syncBrowserTimezone } from './users/timezone';
+
+export * from './shared';

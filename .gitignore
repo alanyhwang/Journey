@@ -33,3 +33,7 @@ assets-licensed/
 
 # empty tool cache folder created at start-up
 cache/
+
+# Playwright
+test-results/
+playwright-report/

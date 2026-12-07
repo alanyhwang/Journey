@@ -77,12 +77,18 @@ Run from the repo root (they delegate to the right package). Inside a package, i
 |---|---|
 | `pnpm dev` | Next.js dev server (webapp) |
 | `pnpm build` / `pnpm start` | Production build / serve (webapp) |
-| `pnpm lint` · `pnpm typecheck` · `pnpm test` | ESLint · TypeScript · Vitest, in every package |
+| `pnpm lint` · `pnpm typecheck` · `pnpm test` | ESLint · TypeScript · Vitest unit tests, in every package |
+| `pnpm test:int` | Backend integration tests against the throwaway `journey_test` database |
+| `pnpm test:e2e` | Playwright end-to-end tests (own dev server on :3100, `journey_test` database) |
 | `pnpm format` | Prettier (with Tailwind class sorting) |
 | `pnpm db:generate` | Create a SQL migration from `backend/src/db/schema.ts` changes |
 | `pnpm db:migrate` | Apply migrations in `backend/drizzle/` |
 | `pnpm db:seed` | Create the journal owner + settings if missing |
 | `pnpm backup` | `pg_dump` the database into `backups/` (git-ignored) |
+
+## Tests
+
+Unit tests need nothing. Integration and end-to-end tests need the database container (`docker compose up -d db`) and use a **separate `journey_test` database** that they create, migrate and wipe themselves, so your real journal is never touched. The first time, install the browser for e2e: `cd webapp && npx playwright install chromium`.
 
 ## Security note
 

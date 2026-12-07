@@ -1,0 +1,91 @@
+'use client';
+
+import type { EntryView } from '@journey/backend/shared';
+import { useCallback, useMemo, useState } from 'react';
+
+import { FlowerRow } from '@/components/ui/felt-flower';
+import { PencilIcon, PlusIcon, SunIcon } from '@/components/ui/icons';
+import { WoodenButton } from '@/components/ui/wooden-button';
+
+import { DeleteControl } from './delete-control';
+import { GratitudeForm } from './gratitude-form';
+import { JournalPage } from './journal-page';
+
+/** Left page of the spread: gratitude entries (plan §3.4). */
+export function GratitudePage({
+  date,
+  entries,
+  emptyMessage,
+}: {
+  date: string;
+  entries: EntryView[];
+  emptyMessage: string;
+}) {
+  const [adding, setAdding] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const stopAdding = useCallback(() => setAdding(false), []);
+  const stopEditing = useCallback(() => setEditingId(null), []);
+  const newTarget = useMemo(() => ({ date }), [date]);
+
+  return (
+    <JournalPage
+      side="left"
+      title="Gratitude"
+      icon={<SunIcon />}
+      action={
+        <WoodenButton
+          shape="round"
+          size="md"
+          aria-label="Add gratitude"
+          onClick={() => setAdding(true)}
+        >
+          <PlusIcon />
+        </WoodenButton>
+      }
+    >
+      {entries.length === 0 && !adding ? (
+        <p className="mt-6 text-center font-hand text-2xl text-ink-soft">{emptyMessage}</p>
+      ) : null}
+
+      <ol className="flex flex-col gap-4">
+        {entries.map((entry, i) => (
+          <li key={entry.id}>
+            {editingId === entry.id ? (
+              <GratitudeForm target={{ entryId: entry.id }} entry={entry} onDone={stopEditing} />
+            ) : (
+              <article
+                className={`group relative rounded-md border-[1.5px] border-[#cdbd9c] bg-page px-5 pt-3 pb-2 shadow-card ${
+                  i % 2 ? 'rotate-[0.5deg]' : '-rotate-[0.6deg]'
+                }`}
+              >
+                <p className="bg-ruled font-hand text-xl leading-[30px] whitespace-pre-wrap">
+                  {entry.body}
+                </p>
+                <div className="mt-1 flex min-h-9 items-center justify-between">
+                  <FlowerRow value={entry.moodRating} />
+                  <div className="ml-auto flex items-center gap-1 opacity-70 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+                    <button
+                      type="button"
+                      aria-label="Edit gratitude"
+                      onClick={() => setEditingId(entry.id)}
+                      className="cursor-pointer rounded-full p-1.5 text-ink-soft hover:bg-[#f3e6cf] hover:text-ink"
+                    >
+                      <PencilIcon />
+                    </button>
+                    <DeleteControl entryId={entry.id} what="Gratitude" />
+                  </div>
+                </div>
+              </article>
+            )}
+          </li>
+        ))}
+      </ol>
+
+      {adding ? (
+        <div className="mt-4">
+          <GratitudeForm target={newTarget} onDone={stopAdding} />
+        </div>
+      ) : null}
+    </JournalPage>
+  );
+}

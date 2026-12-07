@@ -21,7 +21,9 @@
     "db:migrate": "pnpm --filter @journey/backend db:migrate",
     "db:seed": "pnpm --filter @journey/backend db:seed",
     "db:studio": "pnpm --filter @journey/backend db:studio",
-    "backup": "pnpm --filter @journey/backend backup"
+    "backup": "pnpm --filter @journey/backend backup",
+    "test:int": "pnpm --filter @journey/backend test:int",
+    "test:e2e": "pnpm --filter @journey/webapp test:e2e"
   },
   "devDependencies": {
     "prettier": "^3.10.2",

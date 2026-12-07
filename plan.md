@@ -480,7 +480,8 @@ journey/
 ### 7.1 Tables
 ```
 User                         -- exactly one row for now (seeded)
-  id, name, timezone, hemisphere, created_at
+  id, name, timezone, timezone_auto (follows the browser until set by hand), hemisphere,
+  created_at
 
 Settings                     -- 1:1 with User
   user_id, ai_provider, ai_model, ai_base_url, ai_enabled, cloud_ai_consented_at,
@@ -493,16 +494,18 @@ JournalDay                   -- created when the first entry for that date is sa
   UNIQUE(user_id, date)
   CHECK: date <= today (enforced in the API, using the user's timezone)
 
-Entry
+Entry                        -- ✅ phase 1
   id, journal_day_id, type ('gratitude' | 'reframe'),
-  body (text), mood_rating (0–5, nullable),
-  position, search_vector (tsvector, generated),
+  body (text: gratitude text, or the reframe's situation),
+  mood_rating (0–5, nullable; gratitude only, reframes use mood_before/after),
+  position, search_vector (tsvector, generated — phase 8),
   created_at, updated_at
 
-ReframeDetail                -- 1:1 with Entry where type = 'reframe'
-  entry_id, emotions (jsonb), automatic_thought, thinking_traps (text[]),
-  final_reframe, mood_before, mood_after, status ('draft' | 'complete'),
-  ai_provider, ai_model, ai_transcript (jsonb, nullable)
+ReframeDetail                -- ✅ phase 1 — 1:1 with Entry where type = 'reframe'
+  entry_id, emotions (text[] of fixed chips; intensity lives in mood_before),
+  automatic_thought, thinking_traps (text[]), final_reframe, mood_before, mood_after,
+  status ('draft' | 'complete' — complete once a reframe is written),
+  ai_provider, ai_model, ai_transcript (jsonb, nullable — phase 5)
 
 Tag            id, user_id, name (unique per user, lowercased)
 EntryTag       entry_id, tag_id

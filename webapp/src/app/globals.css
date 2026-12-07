@@ -30,6 +30,68 @@
   --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
 }
 
+/* ── Hand-made surfaces (ASSETS.md §1 "Line & shape", "Components") ───────── */
+
+/* Uneven radii read as hand-cut paper. */
+@utility rounded-hand {
+  border-radius: 18px 26px 16px 24px / 24px 16px 26px 18px;
+}
+@utility rounded-hand-alt {
+  border-radius: 24px 16px 26px 18px / 18px 26px 16px 24px;
+}
+@utility shadow-panel {
+  box-shadow: 4px 5px 0 rgb(74 53 39 / 0.12);
+}
+@utility shadow-card {
+  box-shadow: 2px 4px 10px rgb(74 53 39 / 0.14);
+}
+@utility bg-wood {
+  background-color: #b5773f;
+  background-image:
+    repeating-linear-gradient(97deg, rgb(90 54 29 / 0.22) 0 2px, transparent 2px 10px),
+    radial-gradient(circle at 34% 28%, #d9a468 0, #b5773f 45%, #8e5427 100%);
+}
+@utility bg-wood-dark {
+  background-color: #6b4226;
+  background-image:
+    repeating-linear-gradient(92deg, rgb(40 22 10 / 0.25) 0 2px, transparent 2px 14px),
+    radial-gradient(ellipse at 30% 10%, #8a5a34 0, #6b4226 55%, #4f2f18 100%);
+}
+/* Ruled journal paper. */
+@utility bg-ruled {
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0 29px,
+    rgb(169 216 240 / 0.55) 29px 30px
+  );
+}
+
+@layer components {
+  /* Wooden-scroll overflow for long pages (plan D6). */
+  .wood-scroll {
+    overflow-y: auto;
+    scrollbar-color: #a86b3c #efe3c8;
+  }
+  .wood-scroll::-webkit-scrollbar {
+    width: 16px;
+  }
+  .wood-scroll::-webkit-scrollbar-track {
+    background: #efe3c8;
+    border-radius: 8px;
+  }
+  .wood-scroll::-webkit-scrollbar-thumb {
+    background: repeating-linear-gradient(0deg, #8e5427 0 3px, #b5773f 3px 8px);
+    border: 3px solid #efe3c8;
+    border-radius: 8px;
+  }
+
+  /* Pop-out panels (reframe) use the native <dialog>. */
+  dialog.paper-dialog::backdrop {
+    background: rgb(74 53 39 / 0.35);
+    backdrop-filter: blur(2px);
+  }
+}
+
 @layer base {
   html {
     color-scheme: light;
