@@ -263,10 +263,22 @@ The goal is **satisfying, tactile feedback**:
 
 | Season | Months | Look |
 |---|---|---|
-| Winter | Dec–Feb | Snow on the ground, bare and frosted trees, pale blue sky, gentle snowfall, a snowman |
-| Spring | Mar–May | Fresh light green, cherry blossoms, tulips, falling petals, birds |
+| Winter | Dec–Feb | **Bright, snowy white** (never grey or gloomy): white hills, snow-laden tree, pale bright-blue sky, plenty of snowfall, red berries for cheer, a snowman |
+| Spring | Mar–May | Fresh light green plus a **cherry-blossom palette** (pale, mid and deep sakura pinks with white), falling petals, tulips, birds |
 | Summer | Jun–Aug | Lush deep green, bright sun, sunflowers, butterflies, fireflies at dusk |
-| Autumn | Sep–Nov | Orange and red trees, falling leaves, leaf piles, acorns, mushrooms |
+| Autumn | Sep–Nov | **Bright, cheerful fall**: vivid orange leaves mixed with golden yellow and green, clear blue sky, golden hills, falling leaves in all three colours, acorns, mushrooms |
+
+**Season palettes** (validated in the style tile; each season uses three leaf tones so trees look mixed rather than flat):
+
+| Key | Winter | Spring | Summer | Autumn |
+|---|---|---|---|---|
+| Sky | `#EAF5FC` | `#D2EEFB` | `#A6D8F4` | `#C6E6F7` |
+| Far hills | `#F4F9FD` | `#BFE6A0` | `#86C95F` | `#F4CF6A` |
+| Near hills | `#FFFFFF` | `#9ED67A` | `#62B24A` | `#B9D86A` |
+| Leaf tones | `#FFFFFF` `#F2F8FD` `#E6F1F9` | `#F9C6D3` `#FCDCE5` `#F4A3BB` | `#4FA041` `#63B54C` `#3F8C37` | `#FF9A3C` `#FFC93C` `#8CC152` |
+| Leaf speckle | `#D6E8F5` | `#FFFFFF` | `#8FD06A` | `#FFE680` |
+| Ground blooms | `#E8505B` (berries) | `#F48FB1` | `#F6C744` | `#FF7A45` |
+| Sun | `#FFF1BF` | `#FFD966` | `#F9CC3D` | `#FFC93C` |
 
 **How the gradual transition works**
 - Each month maps to a **continuous season position**. Season "peaks" are mid-season months (Jan = full winter, Apr = full spring, Jul = full summer, Oct = full autumn). The months between are blends: e.g. **Feb = ⅔ winter + ⅓ spring**, **Mar = ⅓ winter + ⅔ spring**.
