@@ -125,9 +125,9 @@ test('the journal can be dragged around by its top band, and remembers where', a
   await page.mouse.down();
   await page.mouse.move(x - 60, y + 50, { steps: 6 });
   await page.mouse.up();
-  const moved = await journal.boundingBox();
-  expect(moved?.x).toBeCloseTo(before.x - 60, 0);
-  expect(moved?.y).toBeCloseTo(before.y + 50, 0);
+  // The move lands on the next animation frame: wait for it rather than reading at once.
+  await expect.poll(async () => (await journal.boundingBox())?.x).toBeCloseTo(before.x - 60, 0);
+  await expect.poll(async () => (await journal.boundingBox())?.y).toBeCloseTo(before.y + 50, 0);
 
   // It stays there across pages and reloads.
   await page.getByRole('link', { name: /Previous written day/ }).click();

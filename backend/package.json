@@ -18,7 +18,8 @@
     "db:studio": "drizzle-kit studio",
     "backup": "tsx scripts/backup.ts",
     "test:int": "vitest run --config vitest.int.config.ts",
-    "test:db:prepare": "tsx tests/support/prepare-test-db.ts"
+    "test:db:prepare": "tsx tests/support/prepare-test-db.ts",
+    "db:seed:demo": "tsx scripts/seed-demo.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

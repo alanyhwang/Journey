@@ -86,3 +86,17 @@ export class AiError extends Error {
 export function isAiError(error: unknown): error is AiError {
   return error instanceof AiError;
 }
+
+/**
+ * The provider's own explanation from an API error body (`{ error: { message } }`, the
+ * shape both Anthropic and OpenAI use), e.g. "Your credit balance is too low…". It describes
+ * the request or account, never the journal text, so it's safe to show and log.
+ */
+export function providerErrorDetail(body: unknown): string | null {
+  if (!body || typeof body !== 'object') return null;
+  const outer = body as { error?: unknown; message?: unknown };
+  const inner =
+    outer.error && typeof outer.error === 'object' ? (outer.error as { message?: unknown }) : null;
+  const message = inner?.message ?? outer.message;
+  return typeof message === 'string' && message.trim() ? message.trim().slice(0, 300) : null;
+}

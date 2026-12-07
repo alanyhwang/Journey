@@ -4,6 +4,7 @@ import type { z } from 'zod';
 
 import {
   AiError,
+  providerErrorDetail,
   type ChatRequest,
   type Completion,
   type ConnectionCheck,
@@ -41,8 +42,13 @@ function toAiError(error: unknown, model: string): unknown {
     return new AiError('busy', 'Anthropic is busy right now. Try again in a moment.');
   if (error instanceof Anthropic.APIConnectionError)
     return new AiError('unreachable', 'Couldn’t reach Anthropic. Check your internet connection.');
-  if (error instanceof Anthropic.APIError)
-    return new AiError('failed', `Anthropic had a problem (${error.status ?? 'error'}).`);
+  if (error instanceof Anthropic.APIError) {
+    const detail = providerErrorDetail(error.error);
+    return new AiError(
+      'failed',
+      `Anthropic had a problem (${error.status ?? 'error'})${detail ? `: ${detail}` : '.'}`,
+    );
+  }
   return error;
 }
 

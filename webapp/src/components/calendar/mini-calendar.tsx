@@ -204,14 +204,14 @@ function DayCell({
 }) {
   const dayNumber = Number(date.slice(8));
   const isToday = date === today;
-  const base = 'relative flex h-11 flex-col items-center pt-0.5 font-hand text-xl leading-none';
+  const base = 'relative flex h-11 flex-col items-center pt-1 font-display text-base leading-none';
 
   if (date > today) {
     return (
       <div
         aria-disabled="true"
         aria-label={`${formatLongDate(date, today)}, not yet`}
-        className={`${base} text-ink-soft/35`}
+        className={`${base} text-ink-soft/50`}
       >
         {dayNumber}
       </div>

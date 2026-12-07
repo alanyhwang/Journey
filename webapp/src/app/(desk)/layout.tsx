@@ -61,7 +61,7 @@ export default async function DeskLayout({ children }: { children: React.ReactNo
                 <h2 className="font-display text-xl leading-tight font-bold text-meadow">
                   {welcome.title}
                 </h2>
-                <p className="mt-1 font-hand text-xl leading-[22px]">{welcome.detail}</p>
+                <p className="mt-1.5 text-sm leading-snug">{welcome.detail}</p>
               </section>
               <HappyReminderNote reminder={reminder} today={today} />
             </>

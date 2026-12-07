@@ -1,6 +1,6 @@
 /**
  * Does this base URL point at the user's own machine or private network (plan §5.4)?
- * Local = localhost, host.docker.internal, loopback or private-network addresses; any
+ * Local = localhost, host.docker.internal, loopback, private-network or Tailscale addresses; any
  * other URL counts as cloud: it shows the ☁️ badge and needs consent.
  */
 export function isLocalUrl(raw: string): boolean {
@@ -15,6 +15,7 @@ export function isLocalUrl(raw: string): boolean {
   if (host === 'localhost' || host.endsWith('.localhost')) return true;
   if (host === 'host.docker.internal' || host === 'gateway.docker.internal') return true;
   if (host.endsWith('.local')) return true; // mDNS on the LAN
+  if (host.endsWith('.ts.net')) return true; // Tailscale MagicDNS: your own devices
   if (host === '::1' || host === '0.0.0.0') return true;
   if (/^f[cd][0-9a-f]{2}:/.test(host) || host.startsWith('fe80:')) return true; // IPv6 ULA / link-local
 

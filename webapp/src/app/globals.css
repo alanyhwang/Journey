@@ -23,12 +23,12 @@
   --color-leaf-shadow: #d7ebc4;
 }
 
-/* Fonts come from next/font (layout.tsx): Pixelify Sans for UI, VT323 for writing. */
+/* Fonts come from next/font (layout.tsx): Tiny5 for UI and numbers, VT323 for writing. */
 @theme inline {
-  --font-display: var(--font-pixelify), ui-monospace, monospace;
+  --font-display: var(--font-tiny5), ui-monospace, monospace;
   --font-hand: var(--font-vt323), ui-monospace, monospace;
-  --font-note: var(--font-pixelify), ui-monospace, monospace;
-  --font-sans: var(--font-pixelify), ui-monospace, monospace;
+  --font-note: var(--font-tiny5), ui-monospace, monospace;
+  --font-sans: var(--font-tiny5), ui-monospace, monospace;
 }
 
 @layer components {

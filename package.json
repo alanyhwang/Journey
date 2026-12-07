@@ -20,6 +20,7 @@
     "db:generate": "pnpm --filter @journey/backend db:generate",
     "db:migrate": "pnpm --filter @journey/backend db:migrate",
     "db:seed": "pnpm --filter @journey/backend db:seed",
+    "db:seed:demo": "pnpm --filter @journey/backend db:seed:demo",
     "db:studio": "pnpm --filter @journey/backend db:studio",
     "backup": "pnpm --filter @journey/backend backup",
     "test:int": "pnpm --filter @journey/backend test:int",

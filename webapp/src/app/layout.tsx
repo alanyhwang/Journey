@@ -6,7 +6,7 @@ import {
   type Preferences,
 } from '@journey/backend';
 import type { Metadata } from 'next';
-import { Pixelify_Sans, VT323 } from 'next/font/google';
+import { Tiny5, VT323 } from 'next/font/google';
 import { connection } from 'next/server';
 
 import { BookMemoryProvider } from '@/components/providers/book-memory';
@@ -19,8 +19,8 @@ import type { Hemisphere } from '@/lib/season';
 
 import './globals.css';
 
-/* Pixel theme (ASSETS.md §1): Pixelify Sans for the interface, VT323 for what you write. */
-const pixelify = Pixelify_Sans({ subsets: ['latin'], variable: '--font-pixelify' });
+/* Pixel theme (ASSETS.md §1): Tiny5 for the interface (clear digits), VT323 for what you write. */
+const tiny5 = Tiny5({ subsets: ['latin'], variable: '--font-tiny5' });
 const vt323 = VT323({ subsets: ['latin'], weight: '400', variable: '--font-vt323' });
 
 export const metadata: Metadata = {
@@ -55,7 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang="en"
       data-reduced-motion={String(preferences.reducedMotion)}
-      className={`${pixelify.variable} ${vt323.variable}`}
+      className={`${tiny5.variable} ${vt323.variable}`}
     >
       <body className="min-h-dvh antialiased">
         <PreferencesProvider initial={preferences}>

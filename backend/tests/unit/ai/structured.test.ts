@@ -149,3 +149,17 @@ describe('provider configuration from .env', () => {
     expect(configs.openai.isLocal).toBe(false);
   });
 });
+
+describe('provider error details', () => {
+  it('passes on the provider’s own explanation from an API error body', async () => {
+    const { providerErrorDetail } = await import('../../../src/ai/types');
+    const body = {
+      type: 'error',
+      error: { type: 'invalid_request_error', message: 'Your credit balance is too low.' },
+    };
+    expect(providerErrorDetail(body)).toBe('Your credit balance is too low.');
+    expect(providerErrorDetail({ message: 'Model not loaded' })).toBe('Model not loaded');
+    expect(providerErrorDetail(undefined)).toBeNull();
+    expect(providerErrorDetail({ error: 'nope' })).toBeNull();
+  });
+});

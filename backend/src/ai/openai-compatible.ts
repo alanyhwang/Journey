@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import {
   AiError,
+  providerErrorDetail,
   type ChatRequest,
   type Completion,
   type ConnectionCheck,
@@ -78,8 +79,13 @@ export class OpenAiCompatibleProvider implements LLMProvider {
           ? `Couldn’t reach your local AI server at ${this.options.baseUrl}. Is it running?`
           : `Couldn’t reach ${this.options.label}. Check your internet connection.`,
       );
-    if (error instanceof OpenAI.APIError)
-      return new AiError('failed', `${this.where()} had a problem (${error.status ?? 'error'}).`);
+    if (error instanceof OpenAI.APIError) {
+      const detail = providerErrorDetail(error.error);
+      return new AiError(
+        'failed',
+        `${this.where()} had a problem (${error.status ?? 'error'})${detail ? `: ${detail}` : '.'}`,
+      );
+    }
     return error;
   }
 

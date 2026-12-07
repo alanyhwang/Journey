@@ -26,7 +26,7 @@ The four season palettes are in [plan.md §4.2](plan.md#42-four-seasons--gradual
 ### Typography
 | Font | Use | Notes |
 |---|---|---|
-| Pixelify Sans 400–700 | Logo, headings, dates, buttons, UI labels (`font-display`, `font-sans`) | Section labels: 12 px bold, uppercase, 0.12em tracking |
+| Tiny5 (variable 100–900) | Logo, headings, dates, buttons, UI labels and **all interface numbers** (calendar days, moods, counts) (`font-display`, `font-sans`) | Chosen over Pixelify Sans for clearer digits (open 4, straight 7, distinct 5). Section labels: 12 px bold, uppercase, 0.12em tracking; calendar days 16 px |
 | VT323 | Everything the user writes, and longer reading text (`font-hand`) | 22–24 px on a 28 px line grid, so it sits on the ruled lines |
 
 Both are Google Fonts (OFL), loaded through `next/font`.
@@ -64,7 +64,7 @@ One screen: a **300 px sidebar** on the left (logo, month calendar with mood flo
 - Animals are hand-made sprites written as character grids (`sprites.ts`); the Siamese and the fox are recolours of the cat.
 
 ### Logo
-"Journey" in Pixelify Sans bold, `meadow`, with a hard 3 px ink drop shadow. A pixel sun sits up and to the right, clear of the letters, and a strip of pixel grass with little rose and sunshine flowers runs underneath. No sprout on the letters.
+"Journey" in Tiny5 bold, `meadow`, with a hard 3 px ink drop shadow. A pixel sun sits up and to the right, clear of the letters, and a strip of pixel grass with little rose and sunshine flowers runs underneath. No sprout on the letters.
 
 ---
 

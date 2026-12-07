@@ -81,7 +81,9 @@ Journey can reflect with you and suggest kinder thoughts while you write a refra
 | **Anthropic** | `LLM_PROVIDER=anthropic`, `ANTHROPIC_API_KEY` (model defaults to `claude-haiku-5-5`) | ☁️ Anthropic, after you consent |
 | **OpenAI** | `LLM_PROVIDER=openai`, `OPENAI_API_KEY`, `OPENAI_MODEL` (a small, fast one) | ☁️ OpenAI, after you consent |
 
-Then restart the app. In **Settings** (wind chime → *AI helper & more settings*) you can switch between configured providers, set the model, **Test connection**, turn the helper off, and set a monthly token cap for cloud use. API keys stay in `.env`; they're never stored in the database or sent to the browser. A crisis check runs in the app before anything is sent to a model (plan §5.6).
+Ollama on another computer (your LAN or Tailscale) works too: make Ollama listen on the network (`OLLAMA_HOST=0.0.0.0:11434`, or "Expose Ollama to the network" in its settings) and use that computer's address, e.g. `http://100.101.102.103:11434/v1` or `http://my-mac.tailXXXX.ts.net:11434/v1`. Private-network and Tailscale addresses count as 🏠 local.
+
+Then apply it with `docker compose up -d web` (a plain `restart` doesn't re-read `.env`). In **Settings** (wind chime → *AI helper & more settings*) you can switch between configured providers, set the model, **Test connection**, turn the helper off, and set a monthly token cap for cloud use. API keys stay in `.env`; they're never stored in the database or sent to the browser. A crisis check runs in the app before anything is sent to a model (plan §5.6).
 
 ## Scripts
 
@@ -98,6 +100,7 @@ Run from the repo root (they delegate to the right package). Inside a package, i
 | `pnpm db:generate` | Create a SQL migration from `backend/src/db/schema.ts` changes |
 | `pnpm db:migrate` | Apply migrations in `backend/drizzle/` |
 | `pnpm db:seed` | Create the journal owner + settings if missing |
+| `pnpm db:seed:demo` | Fill Nov 1 – Dec 5, 2026 with demo entries (2+ days a week, 1–5 gratitudes, 0–2 reframes). Refuses if that range has entries; `--keep` leaves those days as they are, `--replace` clears the range first. Never touches Dec 6 onwards |
 | `pnpm backup` | `pg_dump` the database into `backups/` (git-ignored) |
 
 ## Tests
