@@ -47,7 +47,8 @@ test('adds, edits, deletes and undoes a gratitude entry', async ({ page }) => {
   await left.getByRole('button', { name: 'Delete gratitude' }).click();
   await left.getByRole('button', { name: 'Yes' }).click();
   await expect(left.getByText('Warm tomato soup on a rainy day')).toHaveCount(0);
-  await expect(page.getByRole('status')).toContainText('Gratitude deleted.');
+  // The undo toast (filtered by text: Next's dev indicator is a status element too).
+  await expect(page.getByRole('status').filter({ hasText: 'Gratitude deleted.' })).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(left.getByText('Warm tomato soup on a rainy day')).toBeVisible();
 });

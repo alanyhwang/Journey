@@ -64,7 +64,7 @@ One screen: a **300 px sidebar** on the left (logo, month calendar with mood flo
 - Animals are hand-made sprites written as character grids (`sprites.ts`); the Siamese and the fox are recolours of the cat.
 
 ### Logo
-"Journey" in Tiny5 bold, `meadow`, with a hard 3 px ink drop shadow. A pixel sun sits up and to the right, clear of the letters, and a strip of pixel grass with little rose and sunshine flowers runs underneath. No sprout on the letters.
+"Journey" in Tiny5 bold at 64 px, `meadow`, with a hard 4 px ink drop shadow, centred over the sidebar calendar with its grass strip sitting on the calendar's top edge. A pixel sun sits up and to the right, clear of the letters, and a strip of pixel grass with little rose and sunshine flowers runs underneath. No sprout on the letters.
 
 ---
 

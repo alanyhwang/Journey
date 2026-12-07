@@ -27,11 +27,12 @@ export function Logo() {
       data-sound="tick"
       className="group relative z-10 mx-auto -mb-3 flex w-fit flex-col items-center pt-1"
     >
-      <span className="flex items-start gap-1 pl-7">
-        <span className="font-display text-[72px] leading-none font-bold text-meadow [text-shadow:4px_4px_0_#3a2a1e]">
+      {/* The word is centred over the calendar; the sun sits off its top-right corner. */}
+      <span className="relative">
+        <span className="font-display text-[64px] leading-none font-bold text-meadow [text-shadow:4px_4px_0_#3a2a1e]">
           Journey
         </span>
-        <SunIcon scale={4} className="-mt-2 group-hover:-translate-y-0.5" />
+        <SunIcon scale={3} className="absolute -top-2 -right-9 group-hover:-translate-y-0.5" />
       </span>
       <PixelArt
         grid={GRASS}
