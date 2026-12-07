@@ -6,6 +6,7 @@ export {
   ChevronRightIcon,
   CloseIcon,
   CloudToSunIcon,
+  GripIcon,
   LeafIcon,
   PencilIcon,
   PlusIcon,

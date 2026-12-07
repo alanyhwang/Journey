@@ -49,10 +49,10 @@ Both are Google Fonts (OFL), loaded through `next/font`.
 - **Mood flowers:** a 9×7 pixel flower (petals in the mood colour, yellow centre, ink outline); unrated `#E6DCC6`.
 - **Tape** on the happy reminder: a rose strip with pixel stripes.
 - **Scrollbar:** 14 px, striped oak thumb on a `#EFE3C8` track.
-- **The book:** a walnut pixel frame holding two paper pages, with a stepped (two-band) shadow at the spine.
+- **The book:** a walnut pixel cover holding two paper pages, with a stepped (two-band) shadow at the spine. The cover's top band carries the date on a paper bookplate between the page arrows, a rose "Today" bookmark, and a six-dot grip; the band is the drag handle.
 
 ### Layout (the desk)
-One screen: a **300 px sidebar** on the left (logo, month calendar with mood flowers, welcome note, happy reminder) and the **journal** on the right, at most 860 px wide and about 600 px tall, so the sky shows above it and the meadow's foreground and animals below it. "Enjoy the meadow" puts both away.
+One screen: a **300 px sidebar** on the left (logo, month calendar with mood flowers, welcome note, happy reminder) and the **journal** on the right, at most 860 px wide and about 600 px tall, so the sky shows above it and the meadow's foreground and animals below it. The journal can be **dragged** anywhere by its top band (or nudged with arrow keys on its grip; double-click / Home puts it back); the spot is remembered per browser. "Enjoy the meadow" puts both away.
 
 ### Sound (phase 3)
 - **UI and typing sounds are synthesised** in the browser (`webapp/src/lib/sound/engine.ts`): wood clonk, paper tick, flower pop, page swish, pencil scratch, eraser rub, keyboard thock, typewriter clack and bell. No audio files yet, so nothing to credit.

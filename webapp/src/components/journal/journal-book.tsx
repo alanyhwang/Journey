@@ -56,7 +56,7 @@ export function JournalBook({ day }: { day: JournalDayView }) {
 
   return (
     <div
-      className={`px-frame relative m-1 grid min-h-0 flex-1 grid-cols-2 gap-1 bg-walnut p-2.5 [--hi:#8e5a33] [--lo:#3f2614] [perspective:4200px] ${
+      className={`relative grid min-h-0 flex-1 grid-cols-2 gap-1 px-2.5 pb-2.5 [perspective:4200px] ${
         opening ? 'book-open' : ''
       }`}
     >
@@ -81,7 +81,7 @@ export function JournalBook({ day }: { day: JournalDayView }) {
           onAnimationEnd={(e) => {
             if (e.target === e.currentTarget) setTurn(null);
           }}
-          className={`page-turn absolute top-2.5 bottom-2.5 z-20 ${
+          className={`page-turn absolute top-0 bottom-2.5 z-20 ${
             turn.dir === 'forward'
               ? 'page-turn-forward right-2.5 left-[calc(50%+2px)]'
               : 'page-turn-back right-[calc(50%+2px)] left-2.5'

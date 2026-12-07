@@ -166,6 +166,18 @@ export const BookIcon = icon([
   '...###...',
 ]);
 
+/** Six-dot grip: "this can be dragged". */
+export const GripIcon = icon([
+  '##..##',
+  '##..##',
+  '......',
+  '##..##',
+  '##..##',
+  '......',
+  '##..##',
+  '##..##',
+]);
+
 export const LeafIcon = icon([
   '......###',
   '....#####',

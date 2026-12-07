@@ -93,7 +93,8 @@ Open app (no login)
 | Last-journal reminder | "Your last entry was *N days ago* (date)", with friendly copy that changes with the gap. Based on **when you last wrote** (`created_at`/`updated_at`), not the date an entry is filed under, so backfilling counts as journalling today. First launch shows an onboarding message instead. |
 | Calendar & journal as objects | In scene mode both live *in* the scene (calendar on a tree branch, journal on a picnic blanket). Click either to bring the desk back. |
 | Scene mode | With both closed, the meadow fills the screen so you can just watch the animals and listen to the ambient sound. A small "leaf" toggle hides all UI. |
-| Jump to today | A "Today" button beside the journal's date sign. |
+| Jump to today | A "Today" bookmark on the journal's cover band, beside the date. |
+| Move the journal | Drag the journal by its cover band anywhere on screen (arrow keys on its grip; double-click or Home returns it). Remembered per browser. |
 
 ### 3.2 Calendar
 | Feature | Details |

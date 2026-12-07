@@ -109,3 +109,46 @@ test('calm motion switches pages without turning them', async ({ page }) => {
   await expect(gratitude(page).getByText('Newer page: pancakes for breakfast')).toBeVisible();
   await expect(page.getByTestId('page-turn')).toHaveCount(0);
 });
+
+test('the journal can be dragged around by its top band, and remembers where', async ({ page }) => {
+  await page.goto(`/journal/${newer}`);
+  const journal = page.getByTestId('journal');
+  const band = journal.locator('header[data-drag-handle]');
+  const before = await journal.boundingBox();
+  const grab = await band.boundingBox();
+  if (!before || !grab) throw new Error('journal not laid out');
+
+  // Drag from an empty bit of the band (left of the date plate).
+  const x = grab.x + 80;
+  const y = grab.y + grab.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 60, y + 50, { steps: 6 });
+  await page.mouse.up();
+  const moved = await journal.boundingBox();
+  expect(moved?.x).toBeCloseTo(before.x - 60, 0);
+  expect(moved?.y).toBeCloseTo(before.y + 50, 0);
+
+  // It stays there across pages and reloads.
+  await page.getByRole('link', { name: /Previous written day/ }).click();
+  await expect(page).toHaveURL(`/journal/${older}`);
+  await page.reload();
+  await expect.poll(async () => (await journal.boundingBox())?.x).toBeCloseTo(before.x - 60, 0);
+
+  // Keyboard: the grip nudges it; Home puts it back.
+  const grip = page.getByRole('button', { name: /Move the journal/ });
+  await grip.focus();
+  await grip.press('ArrowRight');
+  await expect.poll(async () => (await journal.boundingBox())?.x).toBeCloseTo(before.x - 44, 0);
+  await grip.press('Home');
+  await expect.poll(async () => (await journal.boundingBox())?.x).toBeCloseTo(before.x, 0);
+
+  // Double-clicking the band also puts it back.
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 40, y, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(async () => (await journal.boundingBox())?.x).toBeCloseTo(before.x + 40, 0);
+  await band.dblclick({ position: { x: 80, y: grab.height / 2 } });
+  await expect.poll(async () => (await journal.boundingBox())?.x).toBeCloseTo(before.x, 0);
+});
