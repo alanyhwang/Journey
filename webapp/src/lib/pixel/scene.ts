@@ -1,4 +1,4 @@
-import type { SeasonWeights } from '@/lib/season';
+import { dominantSeason, type SeasonWeights } from '@/lib/season';
 
 import { bayer, hash2, mixRgb, PixelBuffer, type Rgb } from './buffer';
 import type { Palette } from './palettes';
@@ -372,9 +372,15 @@ function framingTrees(buf: PixelBuffer, p: Palette) {
   );
 }
 
-/** Props that dissolve in and out with their season (Bayer dither on the season weight). */
+/** Each season's props, drawn whole for the season in charge (never half-dissolved). */
 function seasonalProps(buf: PixelBuffer, p: Palette, weights: SeasonWeights) {
-  const w = appearance(weights);
+  const on = dominantSeason(weights);
+  const w: SeasonWeights = {
+    winter: on === 'winter' ? 1 : 0,
+    spring: on === 'spring' ? 1 : 0,
+    summer: on === 'summer' ? 1 : 0,
+    autumn: on === 'autumn' ? 1 : 0,
+  };
   // Spring: tulips by the cabin.
   for (const [x, c] of [
     [120, [244, 143, 177]],
@@ -418,23 +424,6 @@ function seasonalProps(buf: PixelBuffer, p: Palette, weights: SeasonWeights) {
   buf.rect(152, 184, 1, 1, [74, 53, 39], w.winter);
   buf.rect(150, 186, 3, 1, [255, 154, 60], w.winter);
   buf.rect(144, 189, 13, 2, [224, 72, 72], w.winter);
-}
-
-/**
- * How visible a season's props and animals are: nothing below 30% season weight, fully
- * there above 70%, dissolving in between — so mid-October shows no ghostly snowman.
- */
-export function appear(weight: number): number {
-  return Math.max(0, Math.min(1, (weight - 0.3) / 0.4));
-}
-
-function appearance(w: SeasonWeights): SeasonWeights {
-  return {
-    winter: appear(w.winter),
-    spring: appear(w.spring),
-    summer: appear(w.summer),
-    autumn: appear(w.autumn),
-  };
 }
 
 // ── moving layer ─────────────────────────────────────────────────────────────

@@ -283,11 +283,10 @@ The goal is **satisfying, tactile feedback**:
 | Sun | `#FFF1BF` | `#FFD966` | `#F9CC3D` | `#FFC93C` |
 
 **How the gradual transition works**
-- Each month maps to a **continuous season position**. Season "peaks" are mid-season months (Jan = full winter, Apr = full spring, Jul = full summer, Oct = full autumn). The months between are blends: e.g. **Feb = ⅔ winter + ⅓ spring**, **Mar = ⅓ winter + ⅔ spring**.
-- The scene is built from **layers per season** (sky, distant hills, trees, ground, particles). Each layer's opacity follows the blend weights, and palette colours are interpolated through CSS custom properties.
-- **Particles blend too:** in March some snowflakes still fall alongside the first petals.
+- Each month maps to a **continuous season position**, using **calendar seasons**: winter = Dec–Feb, spring = Mar–May, summer = Jun–Aug, autumn = Sep–Nov. *Every month shows its own season in full* (revised 2026-12-07: the earlier peak-and-blend model left Nov and Feb as washed-out 50/50 mixes). Colours blend only within ~3 days of a change of season (Dec 1, Mar 1, Jun 1, Sep 1).
+- The pixel scene's colours are a **palette swap** between the two seasons in that short blend. Seasonal **animals and props belong to the season in charge** and are always drawn whole, never faded; they swap when the season changes.
 - When the viewed month changes (calendar flip or opening a journal date), the scene **animates from the current blend to the target blend** over ~1.5 s with easing. Flipping several months quickly makes the scenery travel smoothly *through* the seasons in between instead of jumping.
-- Viewing a journal date can refine the position to day-level precision (Mar 1 is more wintry than Mar 30).
+- Viewing a journal date refines the position to day-level precision (it matters only in the days around a change of season).
 - Closing the calendar and journal drifts the scene back to **today's** season.
 
 ### 4.3 Background Animals

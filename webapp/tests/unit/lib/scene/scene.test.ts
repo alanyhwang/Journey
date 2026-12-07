@@ -4,24 +4,27 @@ import { bayer, hash2, PixelBuffer } from '@/lib/pixel/buffer';
 import { PALETTE_KEYS, pixelSeasonAt } from '@/lib/pixel/palettes';
 import { createMasks, H, paintFrame, paintStatic, W } from '@/lib/pixel/scene';
 import { drawSprite, spriteSize, type SpriteName } from '@/lib/pixel/sprites';
-import { ANIMALS, presence, visibleAnimals } from '@/lib/scene/animals';
+import { animalsForSeasons, ANIMALS, presence, visibleAnimals } from '@/lib/scene/animals';
+import { dominantSeason } from '@/lib/season';
 import { easeInOut, shortestArc, wrapMonth } from '@/lib/scene/palette';
 import { positionOfDate, positionOfMonth } from '@/lib/scene/position';
 
 describe('pixel palettes', () => {
-  it('is the pure season at its peak and mixes neighbours in between', () => {
-    const jan = pixelSeasonAt(0);
-    const feb = pixelSeasonAt(1);
-    const apr = pixelSeasonAt(3);
-    expect(jan.weights.winter).toBeCloseTo(1);
-    expect(feb.weights.winter).toBeCloseTo(2 / 3);
-    expect(feb.palette.grass).not.toEqual(jan.palette.grass);
-    expect(feb.palette.grass).not.toEqual(apr.palette.grass);
+  it('paints every month in its own season, mixing only at a change of season', () => {
+    const jan = pixelSeasonAt(0.5);
+    const feb = pixelSeasonAt(1.5);
+    const oct = pixelSeasonAt(9.5);
+    const nov = pixelSeasonAt(10.5);
+    expect(feb.palette).toEqual(jan.palette); // February is pure winter
+    expect(nov.palette).toEqual(oct.palette); // November is pure autumn
+    const dec1 = pixelSeasonAt(11); // the day autumn turns to winter
+    expect(dec1.palette.grass).not.toEqual(nov.palette.grass);
+    expect(dec1.palette.grass).not.toEqual(jan.palette.grass);
     for (const key of PALETTE_KEYS) expect(jan.palette[key]).toHaveLength(3);
   });
 
   it('respects the hemisphere', () => {
-    expect(pixelSeasonAt(6, 'southern').weights.winter).toBeCloseTo(1);
+    expect(pixelSeasonAt(6.5, 'southern').weights.winter).toBeCloseTo(1);
   });
 });
 
@@ -114,7 +117,7 @@ describe('sprites', () => {
 
 describe('animals', () => {
   it('each season has its own little cast', () => {
-    for (const month of [0, 3, 6, 9]) {
+    for (const month of [0.5, 3.5, 6.5, 9.5]) {
       expect(
         visibleAnimals(pixelSeasonAt(month).weights).length,
         `month ${month}`,
@@ -122,12 +125,22 @@ describe('animals', () => {
     }
   });
 
-  it('fade with their seasons and stand inside the scene', () => {
+  it('come from the dominant season, so every month has a full cast', () => {
+    expect(dominantSeason(pixelSeasonAt(1.5).weights)).toBe('winter');
+    expect(dominantSeason(pixelSeasonAt(2.5).weights)).toBe('spring');
+    expect(dominantSeason(pixelSeasonAt(10.5).weights)).toBe('autumn');
+    for (let month = 0.5; month < 12; month++) {
+      const cast = animalsForSeasons([dominantSeason(pixelSeasonAt(month).weights)]);
+      expect(cast.length, `month ${month}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('weigh in with their seasons and stand inside the scene', () => {
     const fox = ANIMALS.find((a) => a.kind === 'fox');
     if (!fox) throw new Error('no fox');
-    expect(presence(fox, pixelSeasonAt(0).weights)).toBeCloseTo(1);
-    expect(presence(fox, pixelSeasonAt(1).weights)).toBeCloseTo(2 / 3);
-    expect(presence(fox, pixelSeasonAt(6).weights)).toBe(0);
+    expect(presence(fox, pixelSeasonAt(1.5).weights)).toBe(1);
+    expect(presence(fox, pixelSeasonAt(2).weights)).toBeCloseTo(0.5); // Mar 1
+    expect(presence(fox, pixelSeasonAt(6.5).weights)).toBe(0);
     for (const a of ANIMALS) {
       expect(a.x).toBeGreaterThan(0);
       expect(a.x).toBeLessThan(W);

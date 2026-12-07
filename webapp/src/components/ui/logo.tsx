@@ -2,8 +2,8 @@ import Link from 'next/link';
 
 import { PixelArt, SunIcon } from './pixel-art';
 
-/** A strip of pixel grass with little flowers, under the wordmark. */
-const GRASS = [
+/** A strip of pixel grass with little flowers, under the wordmark (54-column tile). */
+const GRASS_TILE = [
   '......p.............y..............p.........y........',
   '.....pcp...g.......ycy....g.......pcp..g....ycy...g...',
   '..g...p...ggg..g....y....ggg.g.....p..ggg....y...ggg..',
@@ -11,16 +11,22 @@ const GRASS = [
   'gGGGgGLGgGGGGGGGGgGLGgGGGGGGGGGgGgGLGGGGGGGgGLGgGGGGGg',
   'GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG',
 ];
+/** 72 columns × 4 px = 288 px: as wide as the calendar below it. */
+const GRASS = GRASS_TILE.map((row) => row + row.slice(0, 18));
 
 /**
  * The Journey wordmark (ASSETS.md §1 "Logo"), pixel edition: chunky Pixelify lettering in
- * meadow green with a hard ink drop, a pixel sun, and a grass-and-flowers strip beneath.
- * Links home (today's page).
+ * meadow green with a hard ink drop, a pixel sun, and a grass-and-flowers strip beneath —
+ * centred over the sidebar calendar and as wide as it. Links home (today's page).
  */
 export function Logo() {
   return (
-    <Link href="/" data-sound="tick" className="group relative block w-fit px-2 pt-1">
-      <span className="flex items-start gap-1">
+    <Link
+      href="/"
+      data-sound="tick"
+      className="group mx-auto flex w-fit flex-col items-center pt-1"
+    >
+      <span className="flex items-start gap-1 pl-6">
         <span className="font-display text-5xl leading-none font-bold text-meadow [text-shadow:3px_3px_0_#3a2a1e]">
           Journey
         </span>

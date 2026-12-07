@@ -60,7 +60,7 @@ One screen: a **300 px sidebar** on the left (logo, month calendar with mood flo
 ### Meadow background: pixel art (phase 4)
 - The background is **original pixel art**, painted in code at **360×225** and shown 4× with square pixels (`webapp/src/lib/pixel/`): a forest clearing with a log cabin, a winding path, a pond reflecting a snow-capped mountain, layered pines and framing trees. It was inspired by reference screenshots the user shared, but **no pixels were copied** from them (they aren't ours to use).
 - Style rules: banded skies dithered only where bands meet (4×4 Bayer), light from the upper left, 3-tone shading per material, ink-brown `#3A2A1E` sprite outlines, no anti-aliasing.
-- Seasons are **palette swaps** (`palettes.ts`, about 40 colours each); seasonal props and animals **dissolve in with a Bayer dither**.
+- Seasons are **palette swaps** (`palettes.ts`, about 40 colours each), using calendar seasons (winter = Dec–Feb …); colours blend only in the few days around a change of season. Seasonal props and animals belong to the season in charge and are **always drawn whole**, never faded.
 - Animals are hand-made sprites written as character grids (`sprites.ts`); the Siamese and the fox are recolours of the cat.
 
 ### Logo

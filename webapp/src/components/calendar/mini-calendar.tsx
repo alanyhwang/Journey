@@ -234,7 +234,7 @@ function DayCell({
       title={day ? undefined : 'Write about this day'}
       className={`${base} ${
         selected
-          ? 'px-frame px-frame-sm px-flat bg-sunshine text-ink'
+          ? 'bg-sunshine text-ink shadow-[inset_0_0_0_3px_#3a2a1e]' // frame drawn inside: edge cells aren't clipped
           : isToday
             ? 'bg-[#fff1c4] hover:bg-[#ffe9a8]'
             : 'hover:bg-[#f3e6cf]'

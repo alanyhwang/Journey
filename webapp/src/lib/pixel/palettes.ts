@@ -235,7 +235,7 @@ export interface PixelSeason {
 /** Palette + season weights at a (fractional) month position. */
 export function pixelSeasonAt(position: number, hemisphere: Hemisphere = 'northern'): PixelSeason {
   const { from, to, t, weights } = seasonBlend(position, hemisphere);
-  // Lean towards the dominant season so in-between months read clearly (same as before).
+  // Ease the few-day blend at a change of season.
   const ct = smoothstep(smoothstep(t));
   const a = RGB[from];
   const b = RGB[to];

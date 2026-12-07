@@ -5,7 +5,13 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { usePreferences } from '@/components/providers/preferences-provider';
 import { animalsForSeasons } from '@/lib/scene/animals';
 import { easeInOut, shortestArc, wrapMonth } from '@/lib/scene/palette';
-import { seasonBlend, SEASONS, type Season, type SeasonWeights } from '@/lib/season';
+import {
+  dominantSeason,
+  seasonBlend,
+  SEASONS,
+  type Season,
+  type SeasonWeights,
+} from '@/lib/season';
 
 import { PixelMeadow } from './pixel-meadow';
 import { useScene } from './scene-provider';
@@ -15,8 +21,8 @@ function weightVars(weights: SeasonWeights): Record<string, string> {
   return Object.fromEntries(SEASONS.map((s) => [`--w-${s}`, weights[s].toFixed(3)]));
 }
 
-/** Seasons whose animals are on stage (props and animals appear above 30% weight). */
-const present = (weights: SeasonWeights): Season[] => SEASONS.filter((s) => weights[s] > 0.3);
+/** The animals on stage belong to the dominant season (never a faded mix). */
+const present = (weights: SeasonWeights): Season[] => [dominantSeason(weights)];
 
 /**
  * The living meadow behind every page (plan §4), in pixel art. Glides between seasons

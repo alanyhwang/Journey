@@ -5,23 +5,14 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { usePreferences } from '@/components/providers/preferences-provider';
 import { hash2, PixelBuffer } from '@/lib/pixel/buffer';
 import { pixelSeasonAt, type PixelSeason } from '@/lib/pixel/palettes';
-import {
-  appear,
-  BLANKET,
-  BRANCH_TIP,
-  createMasks,
-  H,
-  paintFrame,
-  paintStatic,
-  W,
-} from '@/lib/pixel/scene';
+import { BLANKET, BRANCH_TIP, createMasks, H, paintFrame, paintStatic, W } from '@/lib/pixel/scene';
 import {
   drawBlanketAndBook,
   drawHangingCalendar,
   drawSprite,
   spriteSize,
 } from '@/lib/pixel/sprites';
-import { presence, type AnimalEvent, type AnimalKind, type AnimalSpec } from '@/lib/scene/animals';
+import { type AnimalEvent, type AnimalKind, type AnimalSpec } from '@/lib/scene/animals';
 import type { Hemisphere } from '@/lib/season';
 
 import type { SceneObjects } from './scene-provider';
@@ -198,7 +189,7 @@ export function PixelMeadow({
         drawSprite(out, animal.sprite, animal.colors, animal.x + dx, animal.y + dy, {
           flip,
           blink: !calm && blink,
-          presence: appear(presence(animal, season!.weights)),
+          presence: 1, // animals are always drawn in full (MeadowScene picks the cast)
         });
       });
 

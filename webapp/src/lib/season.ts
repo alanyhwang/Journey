@@ -1,10 +1,10 @@
 /**
  * Season blending (plan §4.2).
  *
- * Each season has a "peak" month (northern hemisphere): Jan = winter, Apr = spring,
- * Jul = summer, Oct = autumn. Months in between are a linear blend of the two
- * neighbouring seasons, e.g. Feb = ⅔ winter + ⅓ spring. Fractional month positions
- * (day-level precision, animations) blend continuously.
+ * Calendar seasons (northern hemisphere): winter = Dec–Feb, spring = Mar–May,
+ * summer = Jun–Aug, autumn = Sep–Nov. Every month shows its own season in full; only the
+ * few days around a change of season (Dec 1, Mar 1, Jun 1, Sep 1, ±BLEND_HALF_WIDTH)
+ * blend the two, so month flips that cross a season still glide instead of jumping.
  */
 
 export const SEASONS = ['winter', 'spring', 'summer', 'autumn'] as const;
@@ -22,25 +22,51 @@ export interface SeasonBlend {
   weights: SeasonWeights;
 }
 
+/** Winter starts on Dec 1 (month position 11); each season lasts three months. */
+const WINTER_START = 11;
+/** Half the blend window around a season change, in months (~3 days). */
+export const BLEND_HALF_WIDTH = 0.1;
+
 /**
- * @param monthPosition 0-based month, may be fractional (0 = Jan 1st-ish peak winter, 11.5 = mid-Dec).
+ * @param monthPosition 0-based month, may be fractional (0 = Jan 1, 0.5 = mid-January,
+ * 11.5 = mid-December).
  */
 export function seasonBlend(
   monthPosition: number,
   hemisphere: Hemisphere = 'northern',
 ): SeasonBlend {
   const shifted = hemisphere === 'southern' ? monthPosition + 6 : monthPosition;
-  const pos = ((shifted % 12) + 12) % 12; // wrap into [0, 12)
-  const segment = Math.floor(pos / 3); // 0 winter→spring, 1 spring→summer, 2 summer→autumn, 3 autumn→winter
-  const t = (pos - segment * 3) / 3;
-  const from = SEASONS[segment] as Season;
-  const to = SEASONS[(segment + 1) % 4] as Season;
+  const q = (((shifted - WINTER_START) % 12) + 12) % 12; // 0 = Dec 1, wraps into [0, 12)
+  const segment = Math.floor(q / 3);
+  const into = q - segment * 3; // months into this season, [0, 3)
+  const current = SEASONS[segment] as Season;
+  const next = SEASONS[(segment + 1) % 4] as Season;
+  const previous = SEASONS[(segment + 3) % 4] as Season;
+
+  let from = current;
+  let to = next;
+  let t = 0;
+  if (into < BLEND_HALF_WIDTH) {
+    from = previous;
+    to = current;
+    t = 0.5 + into / (2 * BLEND_HALF_WIDTH);
+  } else if (into > 3 - BLEND_HALF_WIDTH) {
+    t = (into - (3 - BLEND_HALF_WIDTH)) / (2 * BLEND_HALF_WIDTH);
+  }
 
   const weights: SeasonWeights = { winter: 0, spring: 0, summer: 0, autumn: 0 };
   weights[from] += 1 - t;
   weights[to] += t;
 
   return { from, to, t, weights };
+}
+
+/**
+ * The season in charge of a blend: its animals and props are on stage, always drawn in
+ * full (never a faded mix). Ties go to the earlier season in SEASONS.
+ */
+export function dominantSeason(weights: SeasonWeights): Season {
+  return SEASONS.reduce((best, s) => (weights[s] > weights[best] ? s : best));
 }
 
 /** Month position for a calendar date, with day-level precision (Mar 1 is more wintry than Mar 30). */

@@ -22,7 +22,7 @@ const weight = (page: Page, season: string) =>
 
 test('the meadow follows the open day, then the month browsed to', async ({ page }) => {
   await page.goto(`/journal/${midApril()}`);
-  // Mid-April is 5/6 spring, already easing towards summer.
+  // Mid-April is pure spring (calendar seasons: spring = March–May).
   await expect.poll(() => weight(page, 'spring'), { timeout: 10_000 }).toBeGreaterThan(0.8);
   await expect(page.locator('[data-animal="bunny"]')).toHaveCount(1);
 
