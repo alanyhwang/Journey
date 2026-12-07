@@ -1,0 +1,13 @@
+# Development image: source is bind-mounted by docker-compose, so nothing is copied here.
+FROM node:24-alpine
+
+# pnpm is installed explicitly (Corepack is no longer bundled with newer Node releases).
+RUN npm install -g pnpm@12.26.0
+
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    PNPM_CONFIG_STORE_DIR=/pnpm-store
+
+WORKDIR /app
+EXPOSE 3000
+
+CMD ["sh", "./docker/dev-entrypoint.sh"]

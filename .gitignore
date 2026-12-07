@@ -1,0 +1,35 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+next-env.d.ts
+
+# production
+build/
+
+# testing
+coverage/
+
+# env — keep .env.example committed
+.env
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# logs
+npm-debug.log*
+pnpm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Journey: database backups and paid/no-redistribution asset packs (docs/asset-sources.md §11)
+backups/
+assets-licensed/
+
+# empty tool cache folder created at start-up
+cache/

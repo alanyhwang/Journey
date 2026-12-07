@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+coverage
+backend/drizzle
+backups
+pnpm-lock.yaml
+# Hand-formatted docs (tables, long lines) — don't churn them.
+*.md

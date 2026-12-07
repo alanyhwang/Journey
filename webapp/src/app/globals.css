@@ -1,0 +1,58 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens — source of truth: ASSETS.md §1 (style tile v0.1).
+ * Season palettes: plan.md §4.2 (wired up in phase 4).
+ */
+@theme {
+  --color-sunshine: #f6c744;
+  --color-leaf: #6fae5b;
+  --color-meadow: #3f7d3a;
+  --color-sky: #a9d8f0;
+  --color-felt-rose: #e58c8a;
+  --color-oak: #a86b3c;
+  --color-walnut: #6b4226;
+  --color-walnut-dark: #5a361d;
+  --color-paper: #fffbf0;
+  --color-page: #fffdf6;
+  --color-desk: #f7f0dd;
+  --color-ink: #4a3527;
+  --color-ink-soft: #6b5444;
+  --color-cream: #fff4dc;
+  --color-leaf-shadow: #d7ebc4;
+}
+
+/* Fonts come from next/font (layout.tsx) as CSS variables. */
+@theme inline {
+  --font-display: var(--font-caveat), cursive;
+  --font-hand: var(--font-patrick-hand), cursive;
+  --font-note: var(--font-gochi-hand), cursive;
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    background-color: var(--color-desk);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-meadow);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

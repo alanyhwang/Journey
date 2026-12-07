@@ -1,0 +1,30 @@
+{
+  "name": "journey",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A cozy, hand-drawn gratitude & cognitive-reframing journal.",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @journey/webapp dev",
+    "build": "pnpm --filter @journey/webapp build",
+    "start": "pnpm --filter @journey/webapp start",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @journey/backend db:generate",
+    "db:migrate": "pnpm --filter @journey/backend db:migrate",
+    "db:seed": "pnpm --filter @journey/backend db:seed",
+    "db:studio": "pnpm --filter @journey/backend db:studio",
+    "backup": "pnpm --filter @journey/backend backup"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2",
+    "prettier-plugin-tailwindcss": "^0.8.1"
+  }
+}

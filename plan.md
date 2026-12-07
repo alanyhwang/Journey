@@ -418,7 +418,7 @@ interface LLMProvider {
 
 | Service | Image / build | Notes |
 |---|---|---|
-| `web` | `Dockerfile.dev` (Node LTS, pnpm) | Source bind-mounted for hot reload. Port `3000`, **bound to `127.0.0.1` only** (there is no login, so the app must not be reachable from the network) |
+| `web` | `docker/Dockerfile.dev` (Node LTS, pnpm) | Source bind-mounted for hot reload. Port `3000`, **bound to `127.0.0.1` only** (there is no login, so the app must not be reachable from the network) |
 | `db` | `postgres` (current stable) | Named volume, healthcheck |
 | `adminer` *(profile `tools`)* | `adminer` | Optional DB browser |
 
@@ -429,37 +429,48 @@ interface LLMProvider {
 - **Later (cloud):** a multi-stage production `Dockerfile` (Next.js `standalone`), a managed Postgres, auth turned on (§7.3), and S3-compatible storage if photos are added.
 
 ### 6.2 Folder structure
+A **pnpm workspace** with two packages. `webapp/` holds everything UI; `backend/` holds data, business logic, AI and anything touching secrets, exposed only through `backend/src/index.ts`. Both run inside the one Next.js server (the backend is imported as a package, not run as a separate service), so a split into its own API service later stays possible.
+
 ```
 journey/
-├─ docker-compose.yml
-├─ Dockerfile.dev
-├─ .env.example
-├─ ASSETS.md                 # asset sources + licenses
-├─ src/
-│  ├─ app/
-│  │  ├─ page.tsx            # meadow scene + calendar + journal
-│  │  ├─ garden/  insights/  settings/
-│  │  └─ api/                # entries, decorations, tags, search, recap, ai/*, export
-│  ├─ components/
-│  │  ├─ scene/              # SeasonScene, layers, Animal, Particles, SunshineJar
-│  │  ├─ calendar/
-│  │  ├─ journal/            # Book, Page, WoodenScroll, EntryCard, FlowerRating
-│  │  ├─ reframe/            # ReframePanel (pop-out), steps
-│  │  ├─ decorations/        # StickerDrawer, PlacedSticker, WashiTape, DoodleCanvas
-│  │  ├─ garden/  insights/  search/
-│  │  └─ ui/                 # WoodenButton, PaperCard, RibbonTab …
-│  ├─ lib/
-│  │  ├─ db/                 # Drizzle schema, client, migrations
-│  │  ├─ ai/                 # LLMProvider, adapters/, prompts/, schemas, safety
-│  │  ├─ auth/               # getCurrentUser() — single-user now (§7.3)
-│  │  ├─ season.ts           # month/day → season blend weights
-│  │  ├─ rewards.ts          # sticker unlock rules engine
-│  │  └─ dates.ts            # timezone-aware helpers
-│  └─ data/                  # stickers.json, rewards.json, prompts.json, traps.json
-├─ public/assets/
-│  ├─ scene/{spring,summer,autumn,winter}/
-│  ├─ animals/  stickers/<category>/  washi/  ui/  textures/  sounds/
-└─ tests/
+├─ webapp/                         # @journey/webapp — Next.js
+│  ├─ src/
+│  │  ├─ app/
+│  │  │  ├─ page.tsx               # meadow scene + calendar + journal
+│  │  │  ├─ garden/  insights/  settings/
+│  │  │  └─ api/                   # thin route handlers → @journey/backend
+│  │  ├─ components/
+│  │  │  ├─ scene/                 # SeasonScene, layers, Animal, Particles, SunshineJar
+│  │  │  ├─ calendar/
+│  │  │  ├─ journal/               # Book, Page, WoodenScroll, EntryCard, FlowerRating
+│  │  │  ├─ reframe/               # ReframePanel (pop-out), steps
+│  │  │  ├─ decorations/           # StickerDrawer, PlacedSticker, WashiTape, DoodleCanvas
+│  │  │  ├─ garden/  insights/  search/
+│  │  │  └─ ui/                    # Logo, WoodenButton, PaperCard, RibbonTab …
+│  │  ├─ lib/
+│  │  │  ├─ season.ts              # month/day → season blend weights
+│  │  │  └─ sound.ts …             # client-side helpers
+│  │  └─ data/                     # stickers.json, washi.json (asset catalogs)
+│  └─ public/assets/
+│     ├─ scene/{spring,summer,autumn,winter}/
+│     └─ animals/  stickers/<category>/  washi/  ui/  textures/  sounds/
+├─ backend/                        # @journey/backend — server-side package
+│  ├─ src/
+│  │  ├─ index.ts                  # public API (the only import path for webapp)
+│  │  ├─ env.ts                    # validated environment (API keys live only here)
+│  │  ├─ db/                       # Drizzle schema, client, migrate, seed, health
+│  │  ├─ auth/                     # getCurrentUser() — single-user now (§7.3)
+│  │  ├─ journal/                  # entries, days, tags, search, recap services
+│  │  ├─ ai/                       # LLMProvider, adapters/, prompts/, schemas, safety
+│  │  ├─ rewards.ts                # sticker unlock rules engine
+│  │  ├─ dates.ts                  # timezone-aware helpers
+│  │  └─ data/                     # rewards.json, prompts.json, traps.json
+│  ├─ drizzle/                     # SQL migrations
+│  └─ scripts/                     # backup.ts
+├─ docker/                         # Dockerfile.dev, dev-entrypoint.sh
+├─ docs/                           # research notes
+├─ docker-compose.yml · .env.example · package.json · pnpm-workspace.yaml
+└─ plan.md · ASSETS.md · README.md
 ```
 
 ---
