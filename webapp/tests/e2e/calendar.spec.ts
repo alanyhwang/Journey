@@ -57,12 +57,11 @@ test('shows a happy reminder from exactly a year ago, once you have one', async 
   await addGratitude(page, yearAgo, 'Building a snowman with my sister', 5);
 
   await page.goto('/');
-  await expect(
-    page.getByRole('heading', { name: 'Great to see you again today, Friend!' }),
-  ).toBeVisible();
+  const welcome = page.getByRole('heading', { name: 'Great to see you again today, Friend!' });
   const note = page.getByRole('complementary', { name: 'Happy reminder' });
   await expect(note).toContainText('One year ago today, you were grateful for…');
   await expect(note).toContainText('Building a snowman with my sister');
+  await expect(welcome).toHaveCount(0); // one note at a time: the reminder wins
 
   // Reloading keeps the same reminder.
   await page.reload();
@@ -72,9 +71,10 @@ test('shows a happy reminder from exactly a year ago, once you have one', async 
   await expect(page).toHaveURL(`/journal/${yearAgo}`);
   await expect(monthHeading(page, yearAgo)).toBeVisible(); // the calendar follows
 
-  // It can be put away.
+  // It can be put away, and the welcome note takes its place.
   await note.getByRole('button', { name: 'Dismiss reminder' }).click();
   await expect(note).toHaveCount(0);
+  await expect(welcome).toBeVisible();
 });
 
 test('marks written days with a mood flower and opens them', async ({ page }) => {

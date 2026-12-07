@@ -57,13 +57,19 @@ export default async function DeskLayout({ children }: { children: React.ReactNo
             <>
               <Logo />
               <MiniCalendar initial={month} />
-              <section aria-label="Welcome" className="px-frame px-paper m-1 px-4 py-3">
-                <h2 className="font-display text-xl leading-tight font-bold text-meadow">
-                  {welcome.title}
-                </h2>
-                <p className="mt-1.5 text-sm leading-snug">{welcome.detail}</p>
-              </section>
-              <HappyReminderNote reminder={reminder} today={today} />
+              {/* One note at a time: the happy reminder, or else the welcome note. */}
+              <HappyReminderNote
+                reminder={reminder}
+                today={today}
+                fallback={
+                  <section aria-label="Welcome" className="px-frame px-paper m-1 px-4 py-3">
+                    <h2 className="font-display text-xl leading-tight font-bold text-meadow">
+                      {welcome.title}
+                    </h2>
+                    <p className="mt-1.5 text-sm leading-snug">{welcome.detail}</p>
+                  </section>
+                }
+              />
             </>
           }
         >

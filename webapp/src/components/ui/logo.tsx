@@ -17,25 +17,26 @@ const GRASS = GRASS_TILE.map((row) => row + row.slice(0, 18));
 /**
  * The Journey wordmark (ASSETS.md §1 "Logo"), pixel edition: chunky Pixelify lettering in
  * meadow green with a hard ink drop, a pixel sun, and a grass-and-flowers strip beneath —
- * centred over the sidebar calendar and as wide as it. Links home (today's page).
+ * centred over the sidebar calendar and as wide as it, the grass sitting right on the
+ * calendar's top edge. Links home (today's page).
  */
 export function Logo() {
   return (
     <Link
       href="/"
       data-sound="tick"
-      className="group mx-auto flex w-fit flex-col items-center pt-1"
+      className="group relative z-10 mx-auto -mb-3 flex w-fit flex-col items-center pt-1"
     >
-      <span className="flex items-start gap-1 pl-6">
-        <span className="font-display text-5xl leading-none font-bold text-meadow [text-shadow:3px_3px_0_#3a2a1e]">
+      <span className="flex items-start gap-1 pl-7">
+        <span className="font-display text-[72px] leading-none font-bold text-meadow [text-shadow:4px_4px_0_#3a2a1e]">
           Journey
         </span>
-        <SunIcon scale={3} className="-mt-1 group-hover:-translate-y-0.5" />
+        <SunIcon scale={4} className="-mt-2 group-hover:-translate-y-0.5" />
       </span>
       <PixelArt
         grid={GRASS}
         scale={4}
-        className="mt-1"
+        className="mt-1 block"
         colors={{
           g: '#6FAE5B',
           G: '#3F7D3A',
