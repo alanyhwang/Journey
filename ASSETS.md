@@ -48,6 +48,17 @@ The four season palettes are in [plan.md §4.2](plan.md#42-four-seasons--gradual
 - **Washi tape:** semi-transparent pattern with zig-zag torn ends (`clip-path`), rotated −4° to +1°.
 - **Wooden scroll:** 16 px scrollbar, striped oak thumb on a `#EFE3C8` track.
 
+### Textures & sound (phase 3)
+- **Paper grain and wood streaks are procedural** SVG turbulence noise (`--tex-paper`, `--tex-wood` in `webapp/src/app/globals.css`), tinted ink-brown. No image files; real CC0 scans (docs/asset-sources.md §7) can replace them later.
+- **UI and typing sounds are synthesised** in the browser (`webapp/src/lib/sound/engine.ts`): wood clonk, paper tick, flower pop, page swish, pencil scratch, eraser rub, keyboard thock, typewriter clack and bell. No audio files yet, so nothing to credit.
+
+### Meadow background: pixel art (phase 4)
+- The background is **original pixel art**, painted in code at **360×225** and shown 4× with square pixels (`webapp/src/lib/pixel/`): a forest clearing with a log cabin, a winding path, a pond reflecting a snow-capped mountain, layered pines and framing trees. It was inspired by reference screenshots the user shared, but **no pixels were copied** from them (they aren't ours to use).
+- Style rules: banded skies dithered only where bands meet (4×4 Bayer), light from the upper left, 3-tone shading per material, ink-brown `#3A2A1E` sprite outlines, no anti-aliasing.
+- Seasons are **palette swaps** (`palettes.ts`, about 40 colours each); seasonal props and animals **dissolve in with a Bayer dither**.
+- Animals are hand-made sprites written as character grids (`sprites.ts`); the Siamese and the fox are recolours of the cat.
+- The calendar, journal and buttons keep the hand-drawn paper look.
+
 ### Logo
 "Journey" in Caveat 700, `meadow`, with a soft `#D7EBC4` 3 px offset shadow. A clean (no wobble) sun with eight rays sits up and to the right, clear of the letters. A leafy vine underline in two greens ends in a felt-rose flower. No sprout on the letters.
 

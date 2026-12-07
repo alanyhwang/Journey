@@ -21,7 +21,10 @@ export function JournalPage({
       : 'rounded-r-[18px] rounded-l-[4px] shadow-[inset_22px_0_26px_-22px_rgb(74_53_39/0.45)]';
 
   return (
-    <section aria-label={title} className={`flex min-h-0 flex-col bg-page ${spine}`}>
+    <section
+      aria-label={title}
+      className={`flex min-h-0 flex-1 flex-col bg-page bg-grain ${spine}`}
+    >
       <header className="flex items-center justify-between gap-4 px-8 pt-5 pb-3">
         <h2 className="flex items-center gap-3 font-display text-4xl font-bold text-ink">
           {icon}

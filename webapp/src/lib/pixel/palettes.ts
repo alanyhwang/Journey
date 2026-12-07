@@ -1,0 +1,246 @@
+import { seasonBlend, type Hemisphere, type Season, type SeasonWeights } from '@/lib/season';
+
+import { hexToRgb, mixRgb, type Rgb } from './buffer';
+
+/**
+ * Pixel-meadow palettes (plan §4.2 seasons: bright and cheerful, never gloomy).
+ * Spring: cherry blossom + fresh greens · Summer: deep greens, clear blue sky ·
+ * Autumn: golden-hour sky, orange/yellow leaves · Winter: snow, icy pond, warm windows.
+ */
+export const PALETTE_KEYS = [
+  'sky0',
+  'sky1',
+  'sky2',
+  'sky3',
+  'cloud',
+  'cloudShade',
+  'sun',
+  'sunGlow',
+  'mountain',
+  'mountainShade',
+  'mountainLight',
+  'snowcap',
+  'farForest',
+  'pineDark',
+  'pine',
+  'pineLight',
+  'pineSnow',
+  'leafDark',
+  'leaf',
+  'leafLight',
+  'trunk',
+  'trunkDark',
+  'grassDark',
+  'grass',
+  'grassLight',
+  'path',
+  'pathDark',
+  'pathLight',
+  'water',
+  'waterDark',
+  'waterLight',
+  'rock',
+  'rockDark',
+  'rockLight',
+  'roof',
+  'roofDark',
+  'roofLight',
+  'wall',
+  'wallDark',
+  'window',
+  'bloom',
+  'bloom2',
+] as const;
+export type PaletteKey = (typeof PALETTE_KEYS)[number];
+export type Palette = Record<PaletteKey, Rgb>;
+
+type HexPalette = Record<PaletteKey, string>;
+
+const SHARED = {
+  trunk: '#7A4A2A',
+  trunkDark: '#4E2E1A',
+  rock: '#A89A86',
+  rockDark: '#6E6252',
+  rockLight: '#CFC3AE',
+  wall: '#A8683A',
+  wallDark: '#6E3F22',
+  window: '#FFE38A',
+};
+
+const HEX: Record<Season, HexPalette> = {
+  spring: {
+    ...SHARED,
+    sky0: '#6FB9EE',
+    sky1: '#9ED2F5',
+    sky2: '#C8E7FA',
+    sky3: '#FBE3EE',
+    cloud: '#FFFFFF',
+    cloudShade: '#E4EEF8',
+    sun: '#FFF4C2',
+    sunGlow: '#FFE9A8',
+    mountain: '#8FA6C9',
+    mountainShade: '#6E84AB',
+    mountainLight: '#B4C6E0',
+    snowcap: '#FFFFFF',
+    farForest: '#5E9C6A',
+    pineDark: '#2F6B3C',
+    pine: '#3F8A4A',
+    pineLight: '#62AE5C',
+    pineSnow: '#62AE5C',
+    leafDark: '#D9739A',
+    leaf: '#F4A3BB',
+    leafLight: '#FBD3DF',
+    grassDark: '#4E9A3E',
+    grass: '#74BE52',
+    grassLight: '#A2D86E',
+    path: '#C8955E',
+    pathDark: '#9C6C3E',
+    pathLight: '#E0B37C',
+    water: '#5AA8D6',
+    waterDark: '#3C84B4',
+    waterLight: '#BFE6F8',
+    roof: '#B5553A',
+    roofDark: '#7E3524',
+    roofLight: '#D47A56',
+    bloom: '#F48FB1',
+    bloom2: '#FFFFFF',
+  },
+  summer: {
+    ...SHARED,
+    sky0: '#3E93DE',
+    sky1: '#68B4EC',
+    sky2: '#9CD3F5',
+    sky3: '#D6EEFB',
+    cloud: '#FFFFFF',
+    cloudShade: '#DCE9F5',
+    sun: '#FFF6C8',
+    sunGlow: '#FFEC9A',
+    mountain: '#7E98C2',
+    mountainShade: '#5D76A3',
+    mountainLight: '#A9BEDD',
+    snowcap: '#F4F8FF',
+    farForest: '#3F7F4C',
+    pineDark: '#1F5A30',
+    pine: '#2E7A3C',
+    pineLight: '#4E9E48',
+    pineSnow: '#4E9E48',
+    leafDark: '#2F7A34',
+    leaf: '#4E9E3E',
+    leafLight: '#7CC452',
+    grassDark: '#3C8A34',
+    grass: '#5EAE44',
+    grassLight: '#8DCB5A',
+    path: '#C08A52',
+    pathDark: '#946234',
+    pathLight: '#DCAA70',
+    water: '#3F98CC',
+    waterDark: '#2A74A8',
+    waterLight: '#A8DCF4',
+    roof: '#A8492F',
+    roofDark: '#72301F',
+    roofLight: '#C8664A',
+    bloom: '#F6C744',
+    bloom2: '#FFFFFF',
+  },
+  autumn: {
+    ...SHARED,
+    sky0: '#F0A04E',
+    sky1: '#F6BC66',
+    sky2: '#FBD68C',
+    sky3: '#FFEFC4',
+    cloud: '#FFE7BE',
+    cloudShade: '#F5C98E',
+    sun: '#FFF6D8',
+    sunGlow: '#FFE2A0',
+    mountain: '#E79A5C',
+    mountainShade: '#C5733E',
+    mountainLight: '#F6BE84',
+    snowcap: '#FFE9CC',
+    farForest: '#7A8F3E',
+    pineDark: '#2E5E2E',
+    pine: '#40783A',
+    pineLight: '#6A9A44',
+    pineSnow: '#6A9A44',
+    leafDark: '#D25E26',
+    leaf: '#F08A34',
+    leafLight: '#FFC64A',
+    grassDark: '#7E8E34',
+    grass: '#A4B04A',
+    grassLight: '#CCC864',
+    path: '#C98348',
+    pathDark: '#965A2C',
+    pathLight: '#E6A866',
+    water: '#5E9EA6',
+    waterDark: '#3E7880',
+    waterLight: '#F7D7A0',
+    roof: '#A8492F',
+    roofDark: '#72301F',
+    roofLight: '#CF6E46',
+    bloom: '#FF7A45',
+    bloom2: '#FFD25A',
+  },
+  winter: {
+    ...SHARED,
+    sky0: '#86BCE6',
+    sky1: '#AED3F0',
+    sky2: '#D2E7F8',
+    sky3: '#F2F8FD',
+    cloud: '#FFFFFF',
+    cloudShade: '#DDE8F3',
+    sun: '#FFF8DC',
+    sunGlow: '#FFF0C0',
+    mountain: '#A9BDD8',
+    mountainShade: '#8399BB',
+    mountainLight: '#E6EEF8',
+    snowcap: '#FFFFFF',
+    farForest: '#6E8F86',
+    pineDark: '#24503A',
+    pine: '#33684A',
+    pineLight: '#4E8460',
+    pineSnow: '#F4F9FE',
+    leafDark: '#B9CCDC',
+    leaf: '#DCE8F2',
+    leafLight: '#F8FBFE',
+    grassDark: '#C9DAE8',
+    grass: '#E8F1F8',
+    grassLight: '#FAFCFE',
+    path: '#D8E2EC',
+    pathDark: '#B4C4D4',
+    pathLight: '#F0F5FA',
+    water: '#A9CDE6',
+    waterDark: '#86B0CE',
+    waterLight: '#EAF4FB',
+    roof: '#F2F6FA',
+    roofDark: '#B9C8D8',
+    roofLight: '#FFFFFF',
+    bloom: '#E04848',
+    bloom2: '#2F6B3C',
+  },
+};
+
+const RGB: Record<Season, Palette> = Object.fromEntries(
+  (Object.keys(HEX) as Season[]).map((s) => [
+    s,
+    Object.fromEntries(PALETTE_KEYS.map((k) => [k, hexToRgb(HEX[s][k])])),
+  ]),
+) as Record<Season, Palette>;
+
+const smoothstep = (t: number) => t * t * (3 - 2 * t);
+
+export interface PixelSeason {
+  palette: Palette;
+  weights: SeasonWeights;
+}
+
+/** Palette + season weights at a (fractional) month position. */
+export function pixelSeasonAt(position: number, hemisphere: Hemisphere = 'northern'): PixelSeason {
+  const { from, to, t, weights } = seasonBlend(position, hemisphere);
+  // Lean towards the dominant season so in-between months read clearly (same as before).
+  const ct = smoothstep(smoothstep(t));
+  const a = RGB[from];
+  const b = RGB[to];
+  const palette = Object.fromEntries(
+    PALETTE_KEYS.map((k) => [k, mixRgb(a[k], b[k], ct)]),
+  ) as Palette;
+  return { palette, weights };
+}

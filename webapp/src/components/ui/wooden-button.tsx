@@ -38,12 +38,23 @@ export function WoodenButton({
   ...props
 }: ButtonProps) {
   return (
-    <button type={type} className={`${woodenClasses({ shape, size })} ${className}`} {...props} />
+    <button
+      type={type}
+      data-sound="wood"
+      className={`${woodenClasses({ shape, size })} ${className}`}
+      {...props}
+    />
   );
 }
 
 type LinkProps = ComponentProps<typeof Link> & { shape?: Shape; size?: Size };
 
 export function WoodenLink({ shape, size, className = '', ...props }: LinkProps) {
-  return <Link className={`${woodenClasses({ shape, size })} ${className}`} {...props} />;
+  return (
+    <Link
+      data-sound="wood"
+      className={`${woodenClasses({ shape, size })} ${className}`}
+      {...props}
+    />
+  );
 }

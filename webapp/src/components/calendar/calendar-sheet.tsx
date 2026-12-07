@@ -21,7 +21,7 @@ export function CalendarSheet({ view, today }: { view: MonthView; today: IsoDate
   const weeks = buildMonthGrid(view.month);
 
   return (
-    <div className="flex h-full flex-col rounded-hand border-2 border-ink bg-paper px-6 pt-4 pb-5 shadow-panel">
+    <div className="flex h-full flex-col rounded-hand border-2 border-ink bg-paper bg-grain px-6 pt-4 pb-5 shadow-panel">
       <div className="grid grid-cols-7 gap-2 pb-2" aria-hidden="true">
         {WEEKDAYS.map((d) => (
           <span
@@ -80,6 +80,7 @@ function DayCell({ date, today, day }: { date: IsoDate; today: IsoDate; day?: Ca
 
   return (
     <Link
+      data-sound="tick"
       href={`/journal/${date}`}
       aria-label={label}
       title={day ? undefined : 'Write about this day'}
@@ -114,7 +115,7 @@ function DayCell({ date, today, day }: { date: IsoDate; today: IsoDate; day?: Ca
 export function MoodLegend() {
   const steps: (number | null)[] = [1, 2, 3, 4, 5];
   return (
-    <div className="flex items-center gap-3 text-xs font-bold text-ink-soft">
+    <div className="flex items-center gap-3 rounded-full border-2 border-[#e3d6bc] bg-paper/95 px-4 py-1 text-xs font-bold text-ink-soft shadow-panel">
       <span>Day mood:</span>
       {steps.map((m) => (
         <span key={String(m)} className="flex items-center gap-0.5">

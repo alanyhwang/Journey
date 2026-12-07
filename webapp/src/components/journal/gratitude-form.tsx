@@ -66,6 +66,7 @@ export function GratitudeForm({
           {pending ? 'Saving…' : 'Save'}
         </WoodenButton>
         <button
+          data-sound="tick"
           type="button"
           onClick={onDone}
           className="cursor-pointer rounded-full px-3 py-1 font-bold text-ink-soft hover:text-ink"

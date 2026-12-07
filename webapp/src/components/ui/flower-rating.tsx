@@ -38,6 +38,7 @@ export function FlowerRating({
       <div role="group" aria-labelledby={labelId} className="flex items-center gap-0.5">
         {[1, 2, 3, 4, 5].map((n) => (
           <button
+            data-sound="pop"
             key={n}
             type="button"
             aria-label={`${n} ${n === 1 ? 'flower' : 'flowers'}`}

@@ -28,6 +28,7 @@ export function DeleteControl({ entryId, what }: { entryId: string; what: string
   if (!confirming) {
     return (
       <button
+        data-sound="tick"
         type="button"
         aria-label={`Delete ${what.toLowerCase()}`}
         onClick={() => setConfirming(true)}
@@ -42,6 +43,7 @@ export function DeleteControl({ entryId, what }: { entryId: string; what: string
     <span className="flex items-center gap-2 text-sm font-bold">
       <span>{error ?? 'Delete?'}</span>
       <button
+        data-sound="thup"
         type="button"
         onClick={remove}
         disabled={pending}
@@ -50,6 +52,7 @@ export function DeleteControl({ entryId, what }: { entryId: string; what: string
         {pending ? '…' : 'Yes'}
       </button>
       <button
+        data-sound="tick"
         type="button"
         onClick={() => {
           setConfirming(false);

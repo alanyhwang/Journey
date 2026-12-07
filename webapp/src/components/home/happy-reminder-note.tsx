@@ -18,7 +18,7 @@ export function HappyReminderNote({
   return (
     <aside
       aria-label="Happy reminder"
-      className="relative mt-3 rotate-[-1.2deg] rounded-md border-[1.5px] border-[#cdbd9c] bg-page px-6 pt-6 pb-4 shadow-card"
+      className="relative mt-3 rotate-[-1.2deg] rounded-md border-[1.5px] border-[#cdbd9c] bg-page bg-grain px-6 pt-6 pb-4 shadow-card"
     >
       <div
         aria-hidden="true"
@@ -34,6 +34,7 @@ export function HappyReminderNote({
       <div className="mt-3 flex items-center justify-between gap-3">
         <FlowerRow value={reminder.moodRating} size={18} />
         <Link
+          data-sound="tick"
           href={`/journal/${reminder.date}`}
           className="ml-auto rounded-full px-2 py-0.5 text-sm font-bold text-meadow hover:bg-leaf-shadow"
         >

@@ -237,7 +237,7 @@ The goal is **satisfying, tactile feedback**:
 - Each style has 4–6 sample variations with slight random pitch and volume changes, so it never sounds robotic. Throttled during very fast typing.
 - Backspace has its own sound (an eraser rub for the pencil style).
 
-**Implementation:** Howler.js audio sprites (one file per sound pack, so sounds start instantly). Audio only starts after the first user interaction, as browsers require. All sound is off when the system or app "reduce motion / quiet mode" setting is on.
+**Implementation (phase 3):** UI and typing sounds are **synthesised with the Web Audio API** (`webapp/src/lib/sound/engine.ts`): filtered noise for pencil, eraser and paper, damped partials for wood, so there are no audio files to load or license, playback is instant and every keystroke varies slightly. Components opt in declaratively with `data-sound="wood|tick|pop|…"`. Audio starts after the first user interaction, as browsers require. Recorded samples (e.g. Howler.js sprites) can replace any recipe later without touching callers; the ambient soundscapes in phase 7 will need recordings. Sound is controlled by its own toggles, independent of reduced motion.
 
 ### 3.13 Settings (single-user)
 - Display name and timezone (auto-detected and editable).
@@ -403,7 +403,7 @@ interface LLMProvider {
 | Doodles | **perfect-freehand** | Natural pencil strokes stored as point arrays |
 | Scene animation | Layered **SVG + Motion**; consider **Rive** later for richer character animation | Lightweight, scalable, easy to restyle |
 | Charts (insights) | **Rough.js** + small custom SVG charts | Hand-drawn look instead of corporate charts |
-| Audio | **Howler.js** (audio sprites) | Ambient loops with seasonal crossfades, low-latency UI and typing sounds |
+| Audio | **Web Audio API** synthesis (phase 3); Howler.js for recorded ambient loops later | Instant, asset-free UI and typing sounds; seasonal ambient crossfades in phase 7 |
 | Validation | **Zod** (+ React Hook Form) | Shared client/server validation and LLM output validation |
 | Database | **PostgreSQL** | Relational data, JSONB for flexible fields, **built-in full-text search** for §3.11, straightforward path to cloud and multi-user |
 | ORM | **Drizzle ORM** | Type-safe queries and SQL migrations |
@@ -581,8 +581,8 @@ Catalogs (stickers, washi patterns, reward rules, prompts, thinking traps) are *
 | **0. Setup** | Repo, Docker Compose (web + Postgres, optional Adminer profile), Next.js + Tailwind + Drizzle, seed user, lint/test tooling, `.env.example` |
 | **1. Core journal** | Data model, entries CRUD (gratitude + reframe without AI), per-entry mood, journal by date, today default, backfill blank spread, no future dates |
 | **2. Calendar & navigation** ✅ | Big wall calendar with felted-flower mood markers and month-flip animation (arrows, keyboard, wheel), date → journal page, last-entry reminder, **happy reminders** (moved up from phase 7), journal ↔ calendar links. *Page-flip into the book is phase 3; open/close in the meadow is phase 4.* |
-| **3. Look & feel + art pass 1** | Book page-curl, wooden add button, wooden-scroll overflow, paper/felt/wood styling, fonts, flower rating, reduced motion, **UI click and typing sounds** (they make the core experience feel good early) |
-| **4. Seasons & meadow** | 4-season layered scene, gradual blend transitions, particles, background animals with idle loops, random events and click reactions, scene mode |
+| **3. Look & feel + art pass 1** ✅ | Book page-turn over the spine (custom 3D, remembers the last spread so calendar → day turns too), wooden add button, wooden-scroll overflow, paper/felt/wood styling, fonts, flower rating, reduced motion, **UI click and typing sounds** (they make the core experience feel good early) |
+| **4. Seasons & meadow** ✅ | 4-season **pixel-art** meadow behind every page (cabin, pond, mountain, pines; seasons as palette swaps — see ASSETS.md) (colours blend the short way round the year, leaning to the dominant season), particles, 11 animals with idle loops, random events and click reactions with sounds, scene mode (calendar on the tree, book on the blanket), dimmed meadow behind the journal, “Hide meadow animals”. *Animal mini-interactions + toy basket stay in phase 7.* |
 | **5. AI reframing** | `LLMProvider` + local (OpenAI-compatible) / Anthropic / OpenAI adapters, pop-out reframe panel, guided flow, structured output + validation fallback, safety check, provider badge, settings page with "Test connection" |
 | **6. Decorations** | Stickers (drawer, drag/rotate/scale), washi tape, doodles (pencil + eraser), persistence, rendering on flip |
 | **7. Delight** | Mood garden, sunshine jar, sticker rewards engine, **animal mini-interactions + toy basket**, ambient soundscapes |

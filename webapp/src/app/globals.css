@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './scene.css';
 
 /*
  * Design tokens — source of truth: ASSETS.md §1 (style tile v0.1).
@@ -30,7 +31,28 @@
   --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
 }
 
+/*
+ * ── Procedural textures ─────────────────────────────────────────────────────
+ * SVG turbulence noise as data URIs (ASSETS.md §1, docs/asset-sources.md §7): paper grain
+ * and wood streaks with no image files. Tinted in ink brown so they read as fibres, not grey.
+ */
+:root {
+  --tex-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.29 0 0 0 0 0.21 0 0 0 0 0.15 0 0 0 0.11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --tex-wood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='160'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.32' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.22 0 0 0 0 0.12 0 0 0 0 0.05 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
+}
+
 /* ── Hand-made surfaces (ASSETS.md §1 "Line & shape", "Components") ───────── */
+
+/* Paper grain for pages, sheets and panels. */
+@utility bg-grain {
+  background-image: var(--tex-paper);
+}
+/* The desk behind everything (until the meadow arrives in phase 4). */
+@utility paper-desk {
+  background-color: var(--color-desk);
+  background-image: var(--tex-paper);
+  background-size: 320px 320px;
+}
 
 /* Uneven radii read as hand-cut paper. */
 @utility rounded-hand {
@@ -48,16 +70,20 @@
 @utility bg-wood {
   background-color: #b5773f;
   background-image:
-    repeating-linear-gradient(97deg, rgb(90 54 29 / 0.22) 0 2px, transparent 2px 10px),
-    radial-gradient(circle at 34% 28%, #d9a468 0, #b5773f 45%, #8e5427 100%);
+    var(--tex-wood), radial-gradient(circle at 34% 28%, #d9a468 0, #b5773f 45%, #8e5427 100%);
+  background-size:
+    300px 80px,
+    100% 100%;
 }
 @utility bg-wood-dark {
   background-color: #6b4226;
   background-image:
-    repeating-linear-gradient(92deg, rgb(40 22 10 / 0.25) 0 2px, transparent 2px 14px),
-    radial-gradient(ellipse at 30% 10%, #8a5a34 0, #6b4226 55%, #4f2f18 100%);
+    var(--tex-wood), radial-gradient(ellipse at 30% 10%, #8a5a34 0, #6b4226 55%, #4f2f18 100%);
+  background-size:
+    600px 160px,
+    100% 100%;
 }
-/* Ruled journal paper. */
+/* Ruled journal paper (lines only — the card underneath carries the grain). */
 @utility bg-ruled {
   background-image: repeating-linear-gradient(
     180deg,
@@ -125,6 +151,86 @@
     animation: calendar-swing-down 620ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
   }
 
+  /*
+   * Journal page turn (plan §3.3): one page swings over the spine. Forward, the right page
+   * turns leftwards (hinge on its left edge); back, the left page turns rightwards.
+   * The turning page has two faces — the old page on the front, the new one on the back.
+   */
+  @keyframes page-turn-forward {
+    from {
+      transform: rotateY(0deg);
+    }
+    to {
+      transform: rotateY(-180deg);
+    }
+  }
+  @keyframes page-turn-back {
+    from {
+      transform: rotateY(0deg);
+    }
+    to {
+      transform: rotateY(180deg);
+    }
+  }
+  @keyframes page-shade {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  .page-turn {
+    transform-style: preserve-3d;
+    animation-duration: 760ms;
+    animation-timing-function: cubic-bezier(0.45, 0.05, 0.3, 1);
+    animation-fill-mode: forwards;
+  }
+  .page-turn-forward {
+    transform-origin: left center;
+    animation-name: page-turn-forward;
+  }
+  .page-turn-back {
+    transform-origin: right center;
+    animation-name: page-turn-back;
+  }
+  .page-face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    backface-visibility: hidden;
+  }
+  .page-face-back {
+    transform: rotateY(180deg);
+  }
+  /* A soft shadow sweeps across the turning page at its steepest point. */
+  .page-face::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(90deg, rgb(74 53 39 / 0.28), transparent 55%);
+    animation: page-shade 760ms ease-in-out forwards;
+  }
+
+  /* Opening the book without a previous spread (e.g. first visit). */
+  @keyframes book-open {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .book-open {
+    animation: book-open 420ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+
   /* Pop-out panels (reframe) use the native <dialog>. */
   dialog.paper-dialog::backdrop {
     background: rgb(74 53 39 / 0.35);
@@ -148,6 +254,8 @@
     outline-offset: 3px;
   }
 
+  /* OS "reduce motion" or the app's "Calm motion" setting: animations finish instantly
+     (their end events still fire, so flips simply jump to the new page). */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -156,5 +264,12 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
+  }
+  html[data-reduced-motion='true'] *,
+  html[data-reduced-motion='true'] *::before,
+  html[data-reduced-motion='true'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

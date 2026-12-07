@@ -3,9 +3,12 @@
 import { addMonthsToMonth, monthOf, type IsoMonth, type MonthView } from '@journey/backend/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { usePreferences } from '@/components/providers/preferences-provider';
+import { useSceneFocus } from '@/components/scene/scene-provider';
 import { ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/icons';
 import { WoodenButton } from '@/components/ui/wooden-button';
 import { formatMonthTitle } from '@/lib/calendar-grid';
+import { positionOfMonth } from '@/lib/scene/position';
 
 import { CalendarSheet, MoodLegend } from './calendar-sheet';
 
@@ -35,6 +38,9 @@ export function WallCalendar({ initial }: { initial: MonthView }) {
   const target = useRef<IsoMonth>(initial.month);
   const settleTo = useRef<MonthView | null>(null);
   const lastWheel = useRef(0);
+  const { play } = usePreferences();
+  // The meadow follows the month on the wall (plan §4.2).
+  useSceneFocus(positionOfMonth(month));
 
   const load = useCallback(async (m: IsoMonth): Promise<MonthView> => {
     const cached = cache.current.get(m);
@@ -70,6 +76,7 @@ export function WallCalendar({ initial }: { initial: MonthView }) {
           setFlip({ view: next, kind: 'swing-down', key });
         }
         setMonth(to);
+        play('calendar');
         window.history.replaceState(null, '', `/?month=${to}`);
       } catch {
         target.current = from;
@@ -77,7 +84,7 @@ export function WallCalendar({ initial }: { initial: MonthView }) {
         setLoading(false);
       }
     },
-    [load],
+    [load, play],
   );
 
   const settle = () => {
@@ -111,7 +118,7 @@ export function WallCalendar({ initial }: { initial: MonthView }) {
     >
       <Hanger />
 
-      <header className="z-10 -mt-3 flex w-[92%] items-center justify-between px-2 pb-2">
+      <header className="mt-4 flex w-[92%] items-center justify-between px-2 pb-3">
         <WoodenButton shape="round" size="sm" aria-label="Previous month" onClick={() => step(-1)}>
           <ChevronLeftIcon />
         </WoodenButton>
@@ -121,6 +128,7 @@ export function WallCalendar({ initial }: { initial: MonthView }) {
           </h2>
           {month !== thisMonth ? (
             <button
+              data-sound="tick"
               type="button"
               onClick={() => void goTo(thisMonth)}
               className="-mt-1 cursor-pointer rounded-full bg-leaf-shadow px-3 py-0.5 text-sm font-bold text-[#2e5e2a] hover:bg-[#c5e2ad]"

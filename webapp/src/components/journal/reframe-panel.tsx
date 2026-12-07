@@ -55,7 +55,7 @@ export function ReframePanel({
       ref={dialogRef}
       onClose={onClose}
       aria-labelledby={titleId}
-      className="paper-dialog m-auto max-h-[90dvh] w-[min(760px,92vw)] rounded-hand border-2 border-ink bg-paper p-0 text-ink shadow-[6px_8px_0_rgb(74_53_39/0.18)]"
+      className="paper-dialog m-auto max-h-[90dvh] w-[min(760px,92vw)] rounded-hand border-2 border-ink bg-paper bg-grain p-0 text-ink shadow-[6px_8px_0_rgb(74_53_39/0.18)]"
     >
       <form action={formAction} className="flex flex-col gap-5 px-8 pt-6 pb-7">
         <header className="flex items-start justify-between gap-4">
@@ -66,6 +66,7 @@ export function ReframePanel({
             </h2>
           </div>
           <button
+            data-sound="tick"
             type="button"
             aria-label="Close"
             onClick={onClose}
@@ -97,6 +98,7 @@ export function ReframePanel({
           <div className="flex flex-wrap gap-2">
             {EMOTIONS.map((emotion) => (
               <label
+                data-sound="tick"
                 key={emotion}
                 className="cursor-pointer rounded-full border-2 border-[#cdbd9c] bg-page px-3 py-1 font-bold capitalize transition-colors select-none has-checked:border-[#6fa0c8] has-checked:bg-[#e4ebf2] has-checked:text-[#3d5269] has-focus-visible:outline-3 has-focus-visible:outline-meadow"
               >
@@ -167,6 +169,7 @@ export function ReframePanel({
               {pending ? 'Saving…' : 'Save reframe'}
             </WoodenButton>
             <button
+              data-sound="tick"
               type="button"
               onClick={onClose}
               className="cursor-pointer rounded-full px-3 py-1 font-bold text-ink-soft hover:text-ink"

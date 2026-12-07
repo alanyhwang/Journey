@@ -25,3 +25,4 @@ export type { DeletedEntry, GratitudeInput, ReframeInput } from './journal/valid
 export type { CalendarDay, LastWritten, MonthView } from './journal/calendar';
 export type { HappyReminderView } from './reminders/happy-reminder';
 export type { AnniversarySpan } from './reminders/choose';
+export type { Preferences, PreferencesPatch } from './users/preferences';

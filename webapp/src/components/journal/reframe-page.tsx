@@ -81,9 +81,10 @@ function ReframeCard({
 
   return (
     <article
-      className={`group relative rounded-md border-[1.5px] border-[#cdbd9c] bg-page shadow-card ${tilt}`}
+      className={`group relative rounded-md border-[1.5px] border-[#cdbd9c] bg-page bg-grain shadow-card ${tilt}`}
     >
       <button
+        data-sound="tick"
         type="button"
         onClick={onOpen}
         aria-label={`Open reframe: ${entry.body.slice(0, 60)}`}

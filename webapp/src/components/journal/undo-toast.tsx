@@ -61,6 +61,7 @@ export function UndoProvider({ children }: { children: React.ReactNode }) {
           >
             <span className="font-hand text-xl">{error ?? toast.message}</span>
             <button
+              data-sound="tick"
               type="button"
               onClick={undo}
               disabled={pending}

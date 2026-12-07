@@ -54,7 +54,7 @@ export function GratitudePage({
               <GratitudeForm target={{ entryId: entry.id }} entry={entry} onDone={stopEditing} />
             ) : (
               <article
-                className={`group relative rounded-md border-[1.5px] border-[#cdbd9c] bg-page px-5 pt-3 pb-2 shadow-card ${
+                className={`group relative rounded-md border-[1.5px] border-[#cdbd9c] bg-page bg-grain px-5 pt-3 pb-2 shadow-card ${
                   i % 2 ? 'rotate-[0.5deg]' : '-rotate-[0.6deg]'
                 }`}
               >
@@ -65,6 +65,7 @@ export function GratitudePage({
                   <FlowerRow value={entry.moodRating} />
                   <div className="ml-auto flex items-center gap-1 opacity-70 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                     <button
+                      data-sound="tick"
                       type="button"
                       aria-label="Edit gratitude"
                       onClick={() => setEditingId(entry.id)}
