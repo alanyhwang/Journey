@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { MAX_TEXT } from './constants';
-import { gratitudeInputSchema, reframeInputSchema } from './validation';
+import { MAX_TEXT } from '../../../src/journal/constants';
+import { gratitudeInputSchema, reframeInputSchema } from '../../../src/journal/validation';
 
 describe('gratitudeInputSchema', () => {
   it('trims text and defaults the mood to unrated', () => {

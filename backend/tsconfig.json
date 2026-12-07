@@ -13,6 +13,13 @@
     "isolatedModules": true,
     "resolveJsonModule": true
   },
-  "include": ["src", "scripts", "drizzle.config.ts", "vitest.config.ts"],
+  "include": [
+    "src",
+    "scripts",
+    "tests",
+    "drizzle.config.ts",
+    "vitest.config.ts",
+    "vitest.int.config.ts"
+  ],
   "exclude": ["node_modules", "drizzle"]
 }

@@ -2,11 +2,11 @@ import { randomUUID } from 'node:crypto';
 
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { todayIn } from '../dates';
-import type { User } from '../db/schema';
-import { createTestUser, resetDb } from '../test/db';
-import { syncBrowserTimezone } from '../users/timezone';
-import { JournalError } from './errors';
+import { todayIn } from '../../../src/dates';
+import type { User } from '../../../src/db/schema';
+import { createTestUser, resetDb } from '../../support/db';
+import { syncBrowserTimezone } from '../../../src/users/timezone';
+import { JournalError } from '../../../src/journal/errors';
 import {
   createGratitudeEntry,
   createReframeEntry,
@@ -15,7 +15,7 @@ import {
   restoreEntry,
   updateGratitudeEntry,
   updateReframeEntry,
-} from './service';
+} from '../../../src/journal/service';
 
 function shift(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`);

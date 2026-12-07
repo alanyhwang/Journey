@@ -18,7 +18,7 @@
     "db:studio": "drizzle-kit studio",
     "backup": "tsx scripts/backup.ts",
     "test:int": "vitest run --config vitest.int.config.ts",
-    "test:db:prepare": "tsx scripts/prepare-test-db.ts"
+    "test:db:prepare": "tsx tests/support/prepare-test-db.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

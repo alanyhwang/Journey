@@ -15,11 +15,13 @@ Next.js 16 (App Router, Turbopack) · React 19 · TypeScript · Tailwind CSS 4 �
 ```
 journey/
 ├─ webapp/            @journey/webapp: Next.js UI (pages, components, styles, scene logic)
-│  └─ src/            app/ (routes + thin API handlers), components/, lib/
+│  ├─ src/            app/ (routes + thin API handlers), components/, lib/
+│  └─ tests/          unit/, e2e/ (Playwright), component/ later — see webapp/tests/README.md
 ├─ backend/           @journey/backend: server-side code the webapp imports
 │  ├─ src/            db/ (schema, migrate, seed), auth/, env.ts, index.ts (public API)
 │  ├─ drizzle/        SQL migrations
-│  └─ scripts/        backup.ts
+│  ├─ scripts/        backup.ts
+│  └─ tests/          unit/, integration/, support/ — see backend/tests/README.md
 ├─ docker/            Dockerfile.dev, dev-entrypoint.sh
 ├─ docs/             research notes
 ├─ docker-compose.yml · .env.example · package.json (workspace scripts)

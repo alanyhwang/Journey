@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatLongDate, formatShortDate, relativeDay } from './format-date';
+import { formatLongDate, formatShortDate, relativeDay } from '@/lib/format-date';
 
 describe('formatLongDate', () => {
   it('omits the year within the current year', () => {

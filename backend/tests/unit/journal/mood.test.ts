@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dayMood, entryMood } from './mood';
+import { dayMood, entryMood } from '../../../src/journal/mood';
 
 describe('entryMood', () => {
   it('uses the gratitude rating', () => {

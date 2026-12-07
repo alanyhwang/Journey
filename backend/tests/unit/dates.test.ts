@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { daysBetween, isFutureDate, isIsoDate, isValidTimezone, todayIn } from './dates';
+import { daysBetween, isFutureDate, isIsoDate, isValidTimezone, todayIn } from '../../src/dates';
 
 describe('isIsoDate', () => {
   it('accepts real calendar dates', () => {

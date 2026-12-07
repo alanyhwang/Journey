@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 
-import { getDb } from '../db';
-import { settings, users, type User } from '../db/schema';
+import { getDb } from '../../src/db';
+import { settings, users, type User } from '../../src/db/schema';
 
 /** Empties every table in the test database (DATABASE_URL points at journey_test in int tests). */
 export async function resetDb(): Promise<void> {

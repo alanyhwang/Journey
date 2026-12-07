@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseEnv } from './env';
+import { parseEnv } from '../../src/env';
 
 const base = { DATABASE_URL: 'postgres://journey:journey@localhost:5433/journey' };
 

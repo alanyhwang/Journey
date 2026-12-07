@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 export default function globalSetup() {
   const TEST_DATABASE_URL =
     process.env.TEST_DATABASE_URL ?? 'postgres://journey:journey@localhost:5433/journey_test';
-  const backendDir = fileURLToPath(new URL('../../backend', import.meta.url));
+  const backendDir = fileURLToPath(new URL('../../../backend', import.meta.url));
   const env = {
     ...process.env,
     DATABASE_URL: TEST_DATABASE_URL,
@@ -16,6 +16,6 @@ export default function globalSetup() {
   const run = (script: string) =>
     execSync(`npx tsx ${script}`, { cwd: backendDir, env, stdio: 'inherit' });
 
-  run('scripts/prepare-test-db.ts');
+  run('tests/support/prepare-test-db.ts');
   run('src/db/seed.ts');
 }

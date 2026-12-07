@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config';
 
 /**
- * Integration tests against the throwaway `journey_test` database
+ * Integration tests (tests/integration) against the throwaway `journey_test` database
  * (needs `docker compose up -d db`). Run with `pnpm test:int`.
  */
 const TEST_DATABASE_URL =
@@ -10,8 +10,8 @@ const TEST_DATABASE_URL =
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['src/**/*.int.test.ts'],
-    globalSetup: ['./src/test/global-setup.ts'],
+    include: ['tests/integration/**/*.test.ts'],
+    globalSetup: ['./tests/support/global-setup.ts'],
     env: { DATABASE_URL: TEST_DATABASE_URL, TEST_DATABASE_URL },
     // One shared database: run files one after another.
     fileParallelism: false,

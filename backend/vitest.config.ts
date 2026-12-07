@@ -1,10 +1,12 @@
 import { defineConfig } from 'vitest/config';
 
-/** Unit tests: pure logic, no database. Integration tests use vitest.int.config.ts. */
+/**
+ * Unit tests (tests/unit): pure logic, no database. `pnpm test`
+ * Integration tests (tests/integration) use vitest.int.config.ts.
+ */
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
-    exclude: ['src/**/*.int.test.ts'],
+    include: ['tests/unit/**/*.test.ts'],
   },
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { mixHex, monthPositionOf, seasonBlend } from './season';
+import { mixHex, monthPositionOf, seasonBlend } from '@/lib/season';
 
 describe('seasonBlend', () => {
   it('is pure winter in January', () => {

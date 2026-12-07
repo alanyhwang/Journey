@@ -2,7 +2,7 @@
  * Creates (if needed) and migrates the throwaway `journey_test` database used by integration
  * and end-to-end tests, then empties it. Your real journal database is never touched.
  *
- * `pnpm --filter @journey/backend test:db:prepare`, or imported by test global setups.
+ * `pnpm --filter @journey/backend test:db:prepare`, or used by the integration and e2e global setups.
  */
 import { fileURLToPath } from 'node:url';
 
@@ -10,14 +10,14 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
 
-import { loadRootEnv } from '../src/load-env';
+import { loadRootEnv } from '../../src/load-env';
 
 loadRootEnv();
 
 export const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? 'postgres://journey:journey@localhost:5433/journey_test';
 
-const migrationsFolder = fileURLToPath(new URL('../drizzle', import.meta.url));
+const migrationsFolder = fileURLToPath(new URL('../../drizzle', import.meta.url));
 
 export async function prepareTestDb(): Promise<void> {
   const url = new URL(TEST_DATABASE_URL);
@@ -46,7 +46,7 @@ export async function prepareTestDb(): Promise<void> {
   }
 }
 
-// CLI: tsx scripts/prepare-test-db.ts
+// CLI: tsx tests/support/prepare-test-db.ts
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   prepareTestDb()
     .then(() =>

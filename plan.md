@@ -451,9 +451,10 @@ journey/
 │  │  │  ├─ season.ts              # month/day → season blend weights
 │  │  │  └─ sound.ts …             # client-side helpers
 │  │  └─ data/                     # stickers.json, washi.json (asset catalogs)
-│  └─ public/assets/
-│     ├─ scene/{spring,summer,autumn,winter}/
-│     └─ animals/  stickers/<category>/  washi/  ui/  textures/  sounds/
+│  ├─ public/assets/
+│  │  ├─ scene/{spring,summer,autumn,winter}/
+│  │  └─ animals/  stickers/<category>/  washi/  ui/  textures/  sounds/
+│  └─ tests/                        # unit/, component/ (later), e2e/ (Playwright)
 ├─ backend/                        # @journey/backend — server-side package
 │  ├─ src/
 │  │  ├─ index.ts                  # public API (the only import path for webapp)
@@ -466,7 +467,8 @@ journey/
 │  │  ├─ dates.ts                  # timezone-aware helpers
 │  │  └─ data/                     # rewards.json, prompts.json, traps.json
 │  ├─ drizzle/                     # SQL migrations
-│  └─ scripts/                     # backup.ts
+│  ├─ scripts/                     # backup.ts
+│  └─ tests/                       # unit/, integration/ (journey_test DB), support/
 ├─ docker/                         # Dockerfile.dev, dev-entrypoint.sh
 ├─ docs/                           # research notes
 ├─ docker-compose.yml · .env.example · package.json · pnpm-workspace.yaml
