@@ -44,7 +44,10 @@ cp .env.example .env        # then edit if you like (AI provider, your name, tim
 docker compose up --build
 ```
 
-Open <http://localhost:3000>. On start-up the `web` container installs dependencies, applies migrations, seeds the journal owner and starts the dev server.
+Open <http://127.0.0.1:3000>. On start-up the `web` container installs dependencies, applies migrations, seeds the journal owner and starts the dev server.
+
+> **Use `127.0.0.1` rather than `localhost`** on Windows: `localhost` tries IPv6 first, which Docker
+> doesn't listen on, and every new connection waits about 0.2 s before falling back.
 
 Health check: <http://localhost:3000/api/health>.
 
@@ -63,6 +66,14 @@ pnpm db:migrate
 pnpm db:seed
 pnpm dev
 ```
+
+### Production (the optimised server)
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build   # or: pnpm docker:prod
+```
+
+Builds a small production image (`docker/Dockerfile`: standalone Next.js server, runs as a non-root user, about 300 MB) that applies migrations and seeds the owner on start-up, then serves on <http://127.0.0.1:3000> (`JOURNEY_PORT` changes the port). It uses the same project name and database volume as the dev setup, so it **takes over with your journal intact**; `docker compose up -d` switches back to dev. The database isn't published to the host in production. Check a running instance with `pnpm test:smoke` (read-only; `BASE_URL=http://127.0.0.1:3000` by default).
 
 ### Optional tools
 
@@ -85,6 +96,13 @@ Ollama on another computer (your LAN or Tailscale) works too: make Ollama listen
 
 Then apply it with `docker compose up -d web` (a plain `restart` doesn't re-read `.env`). In **Settings** (wind chime → *AI helper & more settings*) you can switch between configured providers, set the model, **Test connection**, turn the helper off, and set a monthly token cap for cloud use. API keys stay in `.env`; they're never stored in the database or sent to the browser. A crisis check runs in the app before anything is sent to a model (plan §5.6).
 
+## Your data
+
+- **Backup in the app:** Settings → *Your data* → **Download a backup (JSON)**: every entry, tag, reframe (with its AI help), decoration, unlocked sticker and month note. No API keys (they're never in the database).
+- **Import:** Settings → *Import a backup*. It's **merged** into the journal: entries you already have are kept as they are, so importing the same file twice is harmless. Use it to move to a new machine or restore lost days. Settings aren't changed.
+- **Printable journal / PDF:** Settings → *Printable journal (PDF)* opens every written day laid out for paper (pick a date range); **Print / Save as PDF** and choose *Save as PDF* in the print dialog.
+- **Database backups:** `pnpm backup` writes a `pg_dump` to `backups/`; `pnpm restore backups/<file>.sql --yes` puts one back (replacing what's there, so back up first). For the production setup prefix them with `COMPOSE_FILE=docker-compose.prod.yml`.
+
 ## Scripts
 
 Run from the repo root (they delegate to the right package). Inside a package, its own `pnpm <script>` works too.
@@ -102,6 +120,9 @@ Run from the repo root (they delegate to the right package). Inside a package, i
 | `pnpm db:seed` | Create the journal owner + settings if missing |
 | `pnpm db:seed:demo` | Fill Nov 1 – Dec 5, 2026 with demo entries (2+ days a week, 1–5 gratitudes, 0–2 reframes). Refuses if that range has entries; `--keep` leaves those days as they are, `--replace` clears the range first. Never touches Dec 6 onwards |
 | `pnpm backup` | `pg_dump` the database into `backups/` (git-ignored) |
+| `pnpm restore <file> --yes` | Restore a `pnpm backup` dump (replaces the current journal) |
+| `pnpm docker:prod` | Build and start the production image (`docker-compose.prod.yml`) |
+| `pnpm test:smoke` | Read-only smoke test of a running instance (`BASE_URL`, default http://127.0.0.1:3000) |
 
 ## Tests
 

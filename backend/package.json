@@ -19,7 +19,9 @@
     "backup": "tsx scripts/backup.ts",
     "test:int": "vitest run --config vitest.int.config.ts",
     "test:db:prepare": "tsx tests/support/prepare-test-db.ts",
-    "db:seed:demo": "tsx scripts/seed-demo.ts"
+    "db:seed:demo": "tsx scripts/seed-demo.ts",
+    "build:start": "esbuild src/db/prod-start.ts --bundle --platform=node --format=esm --target=node24 --outfile=dist/prod-start.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "restore": "tsx scripts/restore.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -33,6 +35,7 @@
     "@eslint/js": "^9.39.5",
     "@types/node": "^26.6.11",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.27.7",
     "eslint": "^9.39.5",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",

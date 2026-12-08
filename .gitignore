@@ -37,3 +37,6 @@ cache/
 # Playwright
 test-results/
 playwright-report/
+
+# Bundled production start-up script (pnpm --filter @journey/backend build:start)
+backend/dist/

@@ -17,6 +17,8 @@ import {
 import { CloudIcon, HomeIcon } from '@/components/ui/icons';
 import { WoodenButton } from '@/components/ui/wooden-button';
 
+import { DataSection } from './data-section';
+
 const LABEL = 'text-xs font-bold tracking-[0.12em] text-ink-soft uppercase';
 const numberFormat = new Intl.NumberFormat('en-US');
 
@@ -261,6 +263,8 @@ export function SettingsView({
             </button>
           </div>
         </section>
+
+        <DataSection />
 
         <section aria-labelledby="support-heading" className="flex flex-col gap-2">
           <h2 id="support-heading" className="font-display text-xl font-bold text-meadow">

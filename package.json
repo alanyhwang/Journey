@@ -23,8 +23,11 @@
     "db:seed:demo": "pnpm --filter @journey/backend db:seed:demo",
     "db:studio": "pnpm --filter @journey/backend db:studio",
     "backup": "pnpm --filter @journey/backend backup",
+    "restore": "pnpm --filter @journey/backend restore",
     "test:int": "pnpm --filter @journey/backend test:int",
-    "test:e2e": "pnpm --filter @journey/webapp test:e2e"
+    "test:e2e": "pnpm --filter @journey/webapp test:e2e",
+    "test:smoke": "pnpm --filter @journey/webapp test:smoke",
+    "docker:prod": "docker compose -f docker-compose.prod.yml up -d --build"
   },
   "devDependencies": {
     "prettier": "^3.10.2",

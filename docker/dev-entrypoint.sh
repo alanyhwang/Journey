@@ -11,6 +11,6 @@ pnpm db:migrate
 echo "› Seeding journal owner (skipped if present)…"
 pnpm db:seed
 
-echo "› Starting Next.js dev server on http://localhost:3000"
+echo "› Starting Next.js dev server on http://127.0.0.1:3000"
 cd webapp
 exec pnpm exec next dev --hostname 0.0.0.0 --port 3000

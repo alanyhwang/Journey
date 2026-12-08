@@ -26,7 +26,10 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 const pollIntervalMs = Number(process.env.NEXT_WATCH_POLL_MS ?? 0);
 
 const nextConfig: NextConfig = {
-  // Minimal self-contained server bundle for the future production image.
+  // The dev server only trusts localhost by default; 127.0.0.1 is the faster address on
+  // Windows (README), so let its hot reload connect too. No effect on production.
+  allowedDevOrigins: ['127.0.0.1'],
+  // Minimal self-contained server bundle for the production image (docker/Dockerfile).
   output: 'standalone',
   // Trace files from the whole workspace so @journey/backend lands in the standalone output.
   outputFileTracingRoot: repoRoot,

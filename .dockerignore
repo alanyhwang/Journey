@@ -1,5 +1,10 @@
-node_modules
-.next
+# Everything the image builds itself, and things that must never be in it.
+**/node_modules
+**/.next
+**/dist
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
 .git
 .idea
 .env

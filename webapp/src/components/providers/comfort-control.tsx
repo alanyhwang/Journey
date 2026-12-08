@@ -39,7 +39,10 @@ export function ComfortControl() {
   }, [open]);
 
   return (
-    <div ref={wrapper} className="fixed right-4 bottom-3 z-40 flex flex-col items-end gap-2">
+    <div
+      ref={wrapper}
+      className="fixed right-4 bottom-3 z-40 flex flex-col items-end gap-2 print:hidden"
+    >
       {open ? (
         <div
           id={panelId}

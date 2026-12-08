@@ -4,11 +4,8 @@
  */
 import { fileURLToPath } from 'node:url';
 
-import { drizzle } from 'drizzle-orm/postgres-js';
-import { migrate } from 'drizzle-orm/postgres-js/migrator';
-import postgres from 'postgres';
-
 import { loadRootEnv } from '../load-env';
+import { applyMigrations } from './setup';
 
 loadRootEnv();
 
@@ -21,14 +18,10 @@ if (!url) {
   process.exit(1);
 }
 
-const sql = postgres(url, { max: 1, onnotice: () => {} });
-
 try {
-  await migrate(drizzle(sql), { migrationsFolder });
+  await applyMigrations(url, migrationsFolder);
   console.log('✓ Migrations applied');
 } catch (error) {
   console.error('✗ Migration failed:', error);
   process.exitCode = 1;
-} finally {
-  await sql.end();
 }

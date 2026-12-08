@@ -88,3 +88,6 @@ export type { SearchInput, SearchResult, SearchView } from './journal/search';
 export type { BestReframe, InsightsView, TrapInsight } from './journal/insights';
 export type { MonthRecap, RecapSummary } from './journal/recap';
 export type { SummaryResult } from './ai/service';
+
+// Your data (phase 9).
+export type { ImportSummary, JournalExport } from './data/backup';

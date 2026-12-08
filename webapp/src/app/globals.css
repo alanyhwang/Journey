@@ -414,3 +414,42 @@
 li:nth-child(odd) > a > .garden-sway {
   animation-delay: -1.6s;
 }
+
+/* The printable journal (phase 9) on paper / "Save as PDF": just the pages. */
+@media print {
+  @page {
+    margin: 16mm 14mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  .meadow,
+  .print-controls,
+  [data-reward-strip] {
+    display: none !important;
+  }
+  .print-journal {
+    margin: 0 !important;
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .print-sheet {
+    box-shadow: none !important;
+    background: #fff !important;
+    padding: 0 !important;
+  }
+  .print-cover {
+    break-after: page;
+    padding-top: 30vh;
+  }
+  .print-month + .print-month {
+    break-before: page;
+  }
+  .print-day h3 {
+    break-after: avoid;
+  }
+  .print-entry {
+    break-inside: avoid;
+  }
+}

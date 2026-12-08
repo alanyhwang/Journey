@@ -51,6 +51,9 @@ export { listTags } from './journal/tags';
 export { searchEntries } from './journal/search';
 export { getInsights } from './journal/insights';
 export { getMonthRecap } from './journal/recap';
+
+// Your data (phase 9)
+export { exportJournal, importJournal } from './data/backup';
 export { getAiSettings, recordCloudConsent, updateAiSettings } from './ai/settings';
 export { isAiError } from './ai/types';
 

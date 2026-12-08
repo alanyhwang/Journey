@@ -1,5 +1,7 @@
 import { getCurrentUser, reflectOnMoment, type ReflectEvent } from '@journey/backend';
 
+import { isCrossSite } from '@/lib/same-origin';
+
 /**
  * Step 4 of reframing (plan §5.2): streams Journey's reflection as newline-delimited JSON
  * events (`start`, `text`…, `done` — or `crisis` / `error`). A route handler rather than a
@@ -9,13 +11,7 @@ import { getCurrentUser, reflectOnMoment, type ReflectEvent } from '@journey/bac
  * POSTing here from the user's browser: same-origin requests with a JSON body only.
  */
 export async function POST(request: Request): Promise<Response> {
-  // Compare with the Host the browser addressed (behind Docker, request.url can carry the
-  // server's internal bind address instead).
-  const origin = request.headers.get('origin');
-  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
-  if (origin && (!host || new URL(origin).host !== host)) {
-    return new Response('Forbidden', { status: 403 });
-  }
+  if (isCrossSite(request)) return new Response('Forbidden', { status: 403 });
   if (!request.headers.get('content-type')?.includes('application/json')) {
     return new Response('Expected JSON', { status: 415 });
   }
