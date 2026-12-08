@@ -152,3 +152,32 @@ test('the journal can be dragged around by its top band, and remembers where', a
   await band.dblclick({ position: { x: 80, y: grab.height / 2 } });
   await expect.poll(async () => (await journal.boundingBox())?.x).toBeCloseTo(before.x, 0);
 });
+
+test('cozy ambient music: off by default, one click to play, remembered, no errors', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  const music = page.getByRole('button', { name: 'Ambient music' });
+  await expect(music).toHaveAttribute('aria-pressed', 'false');
+
+  await music.click(); // a click also unlocks audio in the browser
+  await expect(music).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-ambient', 'playing');
+
+  // Remembered: after a reload it starts again with the first click anywhere.
+  await page.reload();
+  await expect(music).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('main').click({ position: { x: 5, y: 5 }, force: true });
+  await expect(page.locator('html')).toHaveAttribute('data-ambient', 'playing');
+
+  // The comfort panel has its volume; the button turns it off.
+  await page.getByRole('button', { name: 'Sound & comfort settings' }).click();
+  const panel = page.getByRole('dialog', { name: 'Sound & comfort' });
+  await expect(panel.getByRole('switch', { name: 'Ambient music' })).toBeChecked();
+  await expect(panel.getByRole('slider', { name: 'Music volume' })).toBeEnabled();
+  await music.click();
+  await expect(page.locator('html')).toHaveAttribute('data-ambient', 'off');
+  expect(errors).toEqual([]);
+});

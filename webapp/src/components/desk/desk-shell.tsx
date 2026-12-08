@@ -265,7 +265,7 @@ export function DeskShell({
         data-sound="tick"
         onClick={() => setScene(!sceneMode)}
         aria-pressed={sceneMode}
-        className="px-frame px-btn pointer-events-auto fixed right-[72px] bottom-4 z-40 flex h-10 items-center gap-2 px-3 font-display text-base font-bold"
+        className="px-frame px-btn pointer-events-auto fixed right-[120px] bottom-4 z-40 flex h-10 items-center gap-2 px-3 font-display text-base font-bold"
       >
         <LeafIcon className="text-meadow" />
         {sceneMode ? 'Show calendar & journal' : 'Enjoy the meadow'}

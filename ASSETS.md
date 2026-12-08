@@ -56,6 +56,7 @@ One screen: a **300 px sidebar** on the left (logo, month calendar with mood flo
 
 ### Sound (phase 3)
 - **UI and typing sounds are synthesised** in the browser (`webapp/src/lib/sound/engine.ts`): wood clonk, paper tick, flower pop, page swish, pencil scratch, eraser rub, keyboard thock, typewriter clack and bell. No audio files yet, so nothing to credit.
+- **Cozy ambient music is generated live** (`webapp/src/lib/sound/ambient.ts`), an original piece: warm detuned-triangle pads on Fmaj7 → Em7 → Dm7 → Cmaj7 / Am7 → Dm7 → G7sus4 → Cmaj7 at 66 BPM, a soft sine bass, a music-box melody wandering the C-major pentatonic, and a generated reverb. It never loops identically. Off by default (D22): the ♪ button next to the wind chime, or the comfort panel, with its own volume.
 
 ### Meadow background: pixel art (phase 4)
 - The background is **original pixel art**, painted in code at **360×225** and shown 4× with square pixels (`webapp/src/lib/pixel/`): a forest clearing with a log cabin, a winding path, a pond reflecting a snow-capped mountain, layered pines and framing trees. It was inspired by reference screenshots the user shared, but **no pixels were copied** from them (they aren't ours to use).

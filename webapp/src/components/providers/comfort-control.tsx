@@ -86,7 +86,7 @@ export function ComfortControl() {
             </fieldset>
             <label className="flex flex-col gap-1">
               <span className="text-xs font-bold tracking-[0.12em] text-ink-soft uppercase">
-                Volume
+                Sounds volume
               </span>
               <input
                 type="range"
@@ -97,6 +97,26 @@ export function ComfortControl() {
                 onChange={(e) => void update({ uiVolume: Number(e.target.value) })}
                 onPointerUp={() => play('wood')}
                 className="accent-oak"
+              />
+            </label>
+            <Toggle
+              label="Ambient music"
+              checked={p.ambientSoundEnabled}
+              onChange={(v) => void update({ ambientSoundEnabled: v })}
+            />
+            <label className={`flex flex-col gap-1 ${p.ambientSoundEnabled ? '' : 'opacity-50'}`}>
+              <span className="text-xs font-bold tracking-[0.12em] text-ink-soft uppercase">
+                Music volume
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={p.ambientVolume}
+                disabled={!p.ambientSoundEnabled}
+                onChange={(e) => void update({ ambientVolume: Number(e.target.value) })}
+                className="accent-meadow"
               />
             </label>
             <Toggle
@@ -121,18 +141,54 @@ export function ComfortControl() {
         </div>
       ) : null}
 
-      <button
-        type="button"
-        aria-label="Sound & comfort settings"
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        data-sound="tick"
-        onClick={() => setOpen((v) => !v)}
-        className="px-frame px-btn m-1 flex size-10 items-center justify-center"
-      >
-        <WindChimeIcon muted={!p.uiSoundEnabled && !p.typingSoundEnabled} />
-      </button>
+      <div className="flex items-center">
+        <button
+          type="button"
+          aria-label="Ambient music"
+          aria-pressed={p.ambientSoundEnabled}
+          title={p.ambientSoundEnabled ? 'Turn the music off' : 'Play cozy ambient music'}
+          data-sound="tick"
+          onClick={() => void update({ ambientSoundEnabled: !p.ambientSoundEnabled })}
+          className={`px-frame px-btn m-1 flex size-10 items-center justify-center ${
+            p.ambientSoundEnabled ? 'bg-[#fff1c4] text-meadow' : 'text-ink-soft'
+          }`}
+        >
+          <NoteIcon />
+        </button>
+        <button
+          type="button"
+          aria-label="Sound & comfort settings"
+          aria-expanded={open}
+          aria-controls={open ? panelId : undefined}
+          data-sound="tick"
+          onClick={() => setOpen((v) => !v)}
+          className="px-frame px-btn m-1 flex size-10 items-center justify-center"
+        >
+          <WindChimeIcon muted={!p.uiSoundEnabled && !p.typingSoundEnabled} />
+        </button>
+      </div>
     </div>
+  );
+}
+
+/** A pixel eighth-note pair for the ambient-music button. */
+function NoteIcon() {
+  return (
+    <PixelArt
+      scale={2}
+      colors={{ k: 'currentColor' }}
+      grid={[
+        '...kkkkkk',
+        '...kkkkkk',
+        '...k....k',
+        '...k....k',
+        '...k....k',
+        '.kkk..kkk',
+        'kkkk.kkkk',
+        'kkkk.kkkk',
+        '.kk...kk.',
+      ]}
+    />
   );
 }
 

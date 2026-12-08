@@ -62,6 +62,11 @@ class SoundEngine {
     return this.ctx;
   }
 
+  /** The shared AudioContext (created on demand), e.g. for the ambient music. */
+  context(): Ctx | null {
+    return this.ensure();
+  }
+
   /** Call from a user gesture so later sounds are allowed to play. */
   unlock(): void {
     this.ensure();

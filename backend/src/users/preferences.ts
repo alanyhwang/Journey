@@ -14,6 +14,9 @@ export interface Preferences {
   reducedMotion: boolean;
   /** Focus mode: no animals in the meadow (plan §3.13). */
   hideAnimals: boolean;
+  /** Cozy background music (plan §3.12, D22: off by default). */
+  ambientSoundEnabled: boolean;
+  ambientVolume: number;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -23,6 +26,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   typingSoundStyle: 'pencil',
   reducedMotion: false,
   hideAnimals: false,
+  ambientSoundEnabled: false,
+  ambientVolume: 0.5,
 };
 
 export const preferencesPatchSchema = z
@@ -33,6 +38,8 @@ export const preferencesPatchSchema = z
     typingSoundStyle: z.enum(['pencil', 'keyboard', 'typewriter']),
     reducedMotion: z.boolean(),
     hideAnimals: z.boolean(),
+    ambientSoundEnabled: z.boolean(),
+    ambientVolume: z.number().min(0).max(1),
   })
   .partial()
   .strict();
@@ -47,6 +54,8 @@ const columns = {
   typingSoundStyle: settings.typingSoundStyle,
   reducedMotion: settings.reducedMotion,
   hideAnimals: settings.hideAnimals,
+  ambientSoundEnabled: settings.ambientSoundEnabled,
+  ambientVolume: settings.ambientVolume,
 };
 
 export async function getPreferences(owner: Owner): Promise<Preferences> {

@@ -12,6 +12,7 @@ import {
 } from 'react';
 
 import { updatePreferencesAction } from '@/app/actions/preferences';
+import { getAmbientMusic } from '@/lib/sound/ambient';
 import { getSoundEngine, type SoundName } from '@/lib/sound/engine';
 import { createThrottle, isTypingTarget, typingSoundFor } from '@/lib/sound/typing';
 
@@ -53,6 +54,9 @@ export function PreferencesProvider({
   useEffect(() => {
     prefsRef.current = preferences;
     getSoundEngine().setVolume(preferences.uiVolume);
+    // Cozy background music (off by default, D22); it starts after the first click/keypress.
+    getAmbientMusic().setVolume(preferences.ambientVolume);
+    getAmbientMusic().setEnabled(preferences.ambientSoundEnabled);
     document.documentElement.dataset.reducedMotion = String(preferences.reducedMotion);
   }, [preferences]);
 

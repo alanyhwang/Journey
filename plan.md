@@ -29,7 +29,7 @@
 | D19 | Entries | **Unlimited, free-form** entries per day. |
 | D20 | Animals | **Mini-interactions** beyond click reactions (throw a ball for the dog, feed the squirrel…), see §4.3. |
 | D21 | Recap | **Live "so far" recap** for the current month; it becomes the final recap once the month ends. |
-| D22 | Sound | Ambient sound **off** by default. **Satisfying UI sounds on** by default: button clicks, **typing sounds**, page flips. Each has its own toggle. |
+| D22 | Sound | Ambient sound **off** by default (cozy generated music added 2026-12-07: ♪ button next to the wind chime). **Satisfying UI sounds on** by default: button clicks, **typing sounds**, page flips. Each has its own toggle. |
 | D23 | Doodles | **Pencil + eraser** only for v1. |
 | D24 | Photos | **Not in v1** (§13). |
 | D25 | Happy reminders | Shown **only when the app is opened**: at most one, in the sidebar, and it stays the same (or dismissed) until the app is opened again. Nowhere else. |
