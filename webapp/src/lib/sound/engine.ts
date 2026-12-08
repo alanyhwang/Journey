@@ -11,7 +11,7 @@
 
 export type SoundName =
   | 'wood' // wooden button clonk
-  | 'tick' // paper tick for small buttons/tabs
+  | 'tick' // soft felt tap for small buttons, calendar days, cards
   | 'pop' // felted flower bloom
   | 'thup' // something removed / stuck down
   | 'page' // journal page turn
@@ -122,6 +122,8 @@ interface ToneOpts {
   freqEnd?: number;
   duration: number;
   gain: number;
+  /** Seconds to fade in (default 3 ms); a little longer avoids an audible click. */
+  attack?: number;
 }
 
 function tone(ctx: Ctx, out: AudioNode, o: ToneOpts) {
@@ -132,7 +134,7 @@ function tone(ctx: Ctx, out: AudioNode, o: ToneOpts) {
   if (o.freqEnd) osc.frequency.exponentialRampToValueAtTime(o.freqEnd, t + o.duration);
   const env = ctx.createGain();
   env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(o.gain, t + 0.003);
+  env.gain.linearRampToValueAtTime(o.gain, t + (o.attack ?? 0.003));
   env.gain.exponentialRampToValueAtTime(0.0001, t + o.duration);
   osc.connect(env).connect(out);
   osc.start(t);
@@ -153,14 +155,13 @@ const RECIPES: Record<SoundName, Recipe> = {
     noise(ctx, out, buf, { type: 'lowpass', freq: 900, q: 0.7, duration: 0.03, gain: 0.07 });
   },
   tick: (ctx, out, buf) => {
-    noise(ctx, out, buf, {
-      type: 'highpass',
-      freq: rand(2800, 3600),
-      q: 0.7,
-      duration: 0.025,
-      gain: 0.22,
-    });
-    tone(ctx, out, { type: 'triangle', freq: rand(1400, 1700), duration: 0.02, gain: 0.05 });
+    // A soft felt tap: a warm, rounded note that dips slightly, a faint overtone and a tiny
+    // muffled thud. Replaced a bright paper tick (high-passed hiss at ~3 kHz plus a 1.5 kHz
+    // blip) that sounded sharp on every calendar day and card click.
+    const f = rand(520, 580);
+    tone(ctx, out, { freq: f, freqEnd: f * 0.86, duration: 0.09, gain: 0.11, attack: 0.006 });
+    tone(ctx, out, { freq: f * 2, duration: 0.04, gain: 0.016, attack: 0.006 });
+    noise(ctx, out, buf, { type: 'lowpass', freq: 750, q: 0.5, duration: 0.025, gain: 0.035 });
   },
   pop: (ctx, out) => {
     const f = rand(500, 560);

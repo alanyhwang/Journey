@@ -55,7 +55,7 @@ Both are Google Fonts (OFL), loaded through `next/font`.
 One screen: a **300 px sidebar** on the left (logo, month calendar with mood flowers, welcome note, happy reminder) and the **journal** on the right, at most 860 px wide and about 600 px tall, so the sky shows above it and the meadow's foreground and animals below it. The journal can be **dragged** anywhere by its top band (or nudged with arrow keys on its grip; double-click / Home puts it back); the spot is remembered per browser. "Enjoy the meadow" puts both away.
 
 ### Sound (phase 3)
-- **UI and typing sounds are synthesised** in the browser (`webapp/src/lib/sound/engine.ts`): wood clonk, paper tick, flower pop, page swish, pencil scratch, eraser rub, keyboard thock, typewriter clack and bell. No audio files yet, so nothing to credit.
+- **UI and typing sounds are synthesised** in the browser (`webapp/src/lib/sound/engine.ts`): soft wooden tok, soft felt tap (calendar days, cards, small buttons), flower pop, page swish, pencil scratch, eraser rub, keyboard thock, typewriter clack and bell. No audio files yet, so nothing to credit.
 - **Cozy ambient music is generated live** (`webapp/src/lib/sound/ambient.ts`), an original piece: warm detuned-triangle pads on Fmaj7 → Em7 → Dm7 → Cmaj7 / Am7 → Dm7 → G7sus4 → Cmaj7 at 66 BPM, a soft sine bass, a music-box melody wandering the C-major pentatonic, and a generated reverb. It never loops identically. Off by default (D22): the ♪ button next to the wind chime, or the comfort panel, with its own volume.
 
 ### Meadow background: pixel art (phase 4)
