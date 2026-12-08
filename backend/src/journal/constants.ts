@@ -19,3 +19,7 @@ export const EMOTIONS = [
   'tired',
 ] as const;
 export type Emotion = (typeof EMOTIONS)[number];
+
+/** Search excerpts wrap matched words in these (plain text; the page highlights them). */
+export const HIGHLIGHT_START = '«';
+export const HIGHLIGHT_STOP = '»';

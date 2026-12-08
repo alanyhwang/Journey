@@ -1,7 +1,8 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import {
   boolean,
   check,
+  customType,
   date,
   index,
   integer,
@@ -86,6 +87,9 @@ export const settings = pgTable('settings', {
 // ── Journal (phase 1) ────────────────────────────────────────────────────────
 
 export const entryType = pgEnum('entry_type', ['gratitude', 'reframe']);
+
+/** Postgres full-text search vector (phase 8). */
+const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' });
 export const reframeStatus = pgEnum('reframe_status', ['draft', 'complete']);
 
 /** One row per user per calendar date that has content. Created with the first entry. */
@@ -121,6 +125,10 @@ export const entries = pgTable(
     moodRating: smallint('mood_rating'),
     /** Order within its day and type (left/right page). */
     position: integer('position').notNull().default(0),
+    /** Full-text search over the body (phase 8); reframe fields are matched at query time. */
+    searchVector: tsvector('search_vector').generatedAlwaysAs(
+      (): SQL => sql`to_tsvector('english', ${entries.body})`,
+    ),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .notNull()
@@ -129,6 +137,7 @@ export const entries = pgTable(
   },
   (t) => [
     index('entries_journal_day_idx').on(t.journalDayId),
+    index('entries_search_idx').using('gin', t.searchVector),
     index('entries_updated_at_idx').on(t.updatedAt),
     check('entries_mood_rating_range', sql`${t.moodRating} between 0 and 5`),
   ],
@@ -210,6 +219,55 @@ export const decorations = pgTable(
       .on(t.journalDayId, t.pageSide)
       .where(sql`${t.kind} = 'doodle'`),
   ],
+);
+
+// ── Tags (phase 8) ───────────────────────────────────────────────────────────
+
+/** A user's tags (plan §3.10): lowercased, unique per user. */
+export const tags = pgTable(
+  'tags',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+  },
+  (t) => [uniqueIndex('tags_user_name_uq').on(t.userId, t.name)],
+);
+
+export const entryTags = pgTable(
+  'entry_tags',
+  {
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => entries.id, { onDelete: 'cascade' }),
+    tagId: uuid('tag_id')
+      .notNull()
+      .references(() => tags.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.entryId, t.tagId] }), index('entry_tags_tag_idx').on(t.tagId)],
+);
+
+// ── Monthly recap (phase 8) ──────────────────────────────────────────────────
+
+/** The optional AI-written summary of a month, cached (plan §3.9). Stats are never stored. */
+export const monthlyRecaps = pgTable(
+  'monthly_recaps',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** YYYY-MM. */
+    yearMonth: text('year_month').notNull(),
+    aiSummary: text('ai_summary').notNull(),
+    aiProvider: text('ai_provider').notNull(),
+    aiModel: text('ai_model').notNull(),
+    /** How many entries the summary covered (a "Refresh summary" link appears when it grows). */
+    entryCountAtGeneration: integer('entry_count_at_generation').notNull(),
+    generatedAt: timestamp('generated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.yearMonth] })],
 );
 
 // ── Resurfacing (phase 2: happy reminders; phase 7: sunshine jar) ────────────

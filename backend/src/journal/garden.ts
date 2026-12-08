@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, gte, lte } from 'drizzle-orm';
 
 import { addMonthsToMonth, monthOf, todayIn, type IsoDate, type IsoMonth } from '../dates';
 import { getDb } from '../db';
@@ -51,8 +51,12 @@ export function flowerKind(
   return mood !== null && mood >= 4 ? 'sunflower' : 'daisy';
 }
 
-export async function getGarden(owner: Owner): Promise<GardenView> {
-  const today = todayIn(owner.timezone);
+/** One flower per written day, in date order (optionally only between two dates). */
+export async function gardenFlowers(
+  owner: Owner,
+  range?: { from: IsoDate; to: IsoDate },
+): Promise<GardenFlower[]> {
+  const mine = eq(journalDays.userId, owner.id);
   const rows = await getDb()
     .select({
       date: journalDays.date,
@@ -66,7 +70,9 @@ export async function getGarden(owner: Owner): Promise<GardenView> {
     .from(journalDays)
     .innerJoin(entries, eq(entries.journalDayId, journalDays.id))
     .leftJoin(reframeDetails, eq(reframeDetails.entryId, entries.id))
-    .where(eq(journalDays.userId, owner.id))
+    .where(
+      range ? and(mine, gte(journalDays.date, range.from), lte(journalDays.date, range.to)) : mine,
+    )
     // Gratitude first, so the hover note starts with what made you glad.
     .orderBy(asc(journalDays.date), asc(entries.type), asc(entries.position));
 
@@ -101,19 +107,26 @@ export async function getGarden(owner: Owner): Promise<GardenView> {
     days.set(r.date, d);
   }
 
-  const byMonth = new Map<IsoMonth, GardenFlower[]>();
-  for (const [date, d] of days) {
+  return [...days].map(([date, d]) => {
     const mood = dayMood(d.sources);
-    const list = byMonth.get(monthOf(date)) ?? [];
-    list.push({
+    return {
       date,
       mood,
       kind: flowerKind(d, mood),
       gratitudeCount: d.gratitude,
       reframeCount: d.reframes,
       firstLine: d.first,
-    });
-    byMonth.set(monthOf(date), list);
+    };
+  });
+}
+
+export async function getGarden(owner: Owner): Promise<GardenView> {
+  const today = todayIn(owner.timezone);
+  const flowers = await gardenFlowers(owner);
+  const byMonth = new Map<IsoMonth, GardenFlower[]>();
+  for (const flower of flowers) {
+    const month = monthOf(flower.date);
+    byMonth.set(month, [...(byMonth.get(month) ?? []), flower]);
   }
 
   const beds: GardenBed[] = [];
@@ -123,5 +136,5 @@ export async function getGarden(owner: Owner): Promise<GardenView> {
       beds.push({ month: m, flowers: byMonth.get(m) ?? [] });
     }
   }
-  return { today, totalFlowers: days.size, beds };
+  return { today, totalFlowers: flowers.length, beds };
 }

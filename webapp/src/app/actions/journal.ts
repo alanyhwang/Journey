@@ -41,6 +41,10 @@ function moodFrom(formData: FormData, key: string): number | null {
   return Number(raw);
 }
 
+/** All string values of a repeated field (chips). */
+const list = (formData: FormData, key: string) =>
+  formData.getAll(key).filter((v): v is string => typeof v === 'string');
+
 const isLow = (mood: number | null) => mood !== null && mood <= 2;
 
 function text(formData: FormData, key: string): string {
@@ -79,7 +83,11 @@ export async function saveGratitudeAction(
   formData: FormData,
 ): Promise<ActionState> {
   const user = await getCurrentUser();
-  const input = { body: text(formData, 'body'), moodRating: moodFrom(formData, 'moodRating') };
+  const input = {
+    body: text(formData, 'body'),
+    moodRating: moodFrom(formData, 'moodRating'),
+    tags: list(formData, 'tags'),
+  };
   return run(
     () =>
       'entryId' in target
@@ -112,6 +120,7 @@ export async function saveReframeAction(
     aiProvider: (text(formData, 'aiProvider') || null) as ReframeInput['aiProvider'],
     aiModel: text(formData, 'aiModel') || null,
     aiTranscript: transcriptFrom(formData),
+    tags: list(formData, 'tags'),
   };
   return run(
     () =>

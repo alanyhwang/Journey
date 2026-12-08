@@ -8,6 +8,7 @@ describe('gratitudeInputSchema', () => {
     expect(gratitudeInputSchema.parse({ body: '  warm soup  ' })).toEqual({
       body: 'warm soup',
       moodRating: null,
+      tags: [],
     });
   });
 
@@ -37,6 +38,7 @@ describe('reframeInputSchema', () => {
       aiProvider: null,
       aiModel: null,
       aiTranscript: null,
+      tags: [],
     });
   });
 

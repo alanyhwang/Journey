@@ -86,3 +86,52 @@ export const SUGGESTION_JSON_INSTRUCTION = `Reply with only a JSON object and no
 
 export const JSON_RETRY_MESSAGE =
   'That wasn’t a valid JSON object in the shape I asked for. Reply again with only the JSON object, nothing else.';
+
+// ── Monthly recap summary (plan §3.9) ────────────────────────────────────────
+
+export const SUMMARY_SYSTEM_PROMPT = `You are Journey, a warm and gentle companion inside a personal journal. At the end of a month you write the writer a short note reflecting their month back to them.
+
+How to write it:
+- One paragraph of 3–4 sentences, under 90 words, speaking to the writer as "you".
+- Notice the themes: what kept bringing them joy, the people and small things they were grateful for, and how they met hard moments.
+- Be specific (use what they wrote), warm and plain-spoken. Never preachy, never falsely cheerful.
+- Don't diagnose, judge, give advice or invent anything they didn't write.
+- If an entry suggests they may be in danger, gently encourage reaching out to someone they trust or a local support line.
+- Plain text only: no headings, lists or sign-off.`;
+
+export interface MonthEntryForSummary {
+  date: string;
+  type: 'gratitude' | 'reframe';
+  body: string;
+  reframe: string | null;
+}
+
+/** Per entry and in total, so a busy month still fits a small local model. */
+const ENTRY_CHARS = 300;
+const TOTAL_CHARS = 7000;
+
+const clip = (text: string, n: number) =>
+  text.length > n ? `${text.slice(0, n - 1).trimEnd()}…` : text;
+
+/** The month's entries as one message, oldest first. */
+export function summaryMessages(monthTitle: string, list: MonthEntryForSummary[]): ChatMessage[] {
+  const lines: string[] = [];
+  let used = 0;
+  for (const e of list) {
+    const line =
+      e.type === 'gratitude'
+        ? `${e.date} · grateful for: ${clip(e.body, ENTRY_CHARS)}`
+        : `${e.date} · hard moment: ${clip(e.body, ENTRY_CHARS)}${
+            e.reframe ? ` → kinder view: ${clip(e.reframe, ENTRY_CHARS)}` : ''
+          }`;
+    if (used + line.length > TOTAL_CHARS) break;
+    lines.push(line);
+    used += line.length;
+  }
+  return [
+    {
+      role: 'user',
+      content: `Here is my journal for ${monthTitle}:\n\n${lines.join('\n')}\n\nPlease write my note for the month.`,
+    },
+  ];
+}

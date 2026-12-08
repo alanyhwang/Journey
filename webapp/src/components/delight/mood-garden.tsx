@@ -135,7 +135,7 @@ export function MoodGarden({
                         const flower = days.get(i + 1);
                         return (
                           <li key={i} className="flex justify-center">
-                            {flower ? <Flower flower={flower} today={garden.today} /> : null}
+                            {flower ? <FlowerLink flower={flower} today={garden.today} /> : null}
                           </li>
                         );
                       })}
@@ -156,7 +156,8 @@ export function MoodGarden({
   );
 }
 
-function Flower({ flower, today }: { flower: GardenFlower; today: string }) {
+/** One garden flower: a link to its day, with a hover note. */
+export function FlowerLink({ flower, today }: { flower: GardenFlower; today: string }) {
   const color = moodColor(flower.mood);
   const label = `${formatShortDate(flower.date, today)}: ${flower.firstLine}`;
   return (

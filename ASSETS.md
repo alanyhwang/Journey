@@ -60,6 +60,12 @@ All original pixel art, drawn as character grids (`webapp/src/data/stickers.ts`,
 ### Layout (the desk)
 One screen: a **300 px sidebar** on the left (logo, month calendar with mood flowers, welcome note, happy reminder) and the **journal** on the right, at most 860 px wide and about 600 px tall, so the sky shows above it and the meadow's foreground and animals below it. The journal can be **dragged** anywhere by its top band (or nudged with arrow keys on its grip; double-click / Home puts it back); the spot is remembered per browser. "Enjoy the meadow" puts both away.
 
+### Reflection (phase 8)
+- **Desk panels** (search, insights) share the journal's size and frame in their own wood tone: sky `#4F7DA3` for search, plum `#7A5A8C` for insights; the mood garden is leaf `#5B7F3A`. The month in review uses the journal's walnut cover.
+- **Pixel icons:** magnifying glass (search), bar chart (insights), scroll (month in review), drawn like the other 9×9 icons.
+- **Tag chips:** `#tag` on a pale leaf `#E6F0DC` with leaf-dark text `#3E6B33`. Search highlights use soft sunshine `#FDE68A`.
+- **Insights chart:** stepped bars, one 10 px block per unit with a 2 px gap, in plum.
+
 ### Delight (phase 7)
 All original pixel art (`webapp/src/lib/pixel/props.ts`, `components/delight/mood-garden.tsx`):
 - **Sunshine jar:** a 13×13 mason jar with a gold lid, a warm `#FFF4C2` glow and blinking fireflies; it sits on the fallen log and glows gently in the sidebar.

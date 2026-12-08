@@ -73,11 +73,14 @@ export function ReframeAssistant({
   formRef,
   saved,
   onUseReframe,
+  onTraps,
 }: {
   formRef: RefObject<HTMLFormElement | null>;
   /** The saved reframe, when reopening one (keeps its AI help). */
   saved?: ReframeView | null;
   onUseReframe: (text: string) => void;
+  /** Traps Journey spotted; the panel keeps the list (it can be edited by hand). */
+  onTraps: (traps: string[]) => void;
 }) {
   const status = useAiStatus();
   const savedReflection = saved?.aiTranscript?.find((t) => t.role === 'assistant')?.content ?? '';
@@ -175,6 +178,7 @@ export function ReframeAssistant({
       case 'ok':
         setSuggestions(result.reframes);
         setTraps(result.traps);
+        onTraps(result.traps);
         setUsed({ provider: result.provider, model: result.model });
         setPhase('suggested');
         break;
@@ -394,10 +398,7 @@ export function ReframeAssistant({
       ) : null}
       {body}
 
-      {/* Saved with the reframe (plan §7.1): which traps, which AI, and the conversation. */}
-      {traps.map((id) => (
-        <input key={id} type="hidden" name="thinkingTraps" value={id} />
-      ))}
+      {/* Saved with the reframe (plan §7.1): which AI and the conversation (traps: the panel). */}
       <input type="hidden" name="aiProvider" value={used?.provider ?? ''} />
       <input type="hidden" name="aiModel" value={used?.model ?? ''} />
       <input

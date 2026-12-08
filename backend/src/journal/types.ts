@@ -26,6 +26,8 @@ export interface EntryView {
   createdAt: string;
   updatedAt: string;
   reframe: ReframeView | null;
+  /** Lowercased tag names (phase 8), alphabetical. */
+  tags: string[];
 }
 
 export interface JournalDayView {

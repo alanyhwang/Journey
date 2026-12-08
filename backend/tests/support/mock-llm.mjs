@@ -26,8 +26,12 @@ export const MOCK_REFRAMES = [
   'I felt anxious, and that’s okay. It doesn’t make the worst story true.',
 ];
 
+export const MOCK_SUMMARY =
+  'You spent this month noticing small, warm things: cocoa, good books and quiet mornings. When a hard moment came, you met it with patience.';
+
 function replyFor(body) {
   const all = (body.messages ?? []).map((m) => m.content).join('\n');
+  if (all.includes('Please write my note for the month')) return MOCK_SUMMARY;
   const wantsJson = /Reply with only a JSON object/.test(all) || body.response_format;
   if (!wantsJson) return MOCK_REFLECTION;
   if (all.includes('BADJSON'))

@@ -43,6 +43,13 @@
       "when": 1796708939430,
       "tag": "0005_delight",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796711891366,
+      "tag": "0006_insight",
+      "breakpoints": true
     }
   ]
 }

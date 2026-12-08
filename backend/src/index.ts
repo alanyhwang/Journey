@@ -42,8 +42,15 @@ export {
   getCrisisResources,
   reflectOnMoment,
   suggestReframes,
+  summarizeMonth,
   testAiConnection,
 } from './ai/service';
+
+// Reflection & insight (phase 8)
+export { listTags } from './journal/tags';
+export { searchEntries } from './journal/search';
+export { getInsights } from './journal/insights';
+export { getMonthRecap } from './journal/recap';
 export { getAiSettings, recordCloudConsent, updateAiSettings } from './ai/settings';
 export { isAiError } from './ai/types';
 

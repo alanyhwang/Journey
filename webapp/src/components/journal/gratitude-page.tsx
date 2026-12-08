@@ -10,6 +10,7 @@ import { WoodenButton } from '@/components/ui/wooden-button';
 import { DeleteControl } from './delete-control';
 import { GratitudeForm } from './gratitude-form';
 import { JournalPage } from './journal-page';
+import { TagChips } from './tags';
 
 /** Left page of the spread: gratitude entries (plan §3.4). */
 export function GratitudePage({
@@ -59,8 +60,11 @@ export function GratitudePage({
                 <p className="px-ruled font-hand text-2xl leading-[28px] whitespace-pre-wrap">
                   {entry.body}
                 </p>
-                <div className="mt-1 flex min-h-9 items-center justify-between">
-                  <FlowerRow value={entry.moodRating} />
+                <div className="mt-1 flex min-h-9 items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <FlowerRow value={entry.moodRating} />
+                    <TagChips tags={entry.tags} />
+                  </div>
                   <div className="ml-auto flex items-center gap-1 opacity-70 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                     <button
                       data-sound="tick"

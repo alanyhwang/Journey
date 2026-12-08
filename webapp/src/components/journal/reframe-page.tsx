@@ -10,6 +10,7 @@ import { WoodenButton } from '@/components/ui/wooden-button';
 import { DeleteControl } from './delete-control';
 import { JournalPage } from './journal-page';
 import { ReframePanel } from './reframe-panel';
+import { TagChips } from './tags';
 
 /** Right page of the spread: reframe cards (raincloud → sunshine), opened in a pop-out panel. */
 export function ReframePage({ date, entries }: { date: string; entries: EntryView[] }) {
@@ -135,8 +136,11 @@ function ReframeCard({ entry, onOpen }: { entry: EntryView; onOpen: () => void }
           </div>
         ) : null}
       </button>
-      <div className="absolute inset-x-4 bottom-1.5 flex items-center justify-between">
-        <MoodChange before={r?.moodBefore ?? null} after={r?.moodAfter ?? null} />
+      <div className="absolute inset-x-4 bottom-1.5 flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <MoodChange before={r?.moodBefore ?? null} after={r?.moodAfter ?? null} />
+          <TagChips tags={entry.tags} />
+        </div>
         <div className="ml-auto opacity-70 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
           <DeleteControl entryId={entry.id} what="Reframe" />
         </div>

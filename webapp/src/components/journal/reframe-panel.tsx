@@ -1,6 +1,6 @@
 'use client';
 
-import { EMOTIONS, MAX_TEXT, type EntryView } from '@journey/backend/shared';
+import { EMOTIONS, MAX_TEXT, THINKING_TRAPS, type EntryView } from '@journey/backend/shared';
 import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 
 import { saveReframeAction, type ActionState } from '@/app/actions/journal';
@@ -10,6 +10,7 @@ import { CloseIcon, CloudToSunIcon } from '@/components/ui/icons';
 import { WoodenButton } from '@/components/ui/wooden-button';
 
 import { ReframeAssistant } from './ai/reframe-assistant';
+import { TagInput } from './tags';
 
 const initial: ActionState = { ok: false };
 
@@ -58,6 +59,7 @@ export function ReframePanel({
   // Controlled so a suggestion from Journey can be dropped in (then edited freely).
   const [finalReframe, setFinalReframe] = useState(r?.finalReframe ?? '');
   const finalRef = useRef<HTMLTextAreaElement>(null);
+  const [traps, setTraps] = useState<string[]>(r?.thinkingTraps ?? []);
   const titleId = `reframe-title-${entryId ?? 'new'}`;
 
   return (
@@ -155,7 +157,40 @@ export function ReframePanel({
             setFinalReframe(text);
             finalRef.current?.focus();
           }}
+          onTraps={(found) => setTraps((current) => [...new Set([...current, ...found])])}
         />
+
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="mb-1 text-xs font-bold tracking-[0.12em] text-ink-soft uppercase">
+            Thinking traps you noticed <span className="font-normal normal-case">(optional)</span>
+          </legend>
+          <div className="flex flex-wrap gap-1">
+            {THINKING_TRAPS.map((trap) => (
+              <label
+                data-sound="tick"
+                key={trap.id}
+                title={trap.hint}
+                className="px-frame px-frame-sm px-flat m-1 cursor-pointer bg-page px-2 py-0.5 text-sm font-bold select-none hover:bg-[#fff2cf] has-checked:bg-[#efe3c8] has-focus-visible:outline-3 has-focus-visible:outline-meadow"
+              >
+                <input
+                  type="checkbox"
+                  name="thinkingTraps"
+                  value={trap.id}
+                  checked={traps.includes(trap.id)}
+                  onChange={(e) =>
+                    setTraps((current) =>
+                      e.target.checked
+                        ? [...current, trap.id]
+                        : current.filter((t) => t !== trap.id),
+                    )
+                  }
+                  className="sr-only"
+                />
+                {trap.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-bold tracking-[0.12em] text-meadow uppercase">
@@ -181,6 +216,8 @@ export function ReframePanel({
           defaultValue={r?.moodAfter ?? null}
           size={32}
         />
+
+        <TagInput defaultValue={entry?.tags ?? []} />
 
         {state.error ? (
           <p role="alert" className="font-bold text-[#a3402c]">

@@ -1,10 +1,11 @@
-import type { JournalDayView } from '@journey/backend/shared';
+import { monthOf, type JournalDayView } from '@journey/backend/shared';
 import Link from 'next/link';
 
 import { DecorProvider } from '@/components/decor/decor-provider';
 import { DecorToggle, DecorTray } from '@/components/decor/decor-tray';
 import { ChevronLeftIcon, ChevronRightIcon, GripIcon } from '@/components/ui/icons';
 import { woodenClasses } from '@/components/ui/wooden-button';
+import { formatMonthTitle } from '@/lib/calendar-grid';
 import { formatLongDate, formatShortDate, relativeDay } from '@/lib/format-date';
 
 import { JournalBook } from './journal-book';
@@ -17,6 +18,15 @@ import { JournalBook } from './journal-book';
  * date changes. "Decorate" opens the sticker drawer in the sidebar (phase 6).
  */
 export function JournalView({ day }: { day: JournalDayView }) {
+  // Each month in the book ends with its "Month in review" spread (plan §3.9).
+  const month = monthOf(day.date);
+  const endsMonth = day.exists && (!day.nextDate || monthOf(day.nextDate) !== month);
+  const next = endsMonth
+    ? {
+        href: `/recap/${month}`,
+        label: `${formatMonthTitle(month).split(' ')[0]} in review`,
+      }
+    : null;
   return (
     <DecorProvider day={day}>
       <div className="px-frame m-1 flex h-[min(620px,calc(100dvh-230px))] w-full flex-col bg-walnut [--hi:#8e5a33] [--lo:#3f2614]">
@@ -45,7 +55,7 @@ export function JournalView({ day }: { day: JournalDayView }) {
                 {relativeDay(day.date, day.today)}
               </p>
             </div>
-            <PageLink date={day.nextDate} today={day.today} direction="next" />
+            <PageLink date={day.nextDate} today={day.today} direction="next" to={next} />
           </nav>
 
           <div className="flex items-center gap-1 justify-self-end">
@@ -73,14 +83,30 @@ function PageLink({
   date,
   today,
   direction,
+  to = null,
 }: {
   date: string | null;
   today: string;
   direction: 'previous' | 'next';
+  /** Somewhere else to go instead of a day (the month's review). */
+  to?: { href: string; label: string } | null;
 }) {
   const icon = direction === 'previous' ? <ChevronLeftIcon /> : <ChevronRightIcon />;
   const label = direction === 'previous' ? 'Previous written day' : 'Next written day';
 
+  if (to) {
+    return (
+      <Link
+        href={to.href}
+        data-sound="wood"
+        aria-label={to.label}
+        title={to.label}
+        className={woodenClasses({ shape: 'round', size: 'sm' })}
+      >
+        {icon}
+      </Link>
+    );
+  }
   if (!date) {
     return (
       <span

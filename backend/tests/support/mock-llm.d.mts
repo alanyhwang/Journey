@@ -2,6 +2,7 @@
 export const MOCK_MODEL: string;
 export const MOCK_REFLECTION: string;
 export const MOCK_REFRAMES: string[];
+export const MOCK_SUMMARY: string;
 
 export interface MockLlm {
   /** Base URL including /v1, e.g. http://127.0.0.1:52011/v1 */

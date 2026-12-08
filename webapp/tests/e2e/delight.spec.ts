@@ -60,7 +60,7 @@ test('locked stickers wait in the drawer; writing unlocks new friends', async ({
 test('the sunshine jar pulls out a note from the past', async ({ page }) => {
   await page.goto('/');
   await page
-    .getByRole('navigation', { name: 'Garden and jar' })
+    .getByRole('navigation', { name: 'Desk shelf' })
     .getByRole('button', { name: 'Sunshine jar' })
     .click();
   const note = page.getByRole('dialog', { name: 'A note from your past self' });

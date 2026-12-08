@@ -8,6 +8,8 @@ import { useSunshine } from '@/components/delight/sunshine-jar';
 import { FlowerRating } from '@/components/ui/flower-rating';
 import { WoodenButton } from '@/components/ui/wooden-button';
 
+import { TagInput } from './tags';
+
 const initial: ActionState = { ok: false };
 
 /** Add or edit a gratitude entry: text + optional felted-flower mood. */
@@ -60,6 +62,7 @@ export function GratitudeForm({
         defaultValue={entry?.moodRating ?? null}
         size={27}
       />
+      <TagInput defaultValue={entry?.tags ?? []} />
       {state.error ? (
         <p role="alert" className="text-sm font-bold text-[#a3402c]">
           {state.error}

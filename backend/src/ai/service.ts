@@ -4,12 +4,16 @@ import type { User } from '../db/schema';
 import { getEnv } from '../env';
 import { EMOTIONS, MAX_EMOTIONS, MAX_TEXT } from '../journal/constants';
 import { JournalError } from '../journal/errors';
+import { assertRecapMonth, monthEntries, saveRecapSummary } from '../journal/recap';
 import { moodSchema } from '../journal/validation';
+import { todayIn } from '../dates';
 import { PROVIDER_IDS, providerConfigs, type ProviderConfig } from './config';
 import {
   reflectionMessages,
   SUGGESTION_JSON_INSTRUCTION,
   suggestionMessages,
+  SUMMARY_SYSTEM_PROMPT,
+  summaryMessages,
   SYSTEM_PROMPT,
 } from './prompts';
 import { createProvider } from './provider';
@@ -345,6 +349,66 @@ export async function suggestReframes(
     if (error instanceof AiError)
       return { status: 'error', code: error.code, message: error.message };
     console.error('AI suggestions failed:', (error as Error).name); // never log journal text
+    return { status: 'error', code: 'failed', message: 'Something went wrong talking to the AI.' };
+  }
+}
+
+// ── monthly recap ────────────────────────────────────────────────────────────
+
+export type SummaryResult =
+  | { status: 'ok'; text: string; provider: ProviderId; model: string }
+  | { status: 'empty' }
+  | { status: 'refused'; message: string }
+  | { status: 'error'; code: AiErrorCode | 'invalid'; message: string };
+
+/**
+ * The optional AI note for a month (plan §3.9). Generated only when asked, then cached with
+ * the number of entries it covered. Sends the month's entries to the chosen provider, so it
+ * needs the same AI switch, consent and cap as reframing.
+ */
+export async function summarizeMonth(
+  owner: AiOwner,
+  month: string,
+  monthTitle: string,
+): Promise<SummaryResult> {
+  try {
+    assertRecapMonth(month, todayIn(owner.timezone));
+  } catch (error) {
+    return { status: 'error', code: 'invalid', message: (error as Error).message };
+  }
+  try {
+    const rows = await monthEntries(owner, month);
+    if (rows.length === 0) return { status: 'empty' };
+    const provider = await readyProvider(owner);
+    const model = await provider.model();
+    const reply = await provider.streamChat(
+      {
+        system: SUMMARY_SYSTEM_PROMPT,
+        messages: summaryMessages(
+          monthTitle,
+          rows.map((r) => ({ date: r.date, type: r.type, body: r.body, reframe: r.reframe })),
+        ),
+      },
+      () => {},
+    );
+    await track(owner, provider, reply.usage);
+    if (reply.refused) {
+      return { status: 'refused', message: 'Journey couldn’t write a note for this month.' };
+    }
+    const text = reply.text.trim().slice(0, 2000);
+    if (!text)
+      return { status: 'error', code: 'failed', message: 'The AI sent back an empty note.' };
+    await saveRecapSummary(owner, month, {
+      text,
+      provider: provider.id,
+      model,
+      entryCount: rows.length,
+    });
+    return { status: 'ok', text, provider: provider.id, model };
+  } catch (error) {
+    if (error instanceof AiError)
+      return { status: 'error', code: error.code, message: error.message };
+    console.error('AI month summary failed:', (error as Error).name); // never log journal text
     return { status: 'error', code: 'failed', message: 'Something went wrong talking to the AI.' };
   }
 }

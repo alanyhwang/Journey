@@ -17,7 +17,13 @@ export {
   todayIn,
 } from './dates';
 export type { IsoDate, IsoMonth } from './dates';
-export { EMOTIONS, MAX_EMOTIONS, MAX_TEXT } from './journal/constants';
+export {
+  EMOTIONS,
+  HIGHLIGHT_START,
+  HIGHLIGHT_STOP,
+  MAX_EMOTIONS,
+  MAX_TEXT,
+} from './journal/constants';
 export type { Emotion } from './journal/constants';
 export { dayMood, entryMood } from './journal/mood';
 export type { EntryView, JournalDayView, ReframeView } from './journal/types';
@@ -75,3 +81,10 @@ export type { InteractionKind } from './rewards/rules';
 export type { RewardsView } from './rewards/service';
 export type { SunshineNote } from './reminders/sunshine';
 export type { GardenBed, GardenFlower, GardenView } from './journal/garden';
+
+// Reflection & insight (phase 8): client-safe types and constants.
+export type { TagCount } from './journal/tags';
+export type { SearchInput, SearchResult, SearchView } from './journal/search';
+export type { BestReframe, InsightsView, TrapInsight } from './journal/insights';
+export type { MonthRecap, RecapSummary } from './journal/recap';
+export type { SummaryResult } from './ai/service';

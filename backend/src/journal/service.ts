@@ -13,6 +13,7 @@ import {
 } from '../db/schema';
 import { listDecorations, restoreDecorations, snapshotDecorations } from '../decorations/service';
 import { JournalError } from './errors';
+import { setEntryTags, tagsFor, tagsOfEntries } from './tags';
 import { dayMood } from './mood';
 import type { EntryView, JournalDayView } from './types';
 import {
@@ -53,7 +54,11 @@ function assertJournalDate(date: string, timeZone: string): asserts date is IsoD
   }
 }
 
-function toEntryView(entry: EntryRow, reframe: ReframeDetailRow | null): EntryView {
+function toEntryView(
+  entry: EntryRow,
+  reframe: ReframeDetailRow | null,
+  tagNames: string[] = [],
+): EntryView {
   return {
     id: entry.id,
     type: entry.type,
@@ -77,6 +82,7 @@ function toEntryView(entry: EntryRow, reframe: ReframeDetailRow | null): EntryVi
             aiTranscript: reframe.aiTranscript ?? null,
           }
         : null,
+    tags: tagNames,
   };
 }
 
@@ -127,7 +133,8 @@ async function loadEntryView(tx: Executor, entryId: string): Promise<EntryView> 
     .where(eq(entries.id, entryId))
     .limit(1);
   if (!row) throw new Error(`Entry ${entryId} vanished`);
-  return toEntryView(row.entry, row.reframe);
+  const tagMap = await tagsOfEntries(tx, [entryId]);
+  return toEntryView(row.entry, row.reframe, tagMap.get(entryId) ?? []);
 }
 
 // ── reads ────────────────────────────────────────────────────────────────────
@@ -165,7 +172,11 @@ export async function getJournalDay(owner: Owner, date: string): Promise<Journal
       .where(and(mine, gt(journalDays.date, date), lte(journalDays.date, today))),
   ]);
 
-  const views = rows.map((r) => toEntryView(r.entry, r.reframe));
+  const tagMap = await tagsOfEntries(
+    db,
+    rows.map((r) => r.entry.id),
+  );
+  const views = rows.map((r) => toEntryView(r.entry, r.reframe, tagMap.get(r.entry.id) ?? []));
   const decorated = day && views.length > 0 ? await listDecorations(db, day.id) : [];
   return {
     date,
@@ -204,7 +215,8 @@ export async function createGratitudeEntry(
       })
       .returning();
     if (!entry) throw new Error('Failed to insert entry');
-    return toEntryView(entry, null);
+    await setEntryTags(tx, owner, entry.id, tagsFor(data.tags, data.body));
+    return loadEntryView(tx, entry.id);
   });
 }
 
@@ -230,8 +242,14 @@ export async function createReframeEntry(
       .returning();
     if (!entry) throw new Error('Failed to insert entry');
     await tx.insert(reframeDetails).values({ entryId: entry.id, ...reframeDetail(data) });
+    await setEntryTags(tx, owner, entry.id, reframeTags(data));
     return loadEntryView(tx, entry.id);
   });
+}
+
+/** Chips plus #hashtags anywhere in the reframe. */
+function reframeTags(data: z.output<typeof reframeInputSchema>): string[] {
+  return tagsFor(data.tags, data.situation, data.automaticThought, data.finalReframe);
 }
 
 /** The reframe_details columns for a validated reframe (complete once a reframe is written). */
@@ -264,6 +282,7 @@ export async function updateGratitudeEntry(
       .update(entries)
       .set({ body: data.body, moodRating: data.moodRating })
       .where(eq(entries.id, entry.id));
+    await setEntryTags(tx, owner, entry.id, tagsFor(data.tags, data.body));
     return loadEntryView(tx, entry.id);
   });
 }
@@ -284,6 +303,7 @@ export async function updateReframeEntry(
       .insert(reframeDetails)
       .values({ entryId: entry.id, ...detail })
       .onConflictDoUpdate({ target: reframeDetails.entryId, set: detail });
+    await setEntryTags(tx, owner, entry.id, reframeTags(data));
     return loadEntryView(tx, entry.id);
   });
 }
@@ -317,6 +337,7 @@ export async function deleteEntry(owner: Owner, entryId: string): Promise<Delete
             aiTranscript: reframe.aiTranscript ?? null,
           }
         : null,
+      tags: (await tagsOfEntries(tx, [entry.id])).get(entry.id) ?? [],
       decorations: [],
     };
 
@@ -372,7 +393,10 @@ export async function restoreEntry(owner: Owner, snapshot: unknown): Promise<Ent
     }
     // Re-check ownership (the id might belong to someone else's existing entry).
     await findOwnedEntry(tx, owner, data.id);
-    if (inserted.length > 0) await restoreDecorations(tx, dayId, data.decorations);
+    if (inserted.length > 0) {
+      await setEntryTags(tx, owner, data.id, data.tags);
+      await restoreDecorations(tx, dayId, data.decorations);
+    }
     return loadEntryView(tx, data.id);
   });
 }

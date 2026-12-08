@@ -91,7 +91,7 @@ export function SunshineJarButton() {
     <button
       type="button"
       onClick={() => sunshine?.open()}
-      className="px-frame px-btn m-1 flex flex-1 items-center justify-center gap-2 px-2 py-1.5 font-display text-sm font-bold"
+      className="px-frame px-btn m-1 flex items-center justify-center gap-2 px-2 py-1.5 font-display text-sm font-bold"
     >
       <PixelArt grid={JAR} colors={JAR_COLORS} scale={2} className="jar-glow" />
       Sunshine jar

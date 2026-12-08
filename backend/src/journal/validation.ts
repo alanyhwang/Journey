@@ -4,6 +4,7 @@ import { THINKING_TRAP_IDS } from '../ai/thinking-traps';
 import { isIsoDate } from '../dates';
 import { decorationRecordSchema } from '../decorations/validation';
 import { EMOTIONS, MAX_EMOTIONS, MAX_TEXT } from './constants';
+import { tagListSchema } from './tags';
 
 export const isoDateSchema = z.string().refine(isIsoDate, 'Not a valid date (YYYY-MM-DD)');
 
@@ -23,6 +24,8 @@ const optionalText = (label: string) =>
 export const gratitudeInputSchema = z.object({
   body: requiredText('Your entry'),
   moodRating: moodSchema.default(null),
+  /** Chips; #hashtags in the text are added too (phase 8). */
+  tags: tagListSchema,
 });
 export type GratitudeInput = z.input<typeof gratitudeInputSchema>;
 
@@ -60,6 +63,7 @@ export const reframeInputSchema = z.object({
   aiProvider: aiProviderSchema.nullable().default(null),
   aiModel: z.string().trim().max(200).nullable().default(null),
   aiTranscript: aiTranscriptSchema.nullable().default(null),
+  tags: tagListSchema,
 });
 export type ReframeInput = z.input<typeof reframeInputSchema>;
 
@@ -86,6 +90,7 @@ export const deletedEntrySchema = z.object({
       aiTranscript: aiTranscriptSchema.nullable().default(null),
     })
     .nullable(),
+  tags: z.array(z.string().max(40)).max(30).default([]),
   /** The page's decorations, when deleting this entry removed its (last) page. */
   decorations: z.array(decorationRecordSchema).max(200).default([]),
 });

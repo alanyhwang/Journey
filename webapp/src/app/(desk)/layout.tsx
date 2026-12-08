@@ -20,6 +20,7 @@ import { HappyReminderNote } from '@/components/desk/happy-reminder-note';
 import { AiStatusProvider } from '@/components/providers/ai-status';
 import { TimezoneSync } from '@/components/journal/timezone-sync';
 import { UndoProvider } from '@/components/journal/undo-toast';
+import { ChartIcon, SearchIcon } from '@/components/ui/icons';
 import { Logo } from '@/components/ui/logo';
 import { welcomeMessage } from '@/lib/welcome';
 import Link from 'next/link';
@@ -30,6 +31,9 @@ import Link from 'next/link';
  * around. The layout persists while you move between days, so the calendar keeps its
  * month and only the journal's pages turn.
  */
+const SHELF =
+  'px-frame px-btn m-1 flex items-center justify-center gap-2 px-2 py-1.5 font-display text-sm font-bold';
+
 export default async function DeskLayout({ children }: { children: React.ReactNode }) {
   await connection(); // per request — reads the database
 
@@ -66,16 +70,20 @@ export default async function DeskLayout({ children }: { children: React.ReactNo
                   <Logo />
                   <MiniCalendar initial={month} />
                   {/* The desk's little shelf (phase 7): the mood garden and the sunshine jar. */}
-                  <nav aria-label="Garden and jar" className="flex gap-1">
-                    <Link
-                      href="/garden"
-                      data-sound="tick"
-                      className="px-frame px-btn m-1 flex flex-1 items-center justify-center gap-2 px-2 py-1.5 font-display text-sm font-bold"
-                    >
+                  <nav aria-label="Desk shelf" className="grid grid-cols-2 gap-x-1">
+                    <Link href="/garden" data-sound="tick" className={SHELF}>
                       <GateIcon scale={2} />
                       Mood garden
                     </Link>
                     <SunshineJarButton />
+                    <Link href="/search" data-sound="tick" className={SHELF}>
+                      <SearchIcon />
+                      Search
+                    </Link>
+                    <Link href="/insights" data-sound="tick" className={SHELF}>
+                      <ChartIcon />
+                      Insights
+                    </Link>
                   </nav>
                   {/* One note at a time: the happy reminder, or else the welcome note. */}
                   <HappyReminderNote

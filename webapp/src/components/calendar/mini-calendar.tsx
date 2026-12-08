@@ -186,6 +186,18 @@ export function MiniCalendar({ initial }: { initial: MonthView }) {
         </div>
       </div>
 
+      {view && view.days.length > 0 ? (
+        <Link
+          href={`/recap/${month}`}
+          data-sound="tick"
+          className="mt-2 block bg-[#f3e6cf] py-1 text-center font-display text-xs font-bold text-ink hover:bg-[#ecdcbd]"
+        >
+          📜{' '}
+          {month === thisMonth
+            ? `${formatMonthTitle(month).split(' ')[0]} so far…`
+            : `${formatMonthTitle(month).split(' ')[0]} in review`}
+        </Link>
+      ) : null}
       <MoodLegend />
     </section>
   );
