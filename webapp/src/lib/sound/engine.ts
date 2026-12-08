@@ -16,6 +16,7 @@ export type SoundName =
   | 'thup' // something removed / stuck down
   | 'peel' // a sticker peeled off its sheet
   | 'tape' // a strip of washi tape torn off
+  | 'jar' // the sunshine jar's lid twisting open
   | 'page' // journal page turn
   | 'calendar' // wall-calendar sheet flip
   | 'pencil' // typing: pencil on paper
@@ -173,6 +174,22 @@ const RECIPES: Record<SoundName, Recipe> = {
   thup: (ctx, out, buf) => {
     noise(ctx, out, buf, { type: 'lowpass', freq: 600, q: 0.8, duration: 0.07, gain: 0.35 });
     tone(ctx, out, { freq: 110, freqEnd: 70, duration: 0.08, gain: 0.25 });
+  },
+  jar: (ctx, out, buf) => {
+    // A lid twisting open: a few soft grinding turns, then a little glass tink.
+    for (let i = 0; i < 3; i++) {
+      noise(ctx, out, buf, {
+        type: 'bandpass',
+        freq: rand(700, 1100),
+        q: 2,
+        duration: 0.06,
+        gain: 0.1,
+        attack: 0.02,
+        at: i * 0.09,
+      });
+    }
+    tone(ctx, out, { freq: 2600, duration: 0.25, gain: 0.05, at: 0.32 });
+    tone(ctx, out, { freq: 3900, duration: 0.18, gain: 0.02, at: 0.32 });
   },
   peel: (ctx, out, buf) => {
     // Lifting a sticker off its backing: a short, soft, rising unstick.

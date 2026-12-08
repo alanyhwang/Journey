@@ -6,6 +6,7 @@ import { getDb, type Db } from '../db';
 import { decorations, entries, journalDays, type DecorationRow } from '../db/schema';
 import { JournalError } from '../journal/errors';
 import type { Owner } from '../journal/service';
+import { isStickerUnlocked } from '../rewards/service';
 import { MAX_DECORATIONS_PER_DAY, STICKERS, WASHI_SLUGS, type WashiSlug } from './catalog';
 import type { DecorationView } from './types';
 import {
@@ -185,6 +186,9 @@ export async function addDecoration(
   return getDb().transaction(async (tx) => {
     const dayId = await decoratablePage(tx, owner, date);
     await assertRoom(tx, dayId);
+    if (data.kind === 'sticker' && !(await isStickerUnlocked(owner, data.slug, tx))) {
+      throw new JournalError('invalid_input', 'That sticker is still waiting to be found.');
+    }
     const [row] = await tx
       .insert(decorations)
       .values({

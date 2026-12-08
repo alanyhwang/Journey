@@ -13,6 +13,7 @@ import {
 
 import { updatePreferencesAction } from '@/app/actions/preferences';
 import { getAmbientMusic } from '@/lib/sound/ambient';
+import { getNatureSounds } from '@/lib/sound/nature';
 import { getSoundEngine, type SoundName } from '@/lib/sound/engine';
 import { createThrottle, isTypingTarget, typingSoundFor } from '@/lib/sound/typing';
 
@@ -57,6 +58,8 @@ export function PreferencesProvider({
     // Cozy background music (off by default, D22); it starts after the first click/keypress.
     getAmbientMusic().setVolume(preferences.ambientVolume);
     getAmbientMusic().setEnabled(preferences.ambientSoundEnabled);
+    getNatureSounds().setVolume(preferences.natureVolume);
+    getNatureSounds().setEnabled(preferences.natureSoundEnabled);
     document.documentElement.dataset.reducedMotion = String(preferences.reducedMotion);
   }, [preferences]);
 

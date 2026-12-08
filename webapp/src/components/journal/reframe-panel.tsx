@@ -4,6 +4,7 @@ import { EMOTIONS, MAX_TEXT, type EntryView } from '@journey/backend/shared';
 import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 
 import { saveReframeAction, type ActionState } from '@/app/actions/journal';
+import { useSunshine } from '@/components/delight/sunshine-jar';
 import { FlowerRating } from '@/components/ui/flower-rating';
 import { CloseIcon, CloudToSunIcon } from '@/components/ui/icons';
 import { WoodenButton } from '@/components/ui/wooden-button';
@@ -45,9 +46,12 @@ export function ReframePanel({
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
+  const sunshine = useSunshine();
   useEffect(() => {
-    if (state.ok) onClose();
-  }, [state, onClose]);
+    if (!state.ok) return;
+    if (state.lowMood) sunshine?.offer();
+    onClose();
+  }, [state, onClose, sunshine]);
 
   const r = entry?.reframe;
   const formRef = useRef<HTMLFormElement>(null);

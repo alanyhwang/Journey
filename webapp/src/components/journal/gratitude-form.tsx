@@ -4,6 +4,7 @@ import { MAX_TEXT, type EntryView } from '@journey/backend/shared';
 import { useActionState, useEffect, useMemo } from 'react';
 
 import { saveGratitudeAction, type ActionState, type EntryTarget } from '@/app/actions/journal';
+import { useSunshine } from '@/components/delight/sunshine-jar';
 import { FlowerRating } from '@/components/ui/flower-rating';
 import { WoodenButton } from '@/components/ui/wooden-button';
 
@@ -27,10 +28,13 @@ export function GratitudeForm({
     [entryId, date],
   );
   const [state, formAction, pending] = useActionState(action, initial);
+  const sunshine = useSunshine();
 
   useEffect(() => {
-    if (state.ok) onDone();
-  }, [state, onDone]);
+    if (!state.ok) return;
+    if (state.lowMood) sunshine?.offer();
+    onDone();
+  }, [state, onDone, sunshine]);
 
   return (
     <form

@@ -20,13 +20,28 @@ export function stickerWidthCqw(slug: StickerSlug, scale: number): number {
   return gridSize(STICKER_ART[slug].grid).w * STICKER_PIXEL_CQW * scale;
 }
 
-/** A die-cut pixel sticker; it fills the width of its box. */
-export function StickerImage({ slug, className = '' }: { slug: StickerSlug; className?: string }) {
+/** Every colour of a sticker's art in one soft tone, without the white border. */
+const silhouetteOf = (colors: Record<string, string>) =>
+  Object.fromEntries(Object.keys(colors).map((k) => [k, k === '@' ? '' : '#CDBFA4']));
+
+/**
+ * A die-cut pixel sticker; it fills the width of its box. `silhouette`: a locked sticker,
+ * drawn as its soft shape only.
+ */
+export function StickerImage({
+  slug,
+  className = '',
+  silhouette = false,
+}: {
+  slug: StickerSlug;
+  className?: string;
+  silhouette?: boolean;
+}) {
   const art = STICKER_ART[slug];
   return (
     <PixelArt
       grid={art.grid}
-      colors={art.colors}
+      colors={silhouette ? silhouetteOf(art.colors) : art.colors}
       scale={1}
       className={`block h-auto w-full drop-shadow-[2px_3px_0_rgb(58_42_30/0.28)] ${className}`}
     />

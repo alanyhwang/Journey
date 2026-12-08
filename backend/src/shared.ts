@@ -68,3 +68,10 @@ export type {
   DoodleStroke,
   NewDecoration,
 } from './decorations/validation';
+
+// Delight (phase 7): rewards rules, the jar and the garden.
+export { INTERACTIONS, REWARD_RULES, STARTER_STICKERS, seasonOfMonth } from './rewards/rules';
+export type { InteractionKind } from './rewards/rules';
+export type { RewardsView } from './rewards/service';
+export type { SunshineNote } from './reminders/sunshine';
+export type { GardenBed, GardenFlower, GardenView } from './journal/garden';

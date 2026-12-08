@@ -1,6 +1,7 @@
 import { STICKERS, type StickerCategory, type StickerSlug } from '@journey/backend/shared';
 
 import { dieCut, plot, type Grid } from '@/lib/decor/art';
+import { JAR, JAR_COLORS } from '@/lib/pixel/props';
 import { spriteGrid } from '@/lib/pixel/sprites';
 
 /**
@@ -289,6 +290,7 @@ const ART: Record<StickerSlug, Omit<StickerArt, 'category'>> = {
   heart: art('Heart', HEART, { r: '#E5726E', w: '#F9C6C4' }),
   star: art('Star', STAR, { y: '#F6C744', w: '#FFF4C2' }),
   snowflake: art('Snowflake', SNOWFLAKE, { b: '#6FA0C8' }),
+  'firefly-jar': art('Firefly jar', JAR, JAR_COLORS),
 };
 
 /** Every sticker, in drawer order. */

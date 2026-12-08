@@ -120,6 +120,26 @@ export function ComfortControl() {
               />
             </label>
             <Toggle
+              label="Nature sounds"
+              checked={p.natureSoundEnabled}
+              onChange={(v) => void update({ natureSoundEnabled: v })}
+            />
+            <label className={`flex flex-col gap-1 ${p.natureSoundEnabled ? '' : 'opacity-50'}`}>
+              <span className="text-xs font-bold tracking-[0.12em] text-ink-soft uppercase">
+                Nature volume (follows the season)
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={p.natureVolume}
+                disabled={!p.natureSoundEnabled}
+                onChange={(e) => void update({ natureVolume: Number(e.target.value) })}
+                className="accent-meadow"
+              />
+            </label>
+            <Toggle
               label="Calm motion (no page flips)"
               checked={p.reducedMotion}
               onChange={(v) => void update({ reducedMotion: v })}

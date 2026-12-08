@@ -16,7 +16,7 @@ export const W = 360;
 export const H = 225;
 export const HORIZON = 138;
 
-const POND = { cx: 238, cy: 188, rx: 80, ry: 22 };
+export const POND = { cx: 238, cy: 188, rx: 80, ry: 22 };
 const CHIMNEY = { x: 52, y: 100 };
 
 export interface SceneMasks {
@@ -312,7 +312,7 @@ function flowers(buf: PixelBuffer, p: Palette) {
   }
 }
 
-function inPond(x: number, y: number) {
+export function inPond(x: number, y: number) {
   const { cx, cy, rx, ry } = POND;
   const nx = (x - cx) / (rx + 6);
   const ny = (y - cy) / (ry + 5);

@@ -24,6 +24,9 @@ interface SceneContextValue {
   setRest: (rest: boolean) => void;
   objects: SceneObjects | null;
   setObjects: (objects: SceneObjects | null) => void;
+  /** Opens the sunshine jar on the log (phase 7), when the desk has one. */
+  jar: (() => void) | null;
+  setJar: (open: (() => void) | null) => void;
   todayPosition: number;
   hemisphere: Hemisphere;
 }
@@ -72,6 +75,15 @@ export function useSceneObjects(objects: SceneObjects | null) {
   }, [objects, setObjects]);
 }
 
+/** Make the meadow's sunshine jar open this (while mounted). */
+export function useSceneJar(open: (() => void) | null) {
+  const { setJar } = useScene();
+  useEffect(() => {
+    setJar(() => open);
+    return () => setJar(null);
+  }, [open, setJar]);
+}
+
 export function SceneProvider({
   todayPosition,
   hemisphere,
@@ -85,6 +97,7 @@ export function SceneProvider({
   const [dim, setDim] = useState(false);
   const [rest, setRest] = useState(false);
   const [objects, setObjects] = useState<SceneObjects | null>(null);
+  const [jar, setJar] = useState<(() => void) | null>(null);
 
   const value = useMemo(
     () => ({
@@ -96,10 +109,12 @@ export function SceneProvider({
       setRest,
       objects,
       setObjects,
+      jar,
+      setJar,
       todayPosition,
       hemisphere,
     }),
-    [focus, dim, rest, objects, todayPosition, hemisphere],
+    [focus, dim, rest, objects, jar, todayPosition, hemisphere],
   );
   return <SceneContext.Provider value={value}>{children}</SceneContext.Provider>;
 }

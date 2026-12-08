@@ -17,6 +17,9 @@ export interface Preferences {
   /** Cozy background music (plan §3.12, D22: off by default). */
   ambientSoundEnabled: boolean;
   ambientVolume: number;
+  /** Seasonal nature soundscapes (phase 7, off by default). */
+  natureSoundEnabled: boolean;
+  natureVolume: number;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -28,6 +31,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   hideAnimals: false,
   ambientSoundEnabled: false,
   ambientVolume: 0.5,
+  natureSoundEnabled: false,
+  natureVolume: 0.5,
 };
 
 export const preferencesPatchSchema = z
@@ -40,6 +45,8 @@ export const preferencesPatchSchema = z
     hideAnimals: z.boolean(),
     ambientSoundEnabled: z.boolean(),
     ambientVolume: z.number().min(0).max(1),
+    natureSoundEnabled: z.boolean(),
+    natureVolume: z.number().min(0).max(1),
   })
   .partial()
   .strict();
@@ -56,6 +63,8 @@ const columns = {
   hideAnimals: settings.hideAnimals,
   ambientSoundEnabled: settings.ambientSoundEnabled,
   ambientVolume: settings.ambientVolume,
+  natureSoundEnabled: settings.natureSoundEnabled,
+  natureVolume: settings.natureVolume,
 };
 
 export async function getPreferences(owner: Owner): Promise<Preferences> {

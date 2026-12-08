@@ -30,6 +30,9 @@ export { JournalError, isJournalError } from './journal/errors';
 export type { JournalErrorCode } from './journal/errors';
 
 export { pickHappyReminder } from './reminders/happy-reminder';
+export { openSunshineJar } from './reminders/sunshine';
+export { getGarden } from './journal/garden';
+export { checkRewards, countInteraction, getRewards, markRewardsSeen } from './rewards/service';
 export { DEFAULT_PREFERENCES, getPreferences, updatePreferences } from './users/preferences';
 export { syncBrowserTimezone } from './users/timezone';
 

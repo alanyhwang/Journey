@@ -44,7 +44,7 @@ Both are Google Fonts (OFL), loaded through `next/font`.
 
 ### Stickers, washi & pencil (phase 6)
 All original pixel art, drawn as character grids (`webapp/src/data/stickers.ts`, `washi.ts`):
-- **30 stickers.** Cats (orange, tabby, Siamese, black, calico, tuxedo, sleepy loaf), dogs (Shiba, corgi, golden retriever, dachshund), woodland (bunny, squirrel, deer, hedgehog, fox, owl, bird, frog) and nature (sun, cloud, rainbow, tulip, daisy, leaf, mushroom, acorn, heart, star, snowflake). The animals reuse the meadow's sprite shapes, recoloured; one art pixel is 1.15 % of the page width at scale 1.
+- **31 stickers** (the firefly jar joined in phase 7). Cats (orange, tabby, Siamese, black, calico, tuxedo, sleepy loaf), dogs (Shiba, corgi, golden retriever, dachshund), woodland (bunny, squirrel, deer, hedgehog, fox, owl, bird, frog) and nature (sun, cloud, rainbow, tulip, daisy, leaf, mushroom, acorn, heart, star, snowflake, firefly jar). The animals reuse the meadow's sprite shapes, recoloured; one art pixel is 1.15 % of the page width at scale 1.
 - **8 washi tapes**, 10-pixel-tall repeating tiles: gingham, polka dots, stripes, leaves, blossoms, hearts, starry night, snow. Drawn at 85 % opacity with zigzag torn ends; thickness 6.5 % of the page width.
 - **Pencil colours:** graphite `#4A4040`, rose `#D9617A`, sunshine `#E0A82E`, leaf `#4F9A47`, sky `#4A8CC4`, lilac `#9B7BC8`. Fine = one 3 px pixel, bold = two.
 
@@ -60,9 +60,17 @@ All original pixel art, drawn as character grids (`webapp/src/data/stickers.ts`,
 ### Layout (the desk)
 One screen: a **300 px sidebar** on the left (logo, month calendar with mood flowers, welcome note, happy reminder) and the **journal** on the right, at most 860 px wide and about 600 px tall, so the sky shows above it and the meadow's foreground and animals below it. The journal can be **dragged** anywhere by its top band (or nudged with arrow keys on its grip; double-click / Home puts it back); the spot is remembered per browser. "Enjoy the meadow" puts both away.
 
+### Delight (phase 7)
+All original pixel art (`webapp/src/lib/pixel/props.ts`, `components/delight/mood-garden.tsx`):
+- **Sunshine jar:** a 13×13 mason jar with a gold lid, a warm `#FFF4C2` glow and blinking fireflies; it sits on the fallen log and glows gently in the sidebar.
+- **Toy basket** (woven `#C98A55`/`#A86B3C` with a ball peeking out) and 5×5 toys: ball, snowball, acorn, carrot, feather wand, bird seed.
+- **Garden flowers** (7×10): sunflower, daisy (petals in the calendar's mood colour, white when unrated), sprout and its bloom. Beds: snow-dusted, blossoming, sunny or golden soil strips.
+- **Locked stickers** are drawn as their own shape in one soft tone (`#CDBFA4`), without the die-cut border.
+
 ### Sound (phase 3)
-- **UI and typing sounds are synthesised** in the browser (`webapp/src/lib/sound/engine.ts`): soft wooden tok, soft felt tap (calendar days, cards, small buttons), flower pop, sticker peel and *thup*, washi tape tear, page swish, pencil scratch, eraser rub, keyboard thock, typewriter clack and bell. No audio files yet, so nothing to credit.
+- **UI and typing sounds are synthesised** in the browser (`webapp/src/lib/sound/engine.ts`): soft wooden tok, soft felt tap (calendar days, cards, small buttons), flower pop, sticker peel and *thup*, washi tape tear, jar lid twist, page swish, pencil scratch, eraser rub, keyboard thock, typewriter clack and bell. No audio files yet, so nothing to credit.
 - **Cozy ambient music is generated live** (`webapp/src/lib/sound/ambient.ts`), an original piece: warm detuned-triangle pads on Fmaj7 → Em7 → Dm7 → Cmaj7 / Am7 → Dm7 → G7sus4 → Cmaj7 at 66 BPM, a soft sine bass, a music-box melody wandering the C-major pentatonic, and a generated reverb. It never loops identically. Off by default (D22): the ♪ button next to the wind chime, or the comfort panel, with its own volume.
+- **Nature sounds are generated live too** (`webapp/src/lib/sound/nature.ts`, phase 7): looping filtered-noise beds (breeze, cicadas pulsing at 38 Hz, a stream, a rain hiss, wind with a sweeping filter, the fire's rumble) plus scheduled events (bird phrases, raindrops, fire crackles, leaf gusts), crossfaded by the meadow's season weights. No recordings, so nothing to credit.
 
 ### Meadow background: pixel art (phase 4)
 - The background is **original pixel art**, painted in code at **360×225** and shown 4× with square pixels (`webapp/src/lib/pixel/`): a forest clearing with a log cabin, a winding path, a pond reflecting a snow-capped mountain, layered pines and framing trees. It was inspired by reference screenshots the user shared, but **no pixels were copied** from them (they aren't ours to use).

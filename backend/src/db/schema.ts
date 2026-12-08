@@ -64,6 +64,9 @@ export const settings = pgTable('settings', {
   // Sound (plan §3.12): ambient off, UI + typing on, pencil-on-paper by default.
   ambientSoundEnabled: boolean('ambient_sound_enabled').notNull().default(false),
   ambientVolume: real('ambient_volume').notNull().default(0.5),
+  /** Seasonal nature soundscapes (phase 7): birdsong, cicadas, rain, wind and fire. */
+  natureSoundEnabled: boolean('nature_sound_enabled').notNull().default(false),
+  natureVolume: real('nature_volume').notNull().default(0.5),
   uiSoundEnabled: boolean('ui_sound_enabled').notNull().default(true),
   uiVolume: real('ui_volume').notNull().default(0.6),
   typingSoundEnabled: boolean('typing_sound_enabled').notNull().default(true),
@@ -228,6 +231,38 @@ export const resurfaced = pgTable(
     shownAt: timestamp('shown_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('resurfaced_user_shown_idx').on(t.userId, t.shownAt)],
+);
+
+// ── Sticker rewards (phase 7) ─────────────────────────────────────────────────
+
+/** Stickers unlocked by gentle milestones (plan §3.8). Never revoked. */
+export const stickerUnlocks = pgTable(
+  'sticker_unlocks',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    stickerSlug: text('sticker_slug').notNull(),
+    /** The milestone's id in the reward rules. */
+    reason: text('reason').notNull(),
+    unlockedAt: timestamp('unlocked_at', { withTimezone: true }).notNull().defaultNow(),
+    /** When the "a new friend wandered in" note was shown; null until then. */
+    seenAt: timestamp('seen_at', { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.stickerSlug] })],
+);
+
+/** How often each meadow interaction happened, for sticker unlocks (plan §4.3). */
+export const interactionCounts = pgTable(
+  'interaction_counts',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    count: integer('count').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind] })],
 );
 
 // ── AI usage (phase 5) ───────────────────────────────────────────────────────

@@ -1,10 +1,25 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import type { InteractionKind } from '@journey/backend/shared';
+import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 
+import { countInteractionAction } from '@/app/actions/delight';
 import { usePreferences } from '@/components/providers/preferences-provider';
-import { hash2, PixelBuffer } from '@/lib/pixel/buffer';
+import { PixelArt } from '@/components/ui/pixel-art';
+import { hash2, PixelBuffer, type Rgb } from '@/lib/pixel/buffer';
 import { pixelSeasonAt, type PixelSeason } from '@/lib/pixel/palettes';
+import {
+  BASKET,
+  BASKET_COLORS,
+  BASKET_SPOT,
+  drawProp,
+  JAR,
+  JAR_COLORS,
+  JAR_SPOT,
+  propSize,
+  TOYS,
+  type ToyKind,
+} from '@/lib/pixel/props';
 import { BLANKET, BRANCH_TIP, createMasks, H, paintFrame, paintStatic, W } from '@/lib/pixel/scene';
 import {
   drawBlanketAndBook,
@@ -13,7 +28,8 @@ import {
   spriteSize,
 } from '@/lib/pixel/sprites';
 import { type AnimalEvent, type AnimalKind, type AnimalSpec } from '@/lib/scene/animals';
-import type { Hemisphere } from '@/lib/season';
+import { MeadowPlay, TOY_RULES, toysFor, type Point } from '@/lib/scene/play';
+import type { Hemisphere, Season } from '@/lib/season';
 
 import type { SceneObjects } from './scene-provider';
 
@@ -25,6 +41,13 @@ const EVENT_SECONDS: Record<AnimalEvent, number> = {
   run: 2.6,
   pounce: 1.1,
 };
+const CATS: AnimalKind[] = ['siamese', 'cat', 'cat-nap'];
+/** Strokes before a petted cat curls up into a loaf, and how long it naps. */
+const STROKES_TO_LOAF = 5;
+const LOAF_S = 8;
+const SHAKE_S = 2.6;
+/** The right-hand framing tree's trunk, for "shake the tree". */
+const TREE = { x: W - 12, y: 96, w: 12, h: H - 96 };
 
 type ActiveEvent = { event: AnimalEvent; start: number };
 
@@ -69,15 +92,44 @@ function pose(animal: AnimalSpec, index: number, t: number, ev: ActiveEvent | un
   return { dx, dy, flip, blink };
 }
 
+/** Leaves, petals or snow shaken out of the big tree (plan §4.3 "shake the tree"). */
+const SHAKE_COLORS: Record<Season, Rgb[]> = {
+  winter: [
+    [255, 255, 255],
+    [214, 228, 240],
+  ],
+  spring: [
+    [249, 198, 211],
+    [244, 163, 187],
+    [255, 255, 255],
+  ],
+  summer: [
+    [111, 174, 91],
+    [140, 193, 82],
+  ],
+  autumn: [
+    [255, 154, 60],
+    [255, 201, 60],
+    [232, 112, 40],
+  ],
+};
+
+const now = () => performance.now() / 1000;
+
 /**
  * The pixel-art meadow (plan §4): painted at 360×225 into a canvas and scaled up with
  * square pixels, anchored to the bottom of the window. Invisible buttons sit over each
  * animal and scene object so they can be clicked, tabbed to and read by screen readers.
+ *
+ * Phase 7 adds the sunshine jar on the log, stroking the cats, shaking the big tree and — in
+ * scene mode — the toy basket: drag a toy onto the meadow (or fling the ball) and the right
+ * animal comes to play (lib/scene/play.ts).
  */
 export function PixelMeadow({
   positionRef,
   hemisphere,
   cast,
+  season,
   interactive,
   lively,
   still,
@@ -85,12 +137,15 @@ export function PixelMeadow({
   paused,
   sun,
   objects,
+  jar,
 }: {
   /** Current season position (fractional month), animated by MeadowScene. */
   positionRef: RefObject<number>;
   hemisphere: Hemisphere;
   cast: AnimalSpec[];
-  /** Animals and objects can be clicked (not while the journal is open). */
+  /** The season in charge (picks the toys). */
+  season: Season;
+  /** Animals and objects can be clicked (not while writing). */
   interactive: boolean;
   /** Animals do random things on their own. */
   lively: boolean;
@@ -103,19 +158,30 @@ export function PixelMeadow({
   /** Draw the sun (scene mode / behind the journal). */
   sun: boolean;
   objects: SceneObjects | null;
+  /** Opens the sunshine jar, when the desk offers one. */
+  jar: (() => void) | null;
 }) {
   const { play } = usePreferences();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [layout, setLayout] = useState<{ scale: number; ox: number; oy: number } | null>(null);
   const [hearts, setHearts] = useState<{ kind: AnimalKind; id: number }[]>([]);
+  const [basketOpen, setBasketOpen] = useState(false);
+  const [ghost, setGhost] = useState<{ kind: ToyKind; x: number; y: number } | null>(null);
   const events = useRef(new Map<AnimalKind, ActiveEvent>());
   const sceneTime = useRef(0);
   const heartIds = useRef(0);
-  const live = useRef({ cast, objects, still, slow, paused, sun });
+  const [meadowPlay] = useState(() => new MeadowPlay());
+  const loafUntil = useRef(new Map<AnimalKind, number>());
+  const strokes = useRef(
+    new Map<AnimalKind, { lastX: number; dir: number; flips: number; count: number }>(),
+  );
+  // Toys only in scene mode (the journal put away), and not with reduced motion.
+  const toysOn = Boolean(objects) && interactive && !still;
+  const live = useRef({ cast, objects, still, slow, paused, sun, season, toysOn, play });
 
   useEffect(() => {
-    live.current = { cast, objects, still, slow, paused, sun };
-  }, [cast, objects, still, slow, paused, sun]);
+    live.current = { cast, objects, still, slow, paused, sun, season, toysOn, play };
+  }, [cast, objects, still, slow, paused, sun, season, toysOn, play]);
 
   // Map scene pixels to screen pixels (object-fit: cover, anchored bottom-centre).
   useEffect(() => {
@@ -132,6 +198,12 @@ export function PixelMeadow({
     return () => ro.disconnect();
   }, []);
 
+  const heart = (kind: AnimalKind) => {
+    const id = ++heartIds.current;
+    setHearts((h) => [...h, { kind, id }]);
+    window.setTimeout(() => setHearts((h) => h.filter((x) => x.id !== id)), 1200);
+  };
+
   // Render loop.
   useEffect(() => {
     const el = canvas.current;
@@ -141,14 +213,14 @@ export function PixelMeadow({
     const base = new PixelBuffer(W, H);
     const out = new PixelBuffer(W, H);
     const masks = createMasks();
-    let season: PixelSeason | null = null;
+    let pixelSeason: PixelSeason | null = null;
     let painted = NaN;
     let last = performance.now();
 
     const draw = () => {
-      const now = performance.now();
-      const dt = Math.min(0.25, (now - last) / 1000);
-      last = now;
+      const nowMs = performance.now();
+      const dt = Math.min(0.25, (nowMs - last) / 1000);
+      last = nowMs;
       const {
         cast: animals,
         objects: objs,
@@ -156,22 +228,33 @@ export function PixelMeadow({
         slow: slowed,
         paused: off,
         sun: showSun,
+        season: inCharge,
+        toysOn: basket,
+        play: sound,
       } = live.current;
       if (off) return;
       if (!calm) sceneTime.current += dt * (slowed ? 0.4 : 1);
       const t = sceneTime.current;
+      const real = now();
 
       const pos = positionRef.current ?? 0;
-      if (!season || Math.abs(pos - painted) > 0.0005) {
-        season = pixelSeasonAt(pos, hemisphere);
-        paintStatic(base, season.palette, season.weights, masks);
+      if (!pixelSeason || Math.abs(pos - painted) > 0.0005) {
+        pixelSeason = pixelSeasonAt(pos, hemisphere);
+        paintStatic(base, pixelSeason.palette, pixelSeason.weights, masks);
         painted = pos;
       }
-      paintFrame(out, base, season.palette, season.weights, masks, {
+      paintFrame(out, base, pixelSeason.palette, pixelSeason.weights, masks, {
         t,
         particles: !calm,
         sun: showSun,
       });
+
+      // Things that happened in play: the animal reacts, with its sound and a heart.
+      for (const happened of meadowPlay.update(real)) {
+        events.current.set(happened.animal, { event: happened.event, start: t });
+        const animal = animals.find((a) => a.kind === happened.animal);
+        if (animal) sound(animal.sound);
+      }
 
       if (objs) {
         drawHangingCalendar(
@@ -182,16 +265,58 @@ export function PixelMeadow({
         );
         drawBlanketAndBook(out, BLANKET.x, BLANKET.y);
       }
+      if (basket) drawProp(out, BASKET, BASKET_COLORS, BASKET_SPOT.x, BASKET_SPOT.y);
+
+      // The sunshine jar on the log; its fireflies blink.
+      drawProp(out, JAR, JAR_COLORS, JAR_SPOT.x, JAR_SPOT.y, (ch, i, j) =>
+        ch === 'y' && !calm && hash2(i, j, Math.floor(t * 3)) > 0.55 ? '#FFF4C2' : null,
+      );
+
       animals.forEach((animal, i) => {
         const ev = events.current.get(animal.kind);
         if (ev && t - ev.start > EVENT_SECONDS[ev.event]) events.current.delete(animal.kind);
         const { dx, dy, flip, blink } = pose(animal, i, calm ? 0 : t, ev);
-        drawSprite(out, animal.sprite, animal.colors, animal.x + dx, animal.y + dy, {
-          flip,
-          blink: !calm && blink,
+        const away = meadowPlay.positionOf(animal, real);
+        const motion = meadowPlay.motionOf(animal.kind, real);
+        const x = away ? Math.round(away.x) : animal.x;
+        const y = away ? Math.round(away.y) : animal.y;
+        const walkBob = motion?.walking && Math.floor(real * 8) % 2 ? -1 : 0;
+        const loaf = (loafUntil.current.get(animal.kind) ?? 0) > real;
+        drawSprite(out, loaf ? 'catNap' : animal.sprite, animal.colors, x + dx, y + dy + walkBob, {
+          flip: motion ? motion.left : flip,
+          blink: !calm && (blink || loaf),
           presence: 1, // animals are always drawn in full (MeadowScene picks the cast)
         });
       });
+
+      for (const toy of meadowPlay.toysAt(real, animals)) {
+        const { grid, colors } = TOYS[toy.kind];
+        drawProp(out, grid, colors, Math.round(toy.at.x), Math.round(toy.at.y - toy.lift));
+      }
+
+      // A shaken tree: a shower of the season's leaves, petals or snow, and a peeking squirrel.
+      const shaken = real - meadowPlay.shakeStart;
+      if (shaken >= 0 && shaken < SHAKE_S) {
+        const colors = SHAKE_COLORS[inCharge];
+        for (let i = 0; i < 46; i++) {
+          const x0 = W - 70 + hash2(i, 1, 9) * 70;
+          const y0 = hash2(i, 2, 9) * 60;
+          const fallSpeed = 28 + hash2(i, 3, 9) * 30;
+          const x = Math.round(x0 + Math.sin(shaken * 3 + i) * 4 - shaken * 6);
+          const y = Math.round(y0 + shaken * fallSpeed);
+          if (y < H) out.set(x, y, colors[i % colors.length]!);
+        }
+        if (shaken > 0.3 && shaken < 2.1) {
+          drawSprite(
+            out,
+            'squirrel',
+            { a: '#C7743A', b: '#F6DDBF', c: '#3A2A1E' },
+            W - 14 - Math.round(Math.min(1, (shaken - 0.3) * 4) * 4),
+            122,
+            { flip: true },
+          );
+        }
+      }
 
       image.data.set(out.data);
       ctx.putImageData(image, 0, 0);
@@ -200,7 +325,7 @@ export function PixelMeadow({
     draw();
     const timer = window.setInterval(draw, 1000 / FPS);
     return () => window.clearInterval(timer);
-  }, [positionRef, hemisphere]);
+  }, [positionRef, hemisphere, meadowPlay]);
 
   // Now and then, someone does something.
   useEffect(() => {
@@ -212,7 +337,9 @@ export function PixelMeadow({
           const animals = live.current.cast;
           const pick = animals[Math.floor(Math.random() * animals.length)];
           const event = pick?.events[Math.floor(Math.random() * pick.events.length)];
-          if (pick && event) events.current.set(pick.kind, { event, start: sceneTime.current });
+          if (pick && event && !meadowPlay.motionOf(pick.kind, now())) {
+            events.current.set(pick.kind, { event, start: sceneTime.current });
+          }
           schedule();
         },
         4500 + Math.random() * 6500,
@@ -220,14 +347,51 @@ export function PixelMeadow({
     };
     schedule();
     return () => window.clearTimeout(timer);
-  }, [lively]);
+  }, [lively, meadowPlay]);
+
+  const count = (kind: InteractionKind) => void countInteractionAction(kind);
 
   const pet = (animal: AnimalSpec) => {
     events.current.set(animal.kind, { event: animal.reaction, start: sceneTime.current });
     play(animal.sound);
-    const id = ++heartIds.current;
-    setHearts((h) => [...h, { kind: animal.kind, id }]);
-    window.setTimeout(() => setHearts((h) => h.filter((x) => x.id !== id)), 1200);
+    heart(animal.kind);
+    if (CATS.includes(animal.kind)) count('pet_cat');
+  };
+
+  /** Stroking a cat back and forth: every few changes of direction is one stroke. */
+  const stroke = (animal: AnimalSpec, e: PointerEvent<HTMLElement>) => {
+    if (!CATS.includes(animal.kind) || e.pointerType === 'touch') return;
+    const s = strokes.current.get(animal.kind) ?? { lastX: e.clientX, dir: 0, flips: 0, count: 0 };
+    const dx = e.clientX - s.lastX;
+    if (Math.abs(dx) < 4) return;
+    const dir = Math.sign(dx);
+    if (s.dir !== 0 && dir !== s.dir) s.flips++;
+    s.dir = dir;
+    s.lastX = e.clientX;
+    if (s.flips >= 4) {
+      s.flips = 0;
+      s.count++;
+      play('purr');
+      heart(animal.kind);
+      count('pet_cat');
+      events.current.set(animal.kind, { event: 'wiggle', start: sceneTime.current });
+      if (s.count >= STROKES_TO_LOAF && animal.kind !== 'cat-nap') {
+        s.count = 0;
+        loafUntil.current.set(animal.kind, now() + LOAF_S); // purred itself to sleep
+      }
+    }
+    strokes.current.set(animal.kind, s);
+  };
+
+  /** Screen → scene pixel coordinates. */
+  const toScene = (clientX: number, clientY: number): Point | null => {
+    const el = canvas.current;
+    if (!el || !layout) return null;
+    const r = el.getBoundingClientRect();
+    return {
+      x: (clientX - r.left - layout.ox) / layout.scale,
+      y: (clientY - r.top - layout.oy) / layout.scale,
+    };
   };
 
   /** Screen-space box for a region of the pixel scene. */
@@ -240,6 +404,10 @@ export function PixelMeadow({
           height: h * layout.scale,
         }
       : { display: 'none' as const };
+
+  const toyList = toysOn ? toysFor(cast, season) : [];
+  const jarSize = propSize(JAR);
+  const basketSize = propSize(BASKET);
 
   return (
     <>
@@ -262,6 +430,7 @@ export function PixelMeadow({
               tabIndex={interactive ? 0 : -1}
               disabled={!interactive}
               onClick={() => pet(animal)}
+              onPointerMove={(e) => stroke(animal, e)}
               className="pixel-hotspot"
               style={box(animal.x - w / 2 - 3, animal.y - h - 4, w + 6, h + 6)}
             >
@@ -273,6 +442,35 @@ export function PixelMeadow({
             </button>
           );
         })}
+        {jar && interactive ? (
+          <button
+            type="button"
+            data-sound="tick"
+            aria-label="Open the sunshine jar"
+            title="The sunshine jar"
+            className="pixel-hotspot"
+            onClick={jar}
+            style={box(
+              JAR_SPOT.x - jarSize.w / 2 - 1,
+              JAR_SPOT.y - jarSize.h - 1,
+              jarSize.w + 2,
+              jarSize.h + 2,
+            )}
+          />
+        ) : null}
+        {interactive && !still ? (
+          <button
+            type="button"
+            aria-label="Shake the tree"
+            className="pixel-hotspot"
+            onClick={() => {
+              meadowPlay.shake(now());
+              play('page');
+              count('shake_tree');
+            }}
+            style={box(TREE.x, TREE.y, TREE.w, TREE.h - 30)}
+          />
+        ) : null}
         {objects && interactive ? (
           <>
             <button
@@ -297,8 +495,189 @@ export function PixelMeadow({
             />
           </>
         ) : null}
+        {toysOn && toyList.length > 0 ? (
+          <button
+            type="button"
+            data-sound="wood"
+            aria-label="Toy basket"
+            aria-expanded={basketOpen}
+            className="pixel-hotspot"
+            onClick={() => setBasketOpen((o) => !o)}
+            style={box(
+              BASKET_SPOT.x - basketSize.w / 2 - 1,
+              BASKET_SPOT.y - basketSize.h - 1,
+              basketSize.w + 2,
+              basketSize.h + 2,
+            )}
+          />
+        ) : null}
       </div>
+      {toysOn && basketOpen && layout ? (
+        <ToyBasket
+          toys={toyList}
+          style={{
+            left: layout.ox + (BASKET_SPOT.x - 18) * layout.scale,
+            bottom: (H - BASKET_SPOT.y + basketSize.h + 3) * layout.scale,
+          }}
+          onClose={() => setBasketOpen(false)}
+          onDrag={(kind, x, y) => {
+            setGhost({ kind, x, y });
+            if (kind === 'feather') {
+              const at = toScene(x, y);
+              if (at) meadowPlay.holdFeather(at, cast, now());
+            }
+          }}
+          onDrop={(kind, x, y, from) => {
+            setGhost(null);
+            if (kind === 'feather') {
+              meadowPlay.releaseFeather(now());
+              count('feather');
+              return;
+            }
+            const at = toScene(x, y);
+            if (!at) return;
+            // A flung ball keeps going a little in the direction it was thrown.
+            const thrown = from ? toScene(from.x, from.y) : null;
+            const target =
+              kind === 'ball' || kind === 'snowball'
+                ? { x: at.x + (thrown ? (at.x - thrown.x) * 0.8 : 0), y: at.y + 8 }
+                : at;
+            if (meadowPlay.place(kind, target, cast, now(), kind.endsWith('ball') ? at : null)) {
+              play(kind.endsWith('ball') ? 'boop' : 'pop');
+              count(TOY_RULES[kind].interaction);
+            }
+          }}
+          onPick={(kind) => {
+            // Keyboard / click: toss it somewhere near the friend it's for.
+            const friend = cast.find((a) => TOY_RULES[kind].animals.includes(a.kind));
+            if (!friend) return;
+            const spot = { x: friend.x + (friend.x > 180 ? -50 : 50), y: friend.y };
+            if (kind === 'feather') {
+              meadowPlay.holdFeather({ x: friend.x + 12, y: friend.y - 14 }, cast, now());
+              window.setTimeout(() => meadowPlay.releaseFeather(now()), 2500);
+              count('feather');
+              return;
+            }
+            const thrown = kind.endsWith('ball') ? { x: friend.x, y: friend.y } : null;
+            if (meadowPlay.place(kind, spot, cast, now(), thrown)) {
+              count(TOY_RULES[kind].interaction);
+            }
+          }}
+        />
+      ) : null}
+      {ghost && layout ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2"
+          style={{ left: ghost.x, top: ghost.y }}
+        >
+          <PixelArt
+            grid={TOYS[ghost.kind].grid}
+            colors={TOYS[ghost.kind].colors}
+            scale={Math.round(layout.scale)}
+          />
+        </div>
+      ) : null}
     </>
+  );
+}
+
+/** The basket's toys: drag one onto the meadow (fling the ball), or click to toss it. */
+function ToyBasket({
+  toys,
+  style,
+  onClose,
+  onDrag,
+  onDrop,
+  onPick,
+}: {
+  toys: ToyKind[];
+  style: React.CSSProperties;
+  onClose: () => void;
+  onDrag: (kind: ToyKind, x: number, y: number) => void;
+  onDrop: (kind: ToyKind, x: number, y: number, from: { x: number; y: number } | null) => void;
+  onPick: (kind: ToyKind) => void;
+}) {
+  const press = useRef<{
+    kind: ToyKind;
+    dragging: boolean;
+    trail: { x: number; y: number; t: number }[];
+  } | null>(null);
+  const skipClick = useRef(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      role="dialog"
+      aria-label="Toy basket"
+      className="px-frame pointer-events-auto fixed z-40 m-1 flex flex-col gap-2 bg-paper p-3"
+      style={style}
+    >
+      <p className="font-display text-sm font-bold text-ink">Drag a toy into the meadow</p>
+      <ul className="flex gap-2">
+        {toys.map((kind) => (
+          <li key={kind}>
+            <button
+              type="button"
+              data-toy={kind}
+              aria-label={`${TOY_RULES[kind].label}: drag it into the meadow, or press to toss it`}
+              title={TOY_RULES[kind].label}
+              className="px-frame px-frame-sm px-btn m-1 flex size-14 cursor-grab touch-none flex-col items-center justify-center gap-0.5 active:cursor-grabbing"
+              onPointerDown={(e) => {
+                if (e.button !== 0) return;
+                press.current = {
+                  kind,
+                  dragging: false,
+                  trail: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }],
+                };
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }}
+              onPointerMove={(e) => {
+                const p = press.current;
+                if (!p) return;
+                const first = p.trail[0]!;
+                if (!p.dragging && Math.hypot(e.clientX - first.x, e.clientY - first.y) > 6) {
+                  p.dragging = true;
+                }
+                p.trail = [...p.trail.slice(-4), { x: e.clientX, y: e.clientY, t: e.timeStamp }];
+                if (p.dragging) onDrag(kind, e.clientX, e.clientY);
+              }}
+              onPointerUp={(e) => {
+                const p = press.current;
+                press.current = null;
+                if (!p?.dragging) return;
+                skipClick.current = true;
+                // Where the last few moves came from: a quick flick throws further.
+                const recent = p.trail.find((s) => e.timeStamp - s.t < 120) ?? null;
+                onDrop(kind, e.clientX, e.clientY, recent);
+              }}
+              onPointerCancel={() => {
+                press.current = null;
+              }}
+              onClick={() => {
+                if (skipClick.current) {
+                  skipClick.current = false;
+                  return;
+                }
+                onPick(kind);
+              }}
+            >
+              <PixelArt grid={TOYS[kind].grid} colors={TOYS[kind].colors} scale={5} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="font-hand text-lg leading-tight text-ink-soft">
+        Stroke a cat back and forth, or shake the big tree.
+      </p>
+    </div>
   );
 }
 

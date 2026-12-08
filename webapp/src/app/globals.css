@@ -341,3 +341,76 @@
 [data-sketching] > canvas[data-decoration='doodle'] {
   visibility: hidden;
 }
+
+/* Phase 7 delight: pop-ups, the unfolding jar note, a glowing jar, swaying garden flowers. */
+/* Uses transform, not translate/scale: those would override Tailwind's centring translate. */
+@keyframes reward-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.reward-pop {
+  animation: reward-pop 320ms steps(5) both;
+}
+@keyframes sticker-wiggle {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  25% {
+    rotate: -8deg;
+  }
+  75% {
+    rotate: 8deg;
+  }
+}
+/* A folded note opening: first the top half, then the bottom (stepped, like the art). */
+@keyframes note-unfold {
+  0% {
+    opacity: 0;
+    transform: perspective(600px) rotateX(-80deg) scaleY(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: perspective(600px) rotateX(12deg) scaleY(1.02);
+  }
+  100% {
+    transform: none;
+  }
+}
+.note-unfold {
+  transform-origin: top center;
+  animation: note-unfold 520ms steps(7) both;
+}
+@keyframes jar-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 rgb(246 199 68 / 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 4px rgb(246 199 68 / 0.9));
+  }
+}
+.jar-glow {
+  animation: jar-glow 2.4s steps(6) infinite;
+}
+@keyframes garden-sway {
+  0%,
+  100% {
+    rotate: -2deg;
+  }
+  50% {
+    rotate: 2deg;
+  }
+}
+.garden-sway {
+  animation: garden-sway 3.2s steps(4) infinite;
+}
+li:nth-child(odd) > a > .garden-sway {
+  animation-delay: -1.6s;
+}

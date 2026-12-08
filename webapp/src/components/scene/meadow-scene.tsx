@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 
 import { usePreferences } from '@/components/providers/preferences-provider';
 import { animalsForSeasons } from '@/lib/scene/animals';
+import { getNatureSounds } from '@/lib/sound/nature';
 import { easeInOut, shortestArc, wrapMonth } from '@/lib/scene/palette';
 import {
   dominantSeason,
@@ -30,7 +31,7 @@ const present = (weights: SeasonWeights): Season[] => [dominantSeason(weights)];
  * and slows while you write; freezes when the tab is hidden; still with reduced motion.
  */
 export function MeadowScene() {
-  const { focus, dim, rest, objects, todayPosition, hemisphere } = useScene();
+  const { focus, dim, rest, objects, jar, todayPosition, hemisphere } = useScene();
   const { reducedMotion, preferences } = usePreferences();
   const root = useRef<HTMLDivElement>(null);
   const position = useRef(todayPosition);
@@ -46,6 +47,7 @@ export function MeadowScene() {
       const { weights } = seasonBlend(p, hemisphere);
       const el = root.current;
       if (el) for (const [k, v] of Object.entries(weightVars(weights))) el.style.setProperty(k, v);
+      getNatureSounds().setWeights(weights); // the soundscape follows the season too
       const now = present(weights);
       setSeasons((prev) => (prev.join() === now.join() ? prev : now));
     },
@@ -95,6 +97,7 @@ export function MeadowScene() {
         positionRef={position}
         hemisphere={hemisphere}
         cast={cast}
+        season={seasons[0] ?? 'spring'}
         interactive={!dim}
         lively={!dim && !hidden && !reducedMotion}
         still={reducedMotion}
@@ -102,6 +105,7 @@ export function MeadowScene() {
         paused={hidden}
         sun
         objects={objects && !dim ? objects : null}
+        jar={jar}
       />
       <div className="meadow-scanlines" />
       <div className="meadow-veil" />

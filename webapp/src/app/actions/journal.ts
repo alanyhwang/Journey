@@ -27,6 +27,8 @@ export interface ActionState {
   fieldErrors?: Record<string, string>;
   /** Changes on every successful save so forms can react (close, reset…). */
   savedAt?: number;
+  /** The entry was saved with a low mood (0–2 flowers): the desk offers the sunshine jar. */
+  lowMood?: boolean;
 }
 
 export type EntryTarget = { entryId: string } | { date: string };
@@ -38,6 +40,8 @@ function moodFrom(formData: FormData, key: string): number | null {
   if (raw === null || raw === '') return null;
   return Number(raw);
 }
+
+const isLow = (mood: number | null) => mood !== null && mood <= 2;
 
 function text(formData: FormData, key: string): string {
   const raw = formData.get(key);
@@ -55,7 +59,7 @@ function transcriptFrom(formData: FormData): ReframeInput['aiTranscript'] {
   }
 }
 
-async function run(mutation: () => Promise<unknown>): Promise<ActionState> {
+async function run(mutation: () => Promise<unknown>, lowMood = false): Promise<ActionState> {
   try {
     await mutation();
   } catch (error) {
@@ -66,7 +70,7 @@ async function run(mutation: () => Promise<unknown>): Promise<ActionState> {
     return { ok: false, error: GENERIC_ERROR };
   }
   refresh();
-  return { ok: true, savedAt: Date.now() };
+  return { ok: true, savedAt: Date.now(), lowMood };
 }
 
 export async function saveGratitudeAction(
@@ -76,10 +80,12 @@ export async function saveGratitudeAction(
 ): Promise<ActionState> {
   const user = await getCurrentUser();
   const input = { body: text(formData, 'body'), moodRating: moodFrom(formData, 'moodRating') };
-  return run(() =>
-    'entryId' in target
-      ? updateGratitudeEntry(user, target.entryId, input)
-      : createGratitudeEntry(user, target.date, input),
+  return run(
+    () =>
+      'entryId' in target
+        ? updateGratitudeEntry(user, target.entryId, input)
+        : createGratitudeEntry(user, target.date, input),
+    isLow(input.moodRating),
   );
 }
 
@@ -107,10 +113,12 @@ export async function saveReframeAction(
     aiModel: text(formData, 'aiModel') || null,
     aiTranscript: transcriptFrom(formData),
   };
-  return run(() =>
-    'entryId' in target
-      ? updateReframeEntry(user, target.entryId, input)
-      : createReframeEntry(user, target.date, input),
+  return run(
+    () =>
+      'entryId' in target
+        ? updateReframeEntry(user, target.entryId, input)
+        : createReframeEntry(user, target.date, input),
+    isLow(input.moodAfter ?? input.moodBefore),
   );
 }
 

@@ -38,6 +38,7 @@ export const STICKERS = {
   heart: 'nature',
   star: 'nature',
   snowflake: 'nature',
+  'firefly-jar': 'nature',
 } as const satisfies Record<string, StickerCategory>;
 
 export type StickerSlug = keyof typeof STICKERS;
