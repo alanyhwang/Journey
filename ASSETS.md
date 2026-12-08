@@ -39,8 +39,14 @@ Both are Google Fonts (OFL), loaded through `next/font`.
 
 ### Characters & stickers
 - Round, oversized heads; simple dot eyes with a white highlight; pink blush cheeks at 45% opacity; small triangle nose.
-- Die-cut sticker: 5 px white dilate border + 3 px offset soft shadow (the `diecut` SVG filter).
+- Die-cut sticker: a 2-pixel white border grown around the pixel art (straight out, then once more with the diagonals, which rounds the corners: `dieCut` in `webapp/src/lib/decor/art.ts`) and a hard 2×3 px ink drop shadow.
 - Palette per animal: orange tabby `#F0A04B`/`#C26A22`, Siamese `#F4E8D4`/`#6B4A3A` with blue eyes `#5B9BD5`, corgi `#E39B4F`/`#FFF8EC`, squirrel `#D0844A`/`#C7743A`, hedgehog `#8A6A4F`/`#F2DEC2`.
+
+### Stickers, washi & pencil (phase 6)
+All original pixel art, drawn as character grids (`webapp/src/data/stickers.ts`, `washi.ts`):
+- **30 stickers.** Cats (orange, tabby, Siamese, black, calico, tuxedo, sleepy loaf), dogs (Shiba, corgi, golden retriever, dachshund), woodland (bunny, squirrel, deer, hedgehog, fox, owl, bird, frog) and nature (sun, cloud, rainbow, tulip, daisy, leaf, mushroom, acorn, heart, star, snowflake). The animals reuse the meadow's sprite shapes, recoloured; one art pixel is 1.15 % of the page width at scale 1.
+- **8 washi tapes**, 10-pixel-tall repeating tiles: gingham, polka dots, stripes, leaves, blossoms, hearts, starry night, snow. Drawn at 85 % opacity with zigzag torn ends; thickness 6.5 % of the page width.
+- **Pencil colours:** graphite `#4A4040`, rose `#D9617A`, sunshine `#E0A82E`, leaf `#4F9A47`, sky `#4A8CC4`, lilac `#9B7BC8`. Fine = one 3 px pixel, bold = two.
 
 ### Components
 - **Wooden button** (`.px-wood`): planked oak (`#B5773F` with darker plank lines), pixel frame with a warm bevel, cream label with a hard 2 px walnut text shadow. Presses down 3 px and loses its drop shadow.
@@ -55,7 +61,7 @@ Both are Google Fonts (OFL), loaded through `next/font`.
 One screen: a **300 px sidebar** on the left (logo, month calendar with mood flowers, welcome note, happy reminder) and the **journal** on the right, at most 860 px wide and about 600 px tall, so the sky shows above it and the meadow's foreground and animals below it. The journal can be **dragged** anywhere by its top band (or nudged with arrow keys on its grip; double-click / Home puts it back); the spot is remembered per browser. "Enjoy the meadow" puts both away.
 
 ### Sound (phase 3)
-- **UI and typing sounds are synthesised** in the browser (`webapp/src/lib/sound/engine.ts`): soft wooden tok, soft felt tap (calendar days, cards, small buttons), flower pop, page swish, pencil scratch, eraser rub, keyboard thock, typewriter clack and bell. No audio files yet, so nothing to credit.
+- **UI and typing sounds are synthesised** in the browser (`webapp/src/lib/sound/engine.ts`): soft wooden tok, soft felt tap (calendar days, cards, small buttons), flower pop, sticker peel and *thup*, washi tape tear, page swish, pencil scratch, eraser rub, keyboard thock, typewriter clack and bell. No audio files yet, so nothing to credit.
 - **Cozy ambient music is generated live** (`webapp/src/lib/sound/ambient.ts`), an original piece: warm detuned-triangle pads on Fmaj7 → Em7 → Dm7 → Cmaj7 / Am7 → Dm7 → G7sus4 → Cmaj7 at 66 BPM, a soft sine bass, a music-box melody wandering the C-major pentatonic, and a generated reverb. It never loops identically. Off by default (D22): the ♪ button next to the wind chime, or the comfort panel, with its own volume.
 
 ### Meadow background: pixel art (phase 4)

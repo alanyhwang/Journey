@@ -164,6 +164,51 @@ export const reframeDetails = pgTable(
   ],
 );
 
+// ── Decorations (phase 6) ────────────────────────────────────────────────────
+
+export const pageSide = pgEnum('page_side', ['left', 'right']);
+export const decorationKind = pgEnum('decoration_kind', ['sticker', 'washi', 'doodle']);
+
+/**
+ * Stickers, washi tape and doodles on a journal page (plan §3.5–3.6). They share one layer
+ * with one z-order. Positions are percentages of the page sheet, so they survive any window
+ * size. A page's doodles are one row holding all its pencil strokes.
+ */
+export const decorations = pgTable(
+  'decorations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    journalDayId: uuid('journal_day_id')
+      .notNull()
+      .references(() => journalDays.id, { onDelete: 'cascade' }),
+    pageSide: pageSide('page_side').notNull(),
+    kind: decorationKind('kind').notNull(),
+    /** Sticker or washi pattern from the catalog; null for doodles. */
+    assetSlug: text('asset_slug'),
+    /** Centre of the item, as a percentage of the page's width / height. */
+    xPct: real('x_pct').notNull().default(50),
+    yPct: real('y_pct').notNull().default(50),
+    rotationDeg: real('rotation_deg').notNull().default(0),
+    scale: real('scale').notNull().default(1),
+    /** Washi only: the tape's length as a percentage of the page width. */
+    lengthPct: real('length_pct'),
+    zIndex: integer('z_index').notNull().default(0),
+    /** Doodles only: [{ color, size, points: [x, y, x, y, …] }] in page percentages. */
+    strokeData: jsonb('stroke_data').$type<{ color: string; size: number; points: number[] }[]>(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    index('decorations_journal_day_idx').on(t.journalDayId),
+    uniqueIndex('decorations_one_doodle_per_page_uq')
+      .on(t.journalDayId, t.pageSide)
+      .where(sql`${t.kind} = 'doodle'`),
+  ],
+);
+
 // ── Resurfacing (phase 2: happy reminders; phase 7: sunshine jar) ────────────
 
 export const resurfaceSource = pgEnum('resurface_source', ['reminder', 'on_this_day', 'jar']);
@@ -209,3 +254,4 @@ export type Settings = typeof settings.$inferSelect;
 export type JournalDayRow = typeof journalDays.$inferSelect;
 export type EntryRow = typeof entries.$inferSelect;
 export type ReframeDetailRow = typeof reframeDetails.$inferSelect;
+export type DecorationRow = typeof decorations.$inferSelect;

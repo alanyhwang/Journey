@@ -30,12 +30,13 @@
 | D20 | Animals | **Mini-interactions** beyond click reactions (throw a ball for the dog, feed the squirrel…), see §4.3. |
 | D21 | Recap | **Live "so far" recap** for the current month; it becomes the final recap once the month ends. |
 | D22 | Sound | Ambient sound **off** by default (cozy generated music added 2026-12-07: ♪ button next to the wind chime). **Satisfying UI sounds on** by default: button clicks, **typing sounds**, page flips. Each has its own toggle. |
-| D23 | Doodles | **Pencil + eraser** only for v1. |
+| D23 | Doodles | **Pencil + eraser** only for v1, drawn as a **pixel pencil** (chunky 3 px pixels, to match the pixel UI) rather than smooth vector strokes. |
 | D24 | Photos | **Not in v1** (§13). |
 | D25 | Happy reminders | Shown **only when the app is opened**: at most one, in the sidebar, and it stays the same (or dismissed) until the app is opened again. Nowhere else. |
 | D26 | Interactions while writing | All animal interactions (toys and click reactions) are **disabled while you write** (a text box has focus); the meadow softens and slows then. Otherwise the animals around the journal stay clickable. |
 | D28 | Layout & style | **One "desk" screen** (2026-12-07): a tall sidebar on the left (logo, month calendar, welcome note, happy reminder) and a smaller journal on the right, with the meadow visible around both. The whole UI is **pixel style** to match the pixel-art meadow (ASSETS.md §1). |
 | D27 | Typing sound | Default style: **pencil on paper**. |
+| D29 | Decorating | (2026-12-07) An explicit **decorate mode**: "Decorate" on the journal's cover band locks the pages (no typing or flipping) and the **decorate drawer takes the calendar's place** in the sidebar. Only pages that hold entries can be decorated (a blank page isn't part of the book yet). Decorations sit on the page *sheet*, not the scrolling text. Outside decorate mode they're see-through to the pointer. |
 
 ---
 
@@ -142,8 +143,8 @@ Each **day** holds any number of entries of two types. **Each entry has its own 
 | Feature | Details |
 |---|---|
 | Library | Hand-drawn animals. **Cats:** Siamese, tabby, orange, black, calico, tuxedo. **Dogs:** Shiba, corgi, golden retriever, dachshund. **Woodland:** squirrel, deer, rabbit, hedgehog, fox, owl, bird, frog. **Nature:** sun, cloud, flowers, leaves, mushroom, rainbow. Seasonal extras unlock over time (§3.8). |
-| Drawer | Opened from a tab on the journal edge, with category tabs. Locked stickers appear as soft silhouettes with a hint ("Write your first reframe to meet this friend"). |
-| Placement | Drag anywhere on either page. Then move, rotate, scale, bring to front, or delete. |
+| Drawer | Opened with **"Decorate"** on the journal's cover band; it takes the calendar's place in the sidebar (D29), with category tabs. *Phase 7:* locked stickers appear as soft silhouettes with a hint ("Write your first reframe to meet this friend"); for now all 30 are available. |
+| Placement | Drag from the drawer onto either page (or click to stick it on the chosen page). Then move (also across the spine), turn, resize, bring to front / send back, or remove, with handles, drawer buttons or the keyboard (arrows, `[` `]`, `-` `+`, Delete, PageUp/PageDown). |
 | Persistence | Position is stored relative to the page (percent x/y, rotation, scale, z-index). |
 | Rendering | Stickers belong to the page, so they **appear as you flip to that page** and turn with it. |
 | Feel | Peel-and-stick animation, white die-cut border, soft shadow. |
@@ -151,7 +152,7 @@ Each **day** holds any number of entries of two types. **Each entry has its own 
 ### 3.6 Washi Tape & Doodles
 - **Washi tape:** a decoration you place like a sticker, but it can be **stretched** to any length and rotated. Patterns include gingham, floral, leaves, polka dots and seasonal designs. Rendered semi-transparent with torn ends.
 - **Doodles (v1 = pencil + eraser):**
-  - **Pencil:** freehand drawing in a few colour-pencil colours and two sizes. Strokes are smoothed with *perfect-freehand* and stored as point arrays, so they stay crisp at any size.
+  - **Pencil:** freehand drawing in six colour-pencil colours and two sizes (fine / bold). Strokes are stored as point arrays in page percentages and drawn as **chunky pixels** joined with pixel lines (D23), so they stay crisp at any size.
   - **Eraser:** erases the parts of strokes it passes over (strokes are split where they're cut), so it feels like a real eraser rather than deleting whole strokes.
   - Undo/redo while drawing. Soft pencil-scratch sound (§3.12).
 - Doodles and tape sit on the same decoration layer as stickers, with shared z-ordering.
@@ -401,8 +402,8 @@ interface LLMProvider {
 | Styling | **Tailwind CSS** + CSS custom properties | Theme and season palettes driven by CSS variables |
 | Animation | **Motion** (formerly Framer Motion) | Springs, drag gestures, bloom, peel, calendar flip, season blending |
 | Book page flip | **react-pageflip** (StPageFlip) | Realistic page curl. Fallback: custom CSS 3D flip if the decoration layer needs more control |
-| Decorations | Motion drag + **react-moveable** (rotate/scale/stretch handles) | Stickers and washi tape |
-| Doodles | **perfect-freehand** | Natural pencil strokes stored as point arrays |
+| Decorations | Custom pointer handling (pointer capture, container-query units) — *built in phase 6 instead of react-moveable* | Stickers and washi tape, with rotate/scale/stretch handles |
+| Doodles | Custom **pixel pencil** on a canvas (Bresenham lines on a 3 px grid) — *instead of perfect-freehand, to match the pixel UI* | Strokes stored as point arrays |
 | Scene animation | Layered **SVG + Motion**; consider **Rive** later for richer character animation | Lightweight, scalable, easy to restyle |
 | Charts (insights) | **Rough.js** + small custom SVG charts | Hand-drawn look instead of corporate charts |
 | Audio | **Web Audio API** synthesis (phase 3); Howler.js for recorded ambient loops later | Instant, asset-free UI and typing sounds; seasonal ambient crossfades in phase 7 |
@@ -514,13 +515,14 @@ ReframeDetail                -- ✅ phase 1 — 1:1 with Entry where type = 'ref
 Tag            id, user_id, name (unique per user, lowercased)
 EntryTag       entry_id, tag_id
 
-Decoration                   -- stickers, washi tape, doodles share one layer
+Decoration                   -- ✅ phase 6 — stickers, washi tape, doodles share one layer
   id, journal_day_id, page_side ('left' | 'right'),
   kind ('sticker' | 'washi' | 'doodle'),
   asset_slug (sticker/washi pattern; null for doodle),
   x_pct, y_pct, rotation_deg, scale, length_pct (washi), z_index,
-  stroke_data (jsonb: points, colour, size — doodle only),
-  created_at
+  stroke_data (jsonb: [{ color, size, points: [x, y, …] }] — doodle only;
+               one doodle row per page side holds all its strokes),
+  created_at, updated_at
 
 StickerUnlock  user_id, sticker_slug, unlocked_at, reason
 Resurfaced     user_id, entry_id, source ('jar' | 'reminder' | 'on_this_day'), shown_at
@@ -530,7 +532,7 @@ MonthlyRecap   user_id, year_month, ai_summary, ai_model, entry_count_at_generat
 AiUsage        user_id, year_month, provider, input_tokens, output_tokens
 ```
 
-Catalogs (stickers, washi patterns, reward rules, prompts, thinking traps) are **static JSON files** in `src/data/`, so new art means adding a file and a JSON line.
+Catalogs (stickers, washi patterns, reward rules, prompts, thinking traps) are **static data files**, so new art means adding a line. Phase 6: the decoration ids live in `backend/src/decorations/catalog.ts` (so the server can reject unknown ones) and their pixel art in `webapp/src/data/stickers.ts` / `washi.ts`, typed so every id must have art.
 
 ### 7.2 Derived values
 - **Day mood** = average of the day's entry moods (reframes use `mood_after`, falling back to `mood_before`). Computed in a query or view, not stored.
@@ -586,7 +588,7 @@ Catalogs (stickers, washi patterns, reward rules, prompts, thinking traps) are *
 | **3. Look & feel + art pass 1** ✅ | Book page-turn over the spine (custom 3D, remembers the last spread so calendar → day turns too), wooden add button, wooden-scroll overflow, paper/felt/wood styling, fonts, flower rating, reduced motion, **UI click and typing sounds** (they make the core experience feel good early) |
 | **4. Seasons & meadow** ✅ | 4-season **pixel-art** meadow behind every page (cabin, pond, mountain, pines; seasons as palette swaps — see ASSETS.md) (colours blend the short way round the year, leaning to the dominant season), particles, 11 animals with idle loops, random events and click reactions with sounds, scene mode (calendar on the tree, book on the blanket), meadow softens while you write, “Hide meadow animals”. **Then: the desk redesign** (D28): sidebar calendar + journal on one screen, pixel-style UI (Tiny5 / VT323, pixel frames, wooden pixel buttons, pixel icons and flowers). *Animal mini-interactions + toy basket stay in phase 7.* |
 | **5. AI reframing** ✅ | `LLMProvider` + local (OpenAI-compatible) / Anthropic / OpenAI adapters (`backend/src/ai/`), "Ask Journey" in the reframe panel (streamed reflection → 2–3 suggested reframes to use/edit/ignore), structured output + Zod validation + one retry + plain-text fallback, in-app crisis check with regional support lines, provider badge, per-provider cloud consent, settings page with "Test connection", monthly cloud token counter + soft cap, AI help saved with the reframe (traps, provider, model, transcript). *Not yet: minimising the panel and draft autosave (§5.1).* |
-| **6. Decorations** | Stickers (drawer, drag/rotate/scale), washi tape, doodles (pencil + eraser), persistence, rendering on flip |
+| **6. Decorations** ✅ | Decorate mode (D29) with the drawer in the sidebar; 30 original pixel stickers with die-cut borders (cats, dogs, woodland, nature) — drag/click to place, move across pages, turn, resize, restack, remove (handles, buttons, keyboard); 8 washi tape patterns, stretchable, torn ends; pixel-pencil doodles in six colours and two sizes with an eraser that cuts strokes, undo/redo; peel / tape / pencil sounds; saved per page (percent positions), shown on the turning pages; restored with the page when deleting its last entry is undone. *Sticker unlocks are phase 7.* |
 | **7. Delight** | Mood garden, sunshine jar, sticker rewards engine, **animal mini-interactions + toy basket**, ambient soundscapes |
 | **8. Reflection & insight** | Tags, full-text search + filters, thinking-trap insights page, monthly recap spread with **live "so far" view** (+ optional AI summary) |
 | **9. Polish** | JSON/PDF export and import, backups, E2E tests, performance pass, production Dockerfile |

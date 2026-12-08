@@ -14,6 +14,8 @@ export type SoundName =
   | 'tick' // soft felt tap for small buttons, calendar days, cards
   | 'pop' // felted flower bloom
   | 'thup' // something removed / stuck down
+  | 'peel' // a sticker peeled off its sheet
+  | 'tape' // a strip of washi tape torn off
   | 'page' // journal page turn
   | 'calendar' // wall-calendar sheet flip
   | 'pencil' // typing: pencil on paper
@@ -171,6 +173,32 @@ const RECIPES: Record<SoundName, Recipe> = {
   thup: (ctx, out, buf) => {
     noise(ctx, out, buf, { type: 'lowpass', freq: 600, q: 0.8, duration: 0.07, gain: 0.35 });
     tone(ctx, out, { freq: 110, freqEnd: 70, duration: 0.08, gain: 0.25 });
+  },
+  peel: (ctx, out, buf) => {
+    // Lifting a sticker off its backing: a short, soft, rising unstick.
+    noise(ctx, out, buf, {
+      type: 'bandpass',
+      freq: 900,
+      freqEnd: 2600,
+      q: 1.2,
+      duration: 0.12,
+      gain: 0.12,
+      attack: 0.03,
+    });
+  },
+  tape: (ctx, out, buf) => {
+    // Tearing washi tape: a few quick, papery crackles.
+    const n = 3 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < n; i++) {
+      noise(ctx, out, buf, {
+        type: 'bandpass',
+        freq: rand(1800, 3000),
+        q: 1.4,
+        duration: rand(0.018, 0.03),
+        gain: rand(0.08, 0.13),
+        at: i * rand(0.025, 0.035),
+      });
+    }
   },
   page: (ctx, out, buf) => {
     // A paper swish that brightens as the page sweeps over, then a soft landing.

@@ -29,6 +29,13 @@
       "when": 1796654938738,
       "tag": "0003_ai_reframing",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796704626049,
+      "tag": "0004_decorations",
+      "breakpoints": true
     }
   ]
 }

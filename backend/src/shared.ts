@@ -41,3 +41,30 @@ export type { AiSettings, AiSettingsPatch } from './ai/settings';
 export type { CrisisKind, CrisisResource } from './ai/safety';
 export type { ConnectionCheck, ProviderId } from './ai/types';
 export type { AiTranscript } from './journal/validation';
+
+// Decorations (phase 6): the catalogs and serialisable types.
+export {
+  MAX_DECORATIONS_PER_DAY,
+  MAX_DOODLE_COORDS,
+  MAX_DOODLE_STROKES,
+  PENCIL_COLORS,
+  PENCIL_SIZES,
+  STICKER_CATEGORIES,
+  STICKER_SLUGS,
+  STICKERS,
+  WASHI_SLUGS,
+} from './decorations/catalog';
+export type {
+  PencilColor,
+  PencilSize,
+  StickerCategory,
+  StickerSlug,
+  WashiSlug,
+} from './decorations/catalog';
+export type { DecorationView, PageSide } from './decorations/types';
+export type {
+  DecorationPatch,
+  DoodleInput,
+  DoodleStroke,
+  NewDecoration,
+} from './decorations/validation';

@@ -129,6 +129,11 @@ export interface SpriteSize {
   h: number;
 }
 
+/** The character grid of a sprite (stickers reuse the meadow animals). */
+export function spriteGrid(name: SpriteName): readonly string[] {
+  return SHAPES[name];
+}
+
 export function spriteSize(name: SpriteName): SpriteSize {
   const rows = SHAPES[name];
   return { w: Math.max(...rows.map((r) => r.length)), h: rows.length };

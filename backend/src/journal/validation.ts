@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { THINKING_TRAP_IDS } from '../ai/thinking-traps';
 import { isIsoDate } from '../dates';
+import { decorationRecordSchema } from '../decorations/validation';
 import { EMOTIONS, MAX_EMOTIONS, MAX_TEXT } from './constants';
 
 export const isoDateSchema = z.string().refine(isIsoDate, 'Not a valid date (YYYY-MM-DD)');
@@ -85,5 +86,7 @@ export const deletedEntrySchema = z.object({
       aiTranscript: aiTranscriptSchema.nullable().default(null),
     })
     .nullable(),
+  /** The page's decorations, when deleting this entry removed its (last) page. */
+  decorations: z.array(decorationRecordSchema).max(200).default([]),
 });
 export type DeletedEntry = z.infer<typeof deletedEntrySchema>;

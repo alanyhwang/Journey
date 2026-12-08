@@ -11,6 +11,7 @@ import {
   type ReframeDetailRow,
   type User,
 } from '../db/schema';
+import { listDecorations, restoreDecorations, snapshotDecorations } from '../decorations/service';
 import { JournalError } from './errors';
 import { dayMood } from './mood';
 import type { EntryView, JournalDayView } from './types';
@@ -165,6 +166,7 @@ export async function getJournalDay(owner: Owner, date: string): Promise<Journal
   ]);
 
   const views = rows.map((r) => toEntryView(r.entry, r.reframe));
+  const decorated = day && views.length > 0 ? await listDecorations(db, day.id) : [];
   return {
     date,
     today,
@@ -173,6 +175,7 @@ export async function getJournalDay(owner: Owner, date: string): Promise<Journal
     gratitude: views.filter((e) => e.type === 'gratitude'),
     reframes: views.filter((e) => e.type === 'reframe'),
     dayMood: dayMood(views),
+    decorations: decorated,
     previousDate: prev?.date ?? null,
     nextDate: next?.date ?? null,
   };
@@ -314,6 +317,7 @@ export async function deleteEntry(owner: Owner, entryId: string): Promise<Delete
             aiTranscript: reframe.aiTranscript ?? null,
           }
         : null,
+      decorations: [],
     };
 
     await tx.delete(entries).where(eq(entries.id, entry.id));
@@ -322,6 +326,8 @@ export async function deleteEntry(owner: Owner, entryId: string): Promise<Delete
       .from(entries)
       .where(eq(entries.journalDayId, entry.journalDayId));
     if (Number(remaining?.n ?? 0) === 0) {
+      // The page goes too, and its decorations with it; keep them so undo can bring them back.
+      snapshot.decorations = await snapshotDecorations(tx, entry.journalDayId);
       await tx.delete(journalDays).where(eq(journalDays.id, entry.journalDayId));
     }
     return snapshot;
@@ -366,6 +372,7 @@ export async function restoreEntry(owner: Owner, snapshot: unknown): Promise<Ent
     }
     // Re-check ownership (the id might belong to someone else's existing entry).
     await findOwnedEntry(tx, owner, data.id);
+    if (inserted.length > 0) await restoreDecorations(tx, dayId, data.decorations);
     return loadEntryView(tx, data.id);
   });
 }

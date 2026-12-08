@@ -19,6 +19,12 @@ export {
   updateReframeEntry,
 } from './journal/service';
 export type { Owner } from './journal/service';
+export {
+  addDecoration,
+  removeDecoration,
+  saveDoodle,
+  updateDecoration,
+} from './decorations/service';
 export { getLastWritten, getMonthSummary } from './journal/calendar';
 export { JournalError, isJournalError } from './journal/errors';
 export type { JournalErrorCode } from './journal/errors';

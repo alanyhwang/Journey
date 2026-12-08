@@ -313,3 +313,31 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* While the decorate drawer is open it takes the calendar's place (the logo stays). */
+[data-desk-sidebar]:has(> [data-decor-slot]:not(:empty)) > :not(:first-child, [data-decor-slot]) {
+  display: none;
+}
+
+/* A sticker or tape just stuck on: lifted, then pressed down (stepped, like the art). */
+@keyframes decor-stick {
+  0% {
+    scale: 1.25;
+    opacity: 0.6;
+  }
+  60% {
+    scale: 0.95;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+.decor-stick {
+  animation: decor-stick 260ms steps(4) both;
+}
+
+/* While the pencil is down its preview canvas shows the page's doodles instead. */
+[data-sketching] > canvas[data-decoration='doodle'] {
+  visibility: hidden;
+}

@@ -1,4 +1,5 @@
 import type { IsoDate } from '../dates';
+import type { DecorationView } from '../decorations/types';
 
 /** Plain, serialisable views returned to the webapp (safe to pass to client components). */
 
@@ -37,6 +38,8 @@ export interface JournalDayView {
   reframes: EntryView[];
   /** Average of rated entries (plan §3.4), 0–5 with one decimal, or null. */
   dayMood: number | null;
+  /** Stickers, washi tape and doodles on this spread (phase 6), bottom of the stack first. */
+  decorations: DecorationView[];
   /** Nearest written days before/after this date, for flipping through the book. */
   previousDate: IsoDate | null;
   nextDate: IsoDate | null;

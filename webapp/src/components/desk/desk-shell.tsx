@@ -230,10 +230,13 @@ export function DeskShell({
     <main className="pointer-events-none grid h-dvh min-w-[1024px] grid-cols-[300px_minmax(0,1fr)] gap-6 py-4 pr-6 pl-4">
       <aside
         aria-label="Sidebar"
+        data-desk-sidebar
         inert={sceneMode}
         className={`wood-scroll flex min-h-0 flex-col gap-3 overflow-x-hidden pr-1 pb-2 ${away('-translate-x-6')} ${sceneMode ? 'pointer-events-none' : 'pointer-events-auto'}`}
       >
         {sidebar}
+        {/* The decorate drawer opens here, in place of the calendar (phase 6). */}
+        <div data-decor-slot className="flex min-h-0 flex-1 flex-col empty:hidden" />
       </aside>
 
       {/* The column itself lets clicks through to the meadow; only the journal catches them. */}
