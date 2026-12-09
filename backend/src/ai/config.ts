@@ -1,5 +1,6 @@
 import type { Env } from '../env';
 import { isLocalUrl } from './local-url';
+import { isSecureLocal, reservedLocalAddress } from './secure-local';
 import type { ProviderId } from './types';
 
 /** What .env says about one provider. API keys stay server-side, in memory only. */
@@ -21,17 +22,23 @@ export const PROVIDER_IDS: readonly ProviderId[] = ['local', 'anthropic', 'opena
 
 export function providerConfigs(env: Env): Record<ProviderId, ProviderConfig> {
   const localUrl = env.LOCAL_LLM_BASE_URL;
+  let localMissing: string | null = localUrl ? null : 'Set LOCAL_LLM_BASE_URL in .env';
+  if (reservedLocalAddress(localUrl)) {
+    if (!isSecureLocal(localUrl))
+      localMissing = 'Use https://local.llm.home:8444/v1 for Secure Local AI.';
+    else if (!env.LOCAL_LLM_API_KEY) localMissing = 'Set LOCAL_LLM_API_KEY in .env';
+  }
   const openaiUrl = env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1';
   return {
     local: {
       id: 'local',
       label: 'Local model',
-      configured: Boolean(localUrl),
-      missing: localUrl ? null : 'Set LOCAL_LLM_BASE_URL in .env',
+      configured: localMissing === null,
+      missing: localMissing,
       baseUrl: localUrl,
       apiKey: env.LOCAL_LLM_API_KEY ?? null,
       model: env.LOCAL_LLM_MODEL ?? null,
-      isLocal: isLocalUrl(localUrl),
+      isLocal: isSecureLocal(localUrl) || isLocalUrl(localUrl),
     },
     anthropic: {
       id: 'anthropic',

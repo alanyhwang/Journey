@@ -1,6 +1,8 @@
 import OpenAI from 'openai';
 import { z } from 'zod';
 
+import { connectionProblem, reservedLocalAddress, secureLocalFetch } from './secure-local';
+
 import {
   AiError,
   providerErrorDetail,
@@ -45,6 +47,9 @@ export class OpenAiCompatibleProvider implements LLMProvider {
     this.isLocal = options.isLocal;
     this.supportsJsonSchema = options.supportsJsonSchema;
     this.client = new OpenAI({
+      ...(options.id === 'local' && reservedLocalAddress(options.baseUrl)
+        ? { fetch: secureLocalFetch, logLevel: 'off' as const }
+        : {}),
       baseURL: options.baseUrl,
       // Local servers usually ignore the key, but the SDK wants one.
       apiKey: options.apiKey ?? 'not-needed',
@@ -60,6 +65,17 @@ export class OpenAiCompatibleProvider implements LLMProvider {
 
   /** SDK errors → gentle AiErrors (most specific first). */
   private toAiError(error: unknown): unknown {
+    if (this.id === 'local' && reservedLocalAddress(this.options.baseUrl)) {
+      if (error instanceof OpenAI.APIConnectionError) {
+        return new AiError('unreachable', connectionProblem(error));
+      }
+      if (error instanceof OpenAI.APIError && error.status !== 401 && error.status !== 403) {
+        return new AiError(
+          'failed',
+          'Local AI request failed (HTTP ' + (error.status ?? 'unknown') + ').',
+        );
+      }
+    }
     if (
       error instanceof OpenAI.AuthenticationError ||
       error instanceof OpenAI.PermissionDeniedError

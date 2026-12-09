@@ -9,6 +9,7 @@
 .idea
 .env
 .env*.local
+.local-ai/
 backups
 coverage
 assets-licensed

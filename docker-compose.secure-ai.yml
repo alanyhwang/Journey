@@ -1,0 +1,12 @@
+# Use with either Journey Compose file. Mount the public CA only.
+services:
+  web:
+    environment:
+      LOCAL_LLM_CA_FILE: /run/journey-ca.crt
+    volumes:
+      - type: bind
+        source: ${USERPROFILE:?Set USERPROFILE to the Windows profile directory}/.local-ai/ca.crt
+        target: /run/journey-ca.crt
+        read_only: true
+        bind:
+          create_host_path: false

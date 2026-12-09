@@ -125,7 +125,7 @@ export function SettingsView({
                 disabled={!p.configured}
                 note={
                   p.configured
-                    ? `${p.isLocal ? 'Stays on your machine' : 'Sent over the internet'}${
+                    ? `${p.isLocal ? 'On your device or private network' : 'Sent over the internet'}${
                         p.defaultModel ? ` · default model ${p.defaultModel}` : ''
                       }`
                     : p.missing

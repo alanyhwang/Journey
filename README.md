@@ -96,6 +96,29 @@ Ollama on another computer (your LAN or Tailscale) works too: make Ollama listen
 
 Then apply it with `docker compose up -d web` (a plain `restart` doesn't re-read `.env`). In **Settings** (wind chime → *AI helper & more settings*) you can switch between configured providers, set the model, **Test connection**, turn the helper off, and set a monthly token cap for cloud use. API keys stay in `.env`; they're never stored in the database or sent to the browser. A crisis check runs in the app before anything is sent to a model (plan §5.6).
 
+### Secure Local AI on the Mac
+
+For the Mac gateway at `https://local.llm.home:8444/v1`, set `LLM_PROVIDER=local`,
+`LOCAL_LLM_BASE_URL`, `LOCAL_LLM_MODEL=gemma4:26b-mlx`, and `LOCAL_LLM_API_KEY`
+in the root `.env`. Journey connects to `192.168.1.88` and verifies the hostname
+`local.llm.home` against the pinned public CA. This address mapping applies only
+to Journey. The gateway uses TLS 1.3, X25519MLKEM768 and ML-DSA-65.
+
+On Windows the backend reads the public CA from `%USERPROFILE%\.local-ai\ca.crt`.
+To mount it read-only in Docker, include the Compose override when starting the web service:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.secure-ai.yml up -d web
+```
+
+For production, use `docker-compose.prod.yml` as the first file and add `--build`.
+The development container can also read a verified public CA from `.local-ai/ca.crt`
+in the project. Git and Docker builds exclude this directory.
+
+**Settings → Test connection** checks model discovery. To test ordinary chat,
+streaming and client cancellation with a synthetic prompt in the development
+container using the read-only mount, run `docker compose exec web node /app/backend/scripts/test-local-ai.mjs`.
+
 ## Your data
 
 - **Backup in the app:** Settings → *Your data* → **Download a backup (JSON)**: every entry, tag, reframe (with its AI help), decoration, unlocked sticker and month note. No API keys (they're never in the database).
