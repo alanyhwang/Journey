@@ -134,4 +134,4 @@ Tests use a separate `journey_test` database and a mock AI server, so they never
 
 </details>
 
-More: [product plan](plan.md) · [style guide and credits](ASSETS.md) · [asset sources and licences](docs/asset-sources.md) · [backend tests](backend/tests/README.md) · [webapp tests](webapp/tests/README.md)
+More: [product plan](docs/plan.md) · [style guide and credits](docs/ASSETS.md) · [asset sources and licences](docs/asset-sources.md) · [backend tests](backend/tests/README.md) · [webapp tests](webapp/tests/README.md)

@@ -476,9 +476,9 @@ journey/
 │  ├─ scripts/                     # backup.ts
 │  └─ tests/                       # unit/, integration/ (journey_test DB), support/
 ├─ docker/                         # Dockerfile.dev, dev-entrypoint.sh
-├─ docs/                           # research notes
+├─ docs/                           # plan.md, ASSETS.md, research notes, README images
 ├─ docker-compose.yml · .env.example · package.json · pnpm-workspace.yaml
-└─ plan.md · ASSETS.md · README.md
+└─ README.md
 ```
 
 ---
@@ -563,7 +563,7 @@ Catalogs (stickers, washi patterns, reward rules, prompts, thinking traps) are *
 
 **Approach:** I'll **draw original SVG art** in a consistent hand-drawn style as the starting asset set, and pull in only **CC0 / openly licensed** textures, fonts and sounds where drawing isn't practical. You can then redraw or tweak anything.
 
-📚 **Detailed source research, licence tiers and the recommended starting kit: [docs/asset-sources.md](docs/asset-sources.md).**
+📚 **Detailed source research, licence tiers and the recommended starting kit: [asset-sources.md](asset-sources.md).**
 
 | Asset group | Source | Notes |
 |---|---|---|

@@ -1,7 +1,7 @@
 # Journey: Asset Sources & Art Strategy
 
 > Research notes (2026-12-07) on where Journey's art, textures, fonts, icons, sounds and animations can come from, plus a recommended mix.
-> Companion to [plan.md §9](../plan.md#9-art--asset-plan). **Always re-check a licence on the asset's own page before adding it**, and record it in `ASSETS.md`.
+> Companion to [plan.md §9](plan.md#9-art--asset-plan). **Always re-check a licence on the asset's own page before adding it**, and record it in `ASSETS.md`.
 
 ---
 
@@ -142,7 +142,7 @@ public/assets/
     freesound/         # CC0 only, one file per sound with its ID in the name
 assets-licensed/       # 🟠 paid / no-redistribution packs, git-ignored
                        # copied into the image at build time or mounted as a volume
-ASSETS.md              # every third-party file: source URL, author, licence, date, changes made
+docs/ASSETS.md         # every third-party file: source URL, author, licence, date, changes made
 ```
 
 - The app shows a **Credits** page (in settings) generated from `ASSETS.md`, which covers CC BY attribution.

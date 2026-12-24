@@ -1,7 +1,7 @@
 # Journey: Style Guide & Asset Credits
 
 The original look was the hand-drawn style tile (https://claude.ai/artifact/Px6DrKsJbdJea2fKks4V16, v0.1, approved 2026-12-07). Since phase 4 the whole app is **pixel style**, matching the pixel-art meadow; colours carried over, shapes, fonts and textures below are the pixel versions.
-Source research and licence tiers: [docs/asset-sources.md](docs/asset-sources.md).
+Source research and licence tiers: [asset-sources.md](asset-sources.md).
 
 ---
 
