@@ -1,29 +1,29 @@
 import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { getDb, type Db } from '../db';
+import { getDb, type DbExecutor } from '../db';
 import { entries, entryTags, journalDays, tags } from '../db/schema';
-import type { Owner } from './service';
-
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
-type Executor = Db | Tx;
+import type { Owner } from '../users/owner';
 
 export const MAX_TAG_LENGTH = 30;
 export const MAX_TAGS_PER_ENTRY = 12;
 
-const TAG_CHARS = /^[\p{L}\p{N}_-]+$/u;
+const TAG_CHARACTERS = /^[\p{L}\p{N}_-]+$/u;
 
 export function normaliseTag(raw: string): string | null {
   const name = raw.trim().replace(/^#+/, '').toLowerCase();
-  if (!name || name.length > MAX_TAG_LENGTH || !TAG_CHARS.test(name)) return null;
+  if (!name || name.length > MAX_TAG_LENGTH || !TAG_CHARACTERS.test(name)) return null;
   return name;
 }
 
+const HASHTAG_NOT_INSIDE_WORD_OR_URL = /(^|[^\p{L}\p{N}_/&#])#([\p{L}\p{N}_-]{1,30})/gu;
+const CONTAINS_LETTER = /\p{L}/u;
+
 export function extractHashtags(text: string): string[] {
   const found: string[] = [];
-  for (const match of text.matchAll(/(^|[^\p{L}\p{N}_/&#])#([\p{L}\p{N}_-]{1,30})/gu)) {
+  for (const match of text.matchAll(HASHTAG_NOT_INSIDE_WORD_OR_URL)) {
     const name = normaliseTag(match[2] ?? '');
-    if (name && /\p{L}/u.test(name)) found.push(name);
+    if (name && CONTAINS_LETTER.test(name)) found.push(name);
   }
   return found;
 }
@@ -41,7 +41,7 @@ export function tagsFor(chips: string[], ...texts: string[]): string[] {
 }
 
 export async function setEntryTags(
-  tx: Executor,
+  tx: DbExecutor,
   owner: Owner,
   entryId: string,
   names: string[],
@@ -63,19 +63,25 @@ export async function setEntryTags(
 }
 
 export async function tagsOfEntries(
-  tx: Executor,
+  tx: DbExecutor,
   entryIds: string[],
 ): Promise<Map<string, string[]>> {
-  const map = new Map<string, string[]>();
-  if (entryIds.length === 0) return map;
+  const namesByEntry = new Map<string, string[]>();
+  if (entryIds.length === 0) return namesByEntry;
   const rows = await tx
     .select({ entryId: entryTags.entryId, name: tags.name })
     .from(entryTags)
     .innerJoin(tags, eq(tags.id, entryTags.tagId))
     .where(inArray(entryTags.entryId, entryIds))
     .orderBy(asc(tags.name));
-  for (const r of rows) map.set(r.entryId, [...(map.get(r.entryId) ?? []), r.name]);
-  return map;
+  for (const { entryId, name } of rows) {
+    namesByEntry.set(entryId, [...(namesByEntry.get(entryId) ?? []), name]);
+  }
+  return namesByEntry;
+}
+
+export async function tagsOfEntry(tx: DbExecutor, entryId: string): Promise<string[]> {
+  return (await tagsOfEntries(tx, [entryId])).get(entryId) ?? [];
 }
 
 export interface TagCount {

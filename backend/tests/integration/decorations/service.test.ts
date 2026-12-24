@@ -10,13 +10,10 @@ import {
   saveDoodle,
   updateDecoration,
 } from '../../../src/decorations/service';
-import { JournalError } from '../../../src/journal/errors';
-import {
-  createGratitudeEntry,
-  deleteEntry,
-  getJournalDay,
-  restoreEntry,
-} from '../../../src/journal/service';
+import { JournalError } from '../../../src/errors';
+import { createGratitudeEntry } from '../../../src/journal/entries';
+import { deleteEntry, restoreEntry } from '../../../src/journal/deleted-entries';
+import { getJournalDay } from '../../../src/journal/journal-day';
 import { createTestUser, resetDb } from '../../support/db';
 
 let user: User;

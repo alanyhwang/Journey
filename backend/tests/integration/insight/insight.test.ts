@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { summarizeMonth } from '../../../src/ai/service';
+import { summarizeMonth } from '../../../src/ai/month-summary';
 import { addDays, monthOf, todayIn } from '../../../src/dates';
 import type { User } from '../../../src/db/schema';
 import { getInsights } from '../../../src/journal/insights';
@@ -9,11 +9,10 @@ import { searchEntries } from '../../../src/journal/search';
 import {
   createGratitudeEntry,
   createReframeEntry,
-  deleteEntry,
-  getJournalDay,
-  restoreEntry,
   updateGratitudeEntry,
-} from '../../../src/journal/service';
+} from '../../../src/journal/entries';
+import { deleteEntry, restoreEntry } from '../../../src/journal/deleted-entries';
+import { getJournalDay } from '../../../src/journal/journal-day';
 import { listTags } from '../../../src/journal/tags';
 import { createTestUser, resetDb } from '../../support/db';
 import { MOCK_SUMMARY, startMockLlm, type MockLlm } from '../../support/mock-llm.mjs';

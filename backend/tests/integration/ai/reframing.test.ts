@@ -1,21 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import {
-  getAiStatus,
-  reflectOnMoment,
-  suggestReframes,
-  testAiConnection,
-  type ReflectEvent,
-} from '../../../src/ai/service';
+import { getAiStatus, testAiConnection } from '../../../src/ai/status';
+import { reflectOnMoment, suggestReframes, type ReflectEvent } from '../../../src/ai/reframing';
 import { recordCloudConsent, updateAiSettings } from '../../../src/ai/settings';
 import { getMonthUsage, recordUsage } from '../../../src/ai/usage';
 import type { User } from '../../../src/db/schema';
-import {
-  createReframeEntry,
-  deleteEntry,
-  getJournalDay,
-  restoreEntry,
-} from '../../../src/journal/service';
+import { createReframeEntry } from '../../../src/journal/entries';
+import { deleteEntry, restoreEntry } from '../../../src/journal/deleted-entries';
+import { getJournalDay } from '../../../src/journal/journal-day';
 import { createTestUser, resetDb } from '../../support/db';
 import {
   MOCK_MODEL,

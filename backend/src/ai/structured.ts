@@ -3,6 +3,8 @@ import type { z } from 'zod';
 import { JSON_RETRY_MESSAGE } from './prompts';
 import type { ChatRequest, LLMProvider, StructuredCompletion, Usage } from './types';
 
+const MAX_PROMPTED_ATTEMPTS = 2;
+
 export function extractJson(text: string): unknown {
   const unfenced = text.replace(/```(?:json)?/gi, '');
   const start = unfenced.indexOf('{');
@@ -48,7 +50,7 @@ export async function generateJson<T>(
     { role: 'user' as const, content: `${last?.content ?? ''}\n\n${options.jsonInstruction}` },
   ];
   let text = '';
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 1; attempt <= MAX_PROMPTED_ATTEMPTS; attempt++) {
     const reply = await provider.streamChat({ ...request, messages }, () => {});
     usage = addUsage(usage, reply.usage);
     text = reply.text;

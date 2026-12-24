@@ -12,6 +12,10 @@ export const INTERACTIONS = [
 ] as const;
 export type InteractionKind = (typeof INTERACTIONS)[number];
 
+export function isInteractionKind(kind: string): kind is InteractionKind {
+  return (INTERACTIONS as readonly string[]).includes(kind);
+}
+
 export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
 
 export type RewardStat =
@@ -183,13 +187,13 @@ export const REWARD_RULES: readonly RewardRule[] = [
 ];
 
 export function seasonOfMonth(month: number, hemisphere: 'northern' | 'southern'): Season {
-  const m = hemisphere === 'southern' ? ((month + 5) % 12) + 1 : month;
-  if (m === 12 || m <= 2) return 'winter';
-  if (m <= 5) return 'spring';
-  if (m <= 8) return 'summer';
+  const northernMonth = hemisphere === 'southern' ? ((month + 5) % 12) + 1 : month;
+  if (northernMonth === 12 || northernMonth <= 2) return 'winter';
+  if (northernMonth <= 5) return 'spring';
+  if (northernMonth <= 8) return 'summer';
   return 'autumn';
 }
 
 export function metRules(stats: Partial<Record<RewardStat, number>>): RewardRule[] {
-  return REWARD_RULES.filter((r) => (stats[r.when.stat] ?? 0) >= r.when.atLeast);
+  return REWARD_RULES.filter(({ when }) => (stats[when.stat] ?? 0) >= when.atLeast);
 }

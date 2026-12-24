@@ -6,16 +6,15 @@ import { todayIn } from '../../../src/dates';
 import type { User } from '../../../src/db/schema';
 import { createTestUser, resetDb } from '../../support/db';
 import { syncBrowserTimezone } from '../../../src/users/timezone';
-import { JournalError } from '../../../src/journal/errors';
+import { JournalError } from '../../../src/errors';
 import {
   createGratitudeEntry,
   createReframeEntry,
-  deleteEntry,
-  getJournalDay,
-  restoreEntry,
   updateGratitudeEntry,
   updateReframeEntry,
-} from '../../../src/journal/service';
+} from '../../../src/journal/entries';
+import { deleteEntry, restoreEntry } from '../../../src/journal/deleted-entries';
+import { getJournalDay } from '../../../src/journal/journal-day';
 
 function shift(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`);

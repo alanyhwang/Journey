@@ -6,7 +6,7 @@ import { addDays, monthOf, todayIn } from '../../../src/dates';
 import type { User } from '../../../src/db/schema';
 import { addDecoration } from '../../../src/decorations/service';
 import { getGarden } from '../../../src/journal/garden';
-import { createGratitudeEntry, createReframeEntry } from '../../../src/journal/service';
+import { createGratitudeEntry, createReframeEntry } from '../../../src/journal/entries';
 import { openSunshineJar } from '../../../src/reminders/sunshine';
 import { countInteraction, getRewards, markRewardsSeen } from '../../../src/rewards/service';
 import { createTestUser, resetDb } from '../../support/db';

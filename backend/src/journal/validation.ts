@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { providerIdSchema } from '../ai/provider-id';
 import { THINKING_TRAP_IDS } from '../ai/thinking-traps';
 import { isIsoDate } from '../dates';
 import { decorationRecordSchema } from '../decorations/validation';
@@ -9,6 +10,8 @@ import { tagListSchema } from './tags';
 export const isoDateSchema = z.string().refine(isIsoDate, 'Not a valid date (YYYY-MM-DD)');
 
 export const moodSchema = z.number().int().min(0).max(5).nullable();
+
+const withoutDuplicates = <T>(values: T[]): T[] => [...new Set(values)];
 
 const requiredText = (label: string) =>
   z
@@ -27,8 +30,6 @@ export const gratitudeInputSchema = z.object({
 });
 export type GratitudeInput = z.input<typeof gratitudeInputSchema>;
 
-export const aiProviderSchema = z.enum(['local', 'anthropic', 'openai']);
-
 export const aiTranscriptSchema = z
   .array(
     z.object({
@@ -41,21 +42,13 @@ export type AiTranscript = z.infer<typeof aiTranscriptSchema>;
 
 export const reframeInputSchema = z.object({
   situation: requiredText('The situation'),
-  emotions: z
-    .array(z.enum(EMOTIONS))
-    .max(MAX_EMOTIONS)
-    .default([])
-    .transform((list) => [...new Set(list)]),
+  emotions: z.array(z.enum(EMOTIONS)).max(MAX_EMOTIONS).default([]).transform(withoutDuplicates),
   automaticThought: optionalText('The thought').default(''),
   finalReframe: optionalText('The reframe').default(''),
   moodBefore: moodSchema.default(null),
   moodAfter: moodSchema.default(null),
-  thinkingTraps: z
-    .array(z.enum(THINKING_TRAP_IDS))
-    .max(6)
-    .default([])
-    .transform((list) => [...new Set(list)]),
-  aiProvider: aiProviderSchema.nullable().default(null),
+  thinkingTraps: z.array(z.enum(THINKING_TRAP_IDS)).max(6).default([]).transform(withoutDuplicates),
+  aiProvider: providerIdSchema.nullable().default(null),
   aiModel: z.string().trim().max(200).nullable().default(null),
   aiTranscript: aiTranscriptSchema.nullable().default(null),
   tags: tagListSchema,
@@ -79,7 +72,7 @@ export const deletedEntrySchema = z.object({
       moodBefore: moodSchema,
       moodAfter: moodSchema,
       status: z.enum(['draft', 'complete']),
-      aiProvider: aiProviderSchema.nullable().default(null),
+      aiProvider: providerIdSchema.nullable().default(null),
       aiModel: z.string().max(200).nullable().default(null),
       aiTranscript: aiTranscriptSchema.nullable().default(null),
     })

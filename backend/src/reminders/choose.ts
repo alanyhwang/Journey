@@ -13,6 +13,8 @@ export type ReminderPick =
   | { candidate: ReminderCandidate; kind: 'on_this_day'; span: AnniversarySpan }
   | { candidate: ReminderCandidate; kind: 'reminder' };
 
+const HAPPY_MOOD = 4;
+
 export function anniversaryDates(today: IsoDate): [AnniversarySpan, IsoDate][] {
   return [
     ['year', addMonths(today, -12)],
@@ -22,7 +24,7 @@ export function anniversaryDates(today: IsoDate): [AnniversarySpan, IsoDate][] {
 }
 
 export function anniversarySpan(date: IsoDate, today: IsoDate): AnniversarySpan | null {
-  return anniversaryDates(today).find(([, d]) => d === date)?.[0] ?? null;
+  return anniversaryDates(today).find(([, anniversary]) => anniversary === date)?.[0] ?? null;
 }
 
 export function chooseReminder(
@@ -32,14 +34,18 @@ export function chooseReminder(
   random: () => number = Math.random,
 ): ReminderPick | null {
   const pick = <T>(list: T[]): T => list[Math.floor(random() * list.length)] as T;
-  const eligible = candidates.filter((c) => c.date < today && !recentlyShown.has(c.entryId));
+  const eligible = candidates.filter(
+    ({ date, entryId }) => date < today && !recentlyShown.has(entryId),
+  );
 
   for (const [span, date] of anniversaryDates(today)) {
-    const hits = eligible.filter((c) => c.date === date);
-    if (hits.length > 0) return { candidate: pick(hits), kind: 'on_this_day', span };
+    const fromThatDay = eligible.filter((candidate) => candidate.date === date);
+    if (fromThatDay.length > 0) {
+      return { candidate: pick(fromThatDay), kind: 'on_this_day', span };
+    }
   }
 
-  const happy = eligible.filter((c) => (c.moodRating ?? 0) >= 4);
+  const happy = eligible.filter(({ moodRating }) => (moodRating ?? 0) >= HAPPY_MOOD);
   if (happy.length > 0) return { candidate: pick(happy), kind: 'reminder' };
   if (eligible.length > 0) return { candidate: pick(eligible), kind: 'reminder' };
   return null;

@@ -2,10 +2,10 @@ import { and, eq, sql } from 'drizzle-orm';
 
 import { monthOf, todayIn } from '../dates';
 import { getDb } from '../db';
-import { aiUsage, type User } from '../db/schema';
-import type { ProviderId, Usage } from './types';
-
-type Owner = Pick<User, 'id' | 'timezone'>;
+import { aiUsage } from '../db/schema';
+import type { Owner } from '../users/owner';
+import type { ProviderId } from './provider-id';
+import type { Usage } from './types';
 
 export interface MonthUsage {
   yearMonth: string;

@@ -4,7 +4,8 @@ import { addDays, todayIn, type IsoDate } from '../dates';
 import { getDb } from '../db';
 import { entries, journalDays, reframeDetails } from '../db/schema';
 import { THINKING_TRAPS, type ThinkingTrapId } from '../ai/thinking-traps';
-import type { Owner } from './service';
+import type { Owner } from '../users/owner';
+import { averageToOneDecimal, moodLift } from './mood';
 
 export interface BestReframe {
   entryId: string;
@@ -36,7 +37,9 @@ export interface InsightsView {
 }
 
 const WINDOW_DAYS = 90;
-const BEST = 3;
+const MAX_BEST_REFRAMES = 3;
+const MAX_TRENDS = 4;
+const LIFT_WHEN_UNRATED = -99;
 
 export interface ReframeForInsight {
   entryId: string;
@@ -49,26 +52,39 @@ export interface ReframeForInsight {
   traps: string[];
 }
 
-const liftOf = (r: Pick<ReframeForInsight, 'moodBefore' | 'moodAfter'>) =>
-  r.moodBefore !== null && r.moodAfter !== null ? r.moodAfter - r.moodBefore : null;
+const lowercaseFirst = (name: string) => name.charAt(0).toLowerCase() + name.slice(1);
+
+function describeTrend({ name, recent, earlier }: TrapInsight): string | null {
+  if (earlier >= 2 && recent < earlier) {
+    return `You’ve caught yourself in ${lowercaseFirst(name)} less often lately 🌱`;
+  }
+  if (recent >= 2 && recent > earlier) {
+    return `${name} has come up more lately. Noticing it is the first step.`;
+  }
+  return null;
+}
 
 export function buildInsights(rows: ReframeForInsight[], today: IsoDate): InsightsView {
   const recentFrom = addDays(today, -WINDOW_DAYS + 1);
   const earlierFrom = addDays(today, -2 * WINDOW_DAYS + 1);
-  const lifts = rows.map(liftOf).filter((l): l is number => l !== null);
+  const lifts = rows.map(moodLift).filter((lift) => lift !== null);
 
   const insights: TrapInsight[] = THINKING_TRAPS.map((trap) => {
     const mine = rows.filter((r) => r.traps.includes(trap.id));
     const best = mine
       .filter((r) => r.complete && r.reframe.trim())
-      .sort((a, b) => (liftOf(b) ?? -99) - (liftOf(a) ?? -99) || b.date.localeCompare(a.date))
-      .slice(0, BEST)
+      .sort(
+        (a, b) =>
+          (moodLift(b) ?? LIFT_WHEN_UNRATED) - (moodLift(a) ?? LIFT_WHEN_UNRATED) ||
+          b.date.localeCompare(a.date),
+      )
+      .slice(0, MAX_BEST_REFRAMES)
       .map((r) => ({
         entryId: r.entryId,
         date: r.date,
         thought: r.thought,
         reframe: r.reframe,
-        lift: liftOf(r),
+        lift: moodLift(r),
       }));
     return {
       id: trap.id,
@@ -82,30 +98,18 @@ export function buildInsights(rows: ReframeForInsight[], today: IsoDate): Insigh
     };
   });
 
-  const trends: string[] = [];
-  for (const t of insights) {
-    if (t.earlier >= 2 && t.recent < t.earlier) {
-      trends.push(`You’ve caught yourself in ${lower(t.name)} less often lately 🌱`);
-    } else if (t.recent >= 2 && t.recent > t.earlier) {
-      trends.push(`${t.name} has come up more lately. Noticing it is the first step.`);
-    }
-  }
+  const trends = insights.map(describeTrend).filter((trend) => trend !== null);
 
   return {
     today,
     reframes: rows.length,
     completeReframes: rows.filter((r) => r.complete).length,
-    averageLift:
-      lifts.length > 0
-        ? Math.round((lifts.reduce((a, b) => a + b, 0) / lifts.length) * 10) / 10
-        : null,
+    averageLift: averageToOneDecimal(lifts),
     noticed: insights.filter((t) => t.count > 0).sort((a, b) => b.count - a.count),
     others: insights.filter((t) => t.count === 0),
-    trends: trends.slice(0, 4),
+    trends: trends.slice(0, MAX_TRENDS),
   };
 }
-
-const lower = (name: string) => name.charAt(0).toLowerCase() + name.slice(1);
 
 export async function getInsights(owner: Owner): Promise<InsightsView> {
   const rows = await getDb()

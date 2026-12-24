@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 
-export type ProviderId = 'local' | 'anthropic' | 'openai';
+import type { ProviderId } from './provider-id';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -73,11 +73,14 @@ export function isAiError(error: unknown): error is AiError {
   return error instanceof AiError;
 }
 
+const MAX_ERROR_DETAIL_LENGTH = 300;
+
 export function providerErrorDetail(body: unknown): string | null {
   if (!body || typeof body !== 'object') return null;
   const outer = body as { error?: unknown; message?: unknown };
   const inner =
     outer.error && typeof outer.error === 'object' ? (outer.error as { message?: unknown }) : null;
   const message = inner?.message ?? outer.message;
-  return typeof message === 'string' && message.trim() ? message.trim().slice(0, 300) : null;
+  if (typeof message !== 'string' || !message.trim()) return null;
+  return message.trim().slice(0, MAX_ERROR_DETAIL_LENGTH);
 }

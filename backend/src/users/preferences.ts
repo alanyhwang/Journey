@@ -2,8 +2,9 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { getDb } from '../db';
-import { settings, type User } from '../db/schema';
-import { JournalError } from '../journal/errors';
+import { settings } from '../db/schema';
+import { parseInput } from '../validation';
+import type { OwnerId } from './owner';
 
 export interface Preferences {
   uiSoundEnabled: boolean;
@@ -48,9 +49,7 @@ export const preferencesPatchSchema = z
   .strict();
 export type PreferencesPatch = z.infer<typeof preferencesPatchSchema>;
 
-type Owner = Pick<User, 'id'>;
-
-const columns = {
+const preferenceColumns = {
   uiSoundEnabled: settings.uiSoundEnabled,
   uiVolume: settings.uiVolume,
   typingSoundEnabled: settings.typingSoundEnabled,
@@ -63,23 +62,22 @@ const columns = {
   natureVolume: settings.natureVolume,
 };
 
-export async function getPreferences(owner: Owner): Promise<Preferences> {
+export async function getPreferences(owner: OwnerId): Promise<Preferences> {
   const [row] = await getDb()
-    .select(columns)
+    .select(preferenceColumns)
     .from(settings)
     .where(eq(settings.userId, owner.id))
     .limit(1);
   return row ?? DEFAULT_PREFERENCES;
 }
 
-export async function updatePreferences(owner: Owner, patch: unknown): Promise<Preferences> {
-  const parsed = preferencesPatchSchema.safeParse(patch);
-  if (!parsed.success) throw JournalError.fromZod(parsed.error);
-  if (Object.keys(parsed.data).length > 0) {
+export async function updatePreferences(owner: OwnerId, patch: unknown): Promise<Preferences> {
+  const changes = parseInput(preferencesPatchSchema, patch);
+  if (Object.keys(changes).length > 0) {
     await getDb()
       .insert(settings)
-      .values({ userId: owner.id, ...parsed.data })
-      .onConflictDoUpdate({ target: settings.userId, set: parsed.data });
+      .values({ userId: owner.id, ...changes })
+      .onConflictDoUpdate({ target: settings.userId, set: changes });
   }
   return getPreferences(owner);
 }

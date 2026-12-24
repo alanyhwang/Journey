@@ -93,26 +93,34 @@ export interface MonthEntryForSummary {
   reframe: string | null;
 }
 
-const ENTRY_CHARS = 300;
-const TOTAL_CHARS = 7000;
+const MAX_ENTRY_CHARS = 300;
+const MAX_JOURNAL_CHARS = 7000;
 
-const clip = (text: string, n: number) =>
-  text.length > n ? `${text.slice(0, n - 1).trimEnd()}…` : text;
+const clip = (text: string) =>
+  text.length > MAX_ENTRY_CHARS ? `${text.slice(0, MAX_ENTRY_CHARS - 1).trimEnd()}…` : text;
 
-export function summaryMessages(monthTitle: string, list: MonthEntryForSummary[]): ChatMessage[] {
-  const lines: string[] = [];
+function describeEntry({ date, type, body, reframe }: MonthEntryForSummary): string {
+  if (type === 'gratitude') return `${date} · grateful for: ${clip(body)}`;
+  const kinderView = reframe ? ` → kinder view: ${clip(reframe)}` : '';
+  return `${date} · hard moment: ${clip(body)}${kinderView}`;
+}
+
+function takeWithinLimit(lines: string[], maxChars: number): string[] {
+  const kept: string[] = [];
   let used = 0;
-  for (const e of list) {
-    const line =
-      e.type === 'gratitude'
-        ? `${e.date} · grateful for: ${clip(e.body, ENTRY_CHARS)}`
-        : `${e.date} · hard moment: ${clip(e.body, ENTRY_CHARS)}${
-            e.reframe ? ` → kinder view: ${clip(e.reframe, ENTRY_CHARS)}` : ''
-          }`;
-    if (used + line.length > TOTAL_CHARS) break;
-    lines.push(line);
+  for (const line of lines) {
+    if (used + line.length > maxChars) break;
+    kept.push(line);
     used += line.length;
   }
+  return kept;
+}
+
+export function summaryMessages(
+  monthTitle: string,
+  written: MonthEntryForSummary[],
+): ChatMessage[] {
+  const lines = takeWithinLimit(written.map(describeEntry), MAX_JOURNAL_CHARS);
   return [
     {
       role: 'user',

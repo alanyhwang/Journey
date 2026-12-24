@@ -31,16 +31,13 @@ export type { Preferences, PreferencesPatch } from './users/preferences';
 
 export { THINKING_TRAPS, thinkingTrap } from './ai/thinking-traps';
 export type { ThinkingTrapId } from './ai/thinking-traps';
-export type {
-  AiProviderOption,
-  AiStatus,
-  CrisisInfo,
-  ReflectEvent,
-  SuggestionResult,
-} from './ai/service';
+export type { AiProviderOption, AiStatus } from './ai/status';
+export type { CrisisInfo } from './ai/crisis';
+export type { ReflectEvent, SuggestionResult } from './ai/reframing';
 export type { AiSettings, AiSettingsPatch } from './ai/settings';
 export type { CrisisKind, CrisisResource } from './ai/safety';
-export type { ConnectionCheck, ProviderId } from './ai/types';
+export type { ConnectionCheck } from './ai/types';
+export type { ProviderId } from './ai/provider-id';
 export type { AiTranscript } from './journal/validation';
 
 export {
@@ -79,6 +76,7 @@ export type { TagCount } from './journal/tags';
 export type { SearchInput, SearchResult, SearchView } from './journal/search';
 export type { BestReframe, InsightsView, TrapInsight } from './journal/insights';
 export type { MonthRecap, RecapSummary } from './journal/recap';
-export type { SummaryResult } from './ai/service';
+export type { SummaryResult } from './ai/month-summary';
 
-export type { ImportSummary, JournalExport } from './data/backup';
+export type { ImportSummary } from './data/import-journal';
+export type { JournalExport } from './data/export-format';

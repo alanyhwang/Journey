@@ -2,11 +2,10 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { getDb } from '../db';
-import { settings, type User } from '../db/schema';
-import { JournalError } from '../journal/errors';
-import type { ProviderId } from './types';
-
-type Owner = Pick<User, 'id'>;
+import { settings } from '../db/schema';
+import type { OwnerId } from '../users/owner';
+import { parseInput } from '../validation';
+import { providerIdSchema, toProviderId, type ProviderId } from './provider-id';
 
 export interface AiSettings {
   enabled: boolean;
@@ -26,28 +25,23 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   monthlyTokenCap: null,
 };
 
-const providerSchema = z.enum(['local', 'anthropic', 'openai']);
-
 export const aiSettingsPatchSchema = z
   .object({
     enabled: z.boolean(),
-    provider: providerSchema.nullable(),
+    provider: providerIdSchema.nullable(),
     model: z
       .string()
       .trim()
       .max(200)
       .nullable()
-      .transform((v) => (v ? v : null)),
+      .transform((model) => model || null),
     monthlyTokenCap: z.number().int().min(1_000).max(1_000_000_000).nullable(),
   })
   .partial()
   .strict();
 export type AiSettingsPatch = z.input<typeof aiSettingsPatchSchema>;
 
-const asProvider = (v: string | null): ProviderId | null =>
-  v === 'local' || v === 'anthropic' || v === 'openai' ? v : null;
-
-export async function getAiSettings(owner: Owner): Promise<AiSettings> {
+export async function getAiSettings(owner: OwnerId): Promise<AiSettings> {
   const [row] = await getDb()
     .select({
       enabled: settings.aiEnabled,
@@ -63,42 +57,43 @@ export async function getAiSettings(owner: Owner): Promise<AiSettings> {
   if (!row) return DEFAULT_AI_SETTINGS;
   return {
     enabled: row.enabled,
-    provider: asProvider(row.provider),
+    provider: toProviderId(row.provider),
     model: row.model,
-    consentProvider: asProvider(row.consentProvider),
+    consentProvider: toProviderId(row.consentProvider),
     consentedAt: row.consentedAt?.toISOString() ?? null,
     monthlyTokenCap: row.monthlyTokenCap,
   };
 }
 
-export async function updateAiSettings(owner: Owner, patch: unknown): Promise<AiSettings> {
-  const parsed = aiSettingsPatchSchema.safeParse(patch);
-  if (!parsed.success) throw JournalError.fromZod(parsed.error);
-  const data = parsed.data;
-  const current = await getAiSettings(owner);
+type SettingsColumns = Partial<Omit<typeof settings.$inferInsert, 'userId'>>;
 
-  const values: Partial<typeof settings.$inferInsert> = {};
-  if (data.enabled !== undefined) values.aiEnabled = data.enabled;
-  if (data.provider !== undefined) {
-    values.aiProvider = data.provider;
-    if (data.provider !== current.provider && data.model === undefined) values.aiModel = null;
-  }
-  if (data.model !== undefined) values.aiModel = data.model;
-  if (data.monthlyTokenCap !== undefined) values.monthlyTokenCap = data.monthlyTokenCap;
-
-  if (Object.keys(values).length > 0) {
-    await getDb()
-      .insert(settings)
-      .values({ userId: owner.id, ...values })
-      .onConflictDoUpdate({ target: settings.userId, set: values });
-  }
-  return getAiSettings(owner);
-}
-
-export async function recordCloudConsent(owner: Owner, provider: ProviderId): Promise<void> {
-  const values = { cloudAiConsentProvider: provider, cloudAiConsentedAt: new Date() };
+async function upsertSettings(owner: OwnerId, values: SettingsColumns): Promise<void> {
   await getDb()
     .insert(settings)
     .values({ userId: owner.id, ...values })
     .onConflictDoUpdate({ target: settings.userId, set: values });
+}
+
+export async function updateAiSettings(owner: OwnerId, patch: unknown): Promise<AiSettings> {
+  const changes = parseInput(aiSettingsPatchSchema, patch);
+  const current = await getAiSettings(owner);
+
+  const values: SettingsColumns = {};
+  if (changes.enabled !== undefined) values.aiEnabled = changes.enabled;
+  if (changes.provider !== undefined) values.aiProvider = changes.provider;
+  if (changes.monthlyTokenCap !== undefined) values.monthlyTokenCap = changes.monthlyTokenCap;
+
+  const switchesProvider = changes.provider !== undefined && changes.provider !== current.provider;
+  if (changes.model !== undefined) values.aiModel = changes.model;
+  else if (switchesProvider) values.aiModel = null;
+
+  if (Object.keys(values).length > 0) await upsertSettings(owner, values);
+  return getAiSettings(owner);
+}
+
+export async function recordCloudConsent(owner: OwnerId, provider: ProviderId): Promise<void> {
+  await upsertSettings(owner, {
+    cloudAiConsentProvider: provider,
+    cloudAiConsentedAt: new Date(),
+  });
 }

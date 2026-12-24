@@ -1,6 +1,6 @@
 import { and, count, countDistinct, eq, inArray, isNull, sql } from 'drizzle-orm';
 
-import { getDb, type Db } from '../db';
+import { getDb, type DbExecutor } from '../db';
 import {
   entries,
   interactionCounts,
@@ -10,10 +10,10 @@ import {
   users,
 } from '../db/schema';
 import { STICKER_SLUGS, STICKERS, type StickerSlug } from '../decorations/catalog';
-import { JournalError } from '../journal/errors';
-import type { Owner } from '../journal/service';
+import { JournalError } from '../errors';
+import type { Owner } from '../users/owner';
 import {
-  INTERACTIONS,
+  isInteractionKind,
   metRules,
   REWARD_RULES,
   seasonOfMonth,
@@ -22,109 +22,142 @@ import {
   type RewardStat,
 } from './rules';
 
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
-type Executor = Db | Tx;
-
 export interface RewardsView {
   unlocked: StickerSlug[];
   locked: { slug: StickerSlug; hint: string }[];
   fresh: { slug: StickerSlug; note: string }[];
 }
 
-const isSticker = (s: string): s is StickerSlug => s in STICKERS;
+const isStickerSlug = (slug: string): slug is StickerSlug => slug in STICKERS;
 
-async function rewardStats(tx: Executor, owner: Owner) {
-  const mine = eq(journalDays.userId, owner.id);
-  const [[totals], [complete], seasonRows, [backfills], interactions, [user]] = await Promise.all([
-    tx
-      .select({
-        entries: count(entries.id),
-        gratitude: sql<number>`count(*) filter (where ${entries.type} = 'gratitude')`,
-        days: countDistinct(journalDays.id),
-      })
-      .from(entries)
-      .innerJoin(journalDays, eq(journalDays.id, entries.journalDayId))
-      .where(mine),
-    tx
-      .select({ n: count() })
-      .from(reframeDetails)
-      .innerJoin(entries, eq(entries.id, reframeDetails.entryId))
-      .innerJoin(journalDays, eq(journalDays.id, entries.journalDayId))
-      .where(and(mine, eq(reframeDetails.status, 'complete'))),
-    tx
-      .selectDistinct({ month: sql<number>`extract(month from ${journalDays.date})::int` })
-      .from(journalDays)
-      .innerJoin(entries, eq(entries.journalDayId, journalDays.id))
-      .where(mine),
-    tx
-      .select({ n: count() })
-      .from(entries)
-      .innerJoin(journalDays, eq(journalDays.id, entries.journalDayId))
-      .where(
-        and(
-          mine,
-          sql`(${entries.createdAt} at time zone ${owner.timezone})::date > ${journalDays.date}`,
-        ),
-      ),
-    tx
-      .select({ kind: interactionCounts.kind, count: interactionCounts.count })
-      .from(interactionCounts)
-      .where(eq(interactionCounts.userId, owner.id)),
-    tx.select({ hemisphere: users.hemisphere }).from(users).where(eq(users.id, owner.id)),
-  ]);
-
-  const stats: Partial<Record<RewardStat, number>> = {
+async function countWriting(tx: DbExecutor, owner: Owner) {
+  const [totals] = await tx
+    .select({
+      entries: count(entries.id),
+      gratitude: sql<number>`count(*) filter (where ${entries.type} = 'gratitude')`,
+      writtenDays: countDistinct(journalDays.id),
+    })
+    .from(entries)
+    .innerJoin(journalDays, eq(journalDays.id, entries.journalDayId))
+    .where(eq(journalDays.userId, owner.id));
+  return {
     entries: Number(totals?.entries ?? 0),
     gratitude: Number(totals?.gratitude ?? 0),
-    writtenDays: Number(totals?.days ?? 0),
-    reframesComplete: Number(complete?.n ?? 0),
-    backfills: Number(backfills?.n ?? 0),
+    writtenDays: Number(totals?.writtenDays ?? 0),
   };
-  for (const { month } of seasonRows) {
-    const key = `season:${seasonOfMonth(Number(month), user?.hemisphere ?? 'northern')}` as const;
-    stats[key] = (stats[key] ?? 0) + 1;
+}
+
+async function countCompleteReframes(tx: DbExecutor, owner: Owner): Promise<number> {
+  const [row] = await tx
+    .select({ total: count() })
+    .from(reframeDetails)
+    .innerJoin(entries, eq(entries.id, reframeDetails.entryId))
+    .innerJoin(journalDays, eq(journalDays.id, entries.journalDayId))
+    .where(and(eq(journalDays.userId, owner.id), eq(reframeDetails.status, 'complete')));
+  return row?.total ?? 0;
+}
+
+async function countEntriesWrittenAfterTheirDay(tx: DbExecutor, owner: Owner): Promise<number> {
+  const [row] = await tx
+    .select({ total: count() })
+    .from(entries)
+    .innerJoin(journalDays, eq(journalDays.id, entries.journalDayId))
+    .where(
+      and(
+        eq(journalDays.userId, owner.id),
+        sql`(${entries.createdAt} at time zone ${owner.timezone})::date > ${journalDays.date}`,
+      ),
+    );
+  return row?.total ?? 0;
+}
+
+async function findWrittenMonths(tx: DbExecutor, owner: Owner): Promise<number[]> {
+  const rows = await tx
+    .selectDistinct({ month: sql<number>`extract(month from ${journalDays.date})::int` })
+    .from(journalDays)
+    .innerJoin(entries, eq(entries.journalDayId, journalDays.id))
+    .where(eq(journalDays.userId, owner.id));
+  return rows.map((row) => Number(row.month));
+}
+
+async function findInteractions(tx: DbExecutor, owner: Owner) {
+  return tx
+    .select({ kind: interactionCounts.kind, count: interactionCounts.count })
+    .from(interactionCounts)
+    .where(eq(interactionCounts.userId, owner.id));
+}
+
+async function findHemisphere(tx: DbExecutor, owner: Owner) {
+  const [user] = await tx
+    .select({ hemisphere: users.hemisphere })
+    .from(users)
+    .where(eq(users.id, owner.id));
+  return user?.hemisphere ?? 'northern';
+}
+
+async function collectRewardStats(
+  tx: DbExecutor,
+  owner: Owner,
+): Promise<Partial<Record<RewardStat, number>>> {
+  const [writing, reframesComplete, backfills, writtenMonths, interactions, hemisphere] =
+    await Promise.all([
+      countWriting(tx, owner),
+      countCompleteReframes(tx, owner),
+      countEntriesWrittenAfterTheirDay(tx, owner),
+      findWrittenMonths(tx, owner),
+      findInteractions(tx, owner),
+      findHemisphere(tx, owner),
+    ]);
+
+  const stats: Partial<Record<RewardStat, number>> = { ...writing, reframesComplete, backfills };
+  for (const month of writtenMonths) {
+    const seasonStat = `season:${seasonOfMonth(month, hemisphere)}` as const;
+    stats[seasonStat] = (stats[seasonStat] ?? 0) + 1;
   }
-  for (const row of interactions) stats[`interaction:${row.kind as InteractionKind}`] = row.count;
+  for (const interaction of interactions) {
+    stats[`interaction:${interaction.kind as InteractionKind}`] = interaction.count;
+  }
   return stats;
 }
 
-export async function checkRewards(owner: Owner, tx: Executor = getDb()): Promise<StickerSlug[]> {
-  const met = metRules(await rewardStats(tx, owner));
+export async function checkRewards(owner: Owner, tx: DbExecutor = getDb()): Promise<StickerSlug[]> {
+  const met = metRules(await collectRewardStats(tx, owner));
   if (met.length === 0) return [];
   const added = await tx
     .insert(stickerUnlocks)
     .values(met.map((r) => ({ userId: owner.id, stickerSlug: r.sticker, reason: r.id })))
     .onConflictDoNothing()
     .returning({ slug: stickerUnlocks.stickerSlug });
-  return added.map((a) => a.slug).filter(isSticker);
+  return added.map((a) => a.slug).filter(isStickerSlug);
 }
+
+const ruleBySticker = new Map(REWARD_RULES.map((rule) => [rule.sticker, rule]));
 
 export async function getRewards(owner: Owner): Promise<RewardsView> {
   const db = getDb();
   await checkRewards(owner, db);
-  const rows = await db
+  const unlocks = await db
     .select({ slug: stickerUnlocks.stickerSlug, seenAt: stickerUnlocks.seenAt })
     .from(stickerUnlocks)
     .where(eq(stickerUnlocks.userId, owner.id));
-  const have = new Set<string>([...STARTER_STICKERS, ...rows.map((r) => r.slug)]);
-  const ruleFor = new Map(REWARD_RULES.map((r) => [r.sticker, r]));
+  const unlocked = new Set<string>([...STARTER_STICKERS, ...unlocks.map(({ slug }) => slug)]);
+  const uncelebrated = unlocks.filter(({ seenAt }) => seenAt === null).map(({ slug }) => slug);
+
   return {
-    unlocked: STICKER_SLUGS.filter((s) => have.has(s)),
-    locked: STICKER_SLUGS.filter((s) => !have.has(s)).map((slug) => ({
+    unlocked: STICKER_SLUGS.filter((slug) => unlocked.has(slug)),
+    locked: STICKER_SLUGS.filter((slug) => !unlocked.has(slug)).map((slug) => ({
       slug,
-      hint: ruleFor.get(slug)?.hint ?? 'Keep journalling to meet this friend',
+      hint: ruleBySticker.get(slug)?.hint ?? 'Keep journalling to meet this friend',
     })),
-    fresh: rows
-      .filter((r) => r.seenAt === null && isSticker(r.slug))
-      .map((r) => ({
-        slug: r.slug as StickerSlug,
-        note: ruleFor.get(r.slug as StickerSlug)?.note ?? 'A new friend!',
-      })),
+    fresh: uncelebrated.filter(isStickerSlug).map((slug) => ({
+      slug,
+      note: ruleBySticker.get(slug)?.note ?? 'A new friend!',
+    })),
   };
 }
 
 export async function markRewardsSeen(owner: Owner, slugs: string[]): Promise<void> {
-  const known = slugs.filter(isSticker);
+  const known = slugs.filter(isStickerSlug);
   if (known.length === 0) return;
   await getDb()
     .update(stickerUnlocks)
@@ -138,27 +171,28 @@ export async function markRewardsSeen(owner: Owner, slugs: string[]): Promise<vo
     );
 }
 
+async function hasUnlockRecord(tx: DbExecutor, owner: Owner, slug: StickerSlug): Promise<boolean> {
+  const rows = await tx
+    .select({ slug: stickerUnlocks.stickerSlug })
+    .from(stickerUnlocks)
+    .where(and(eq(stickerUnlocks.userId, owner.id), eq(stickerUnlocks.stickerSlug, slug)))
+    .limit(1);
+  return rows.length > 0;
+}
+
 export async function isStickerUnlocked(
   owner: Owner,
   slug: StickerSlug,
-  tx: Executor = getDb(),
+  tx: DbExecutor = getDb(),
 ): Promise<boolean> {
   if (STARTER_STICKERS.includes(slug)) return true;
-  const has = async () =>
-    (
-      await tx
-        .select({ slug: stickerUnlocks.stickerSlug })
-        .from(stickerUnlocks)
-        .where(and(eq(stickerUnlocks.userId, owner.id), eq(stickerUnlocks.stickerSlug, slug)))
-        .limit(1)
-    ).length > 0;
-  if (await has()) return true;
+  if (await hasUnlockRecord(tx, owner, slug)) return true;
   await checkRewards(owner, tx);
-  return has();
+  return hasUnlockRecord(tx, owner, slug);
 }
 
 export async function countInteraction(owner: Owner, kind: string): Promise<number> {
-  if (!(INTERACTIONS as readonly string[]).includes(kind)) {
+  if (!isInteractionKind(kind)) {
     throw new JournalError('invalid_input', 'Unknown interaction.');
   }
   const [row] = await getDb()

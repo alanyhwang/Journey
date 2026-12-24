@@ -9,9 +9,21 @@ export function entryMood(entry: MoodSource): number | null {
   return entry.reframe?.moodAfter ?? entry.reframe?.moodBefore ?? null;
 }
 
+export function averageToOneDecimal(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const average = values.reduce((sum, value) => sum + value, 0) / values.length;
+  return Math.round(average * 10) / 10;
+}
+
+export function moodLift(ratings: {
+  moodBefore: number | null;
+  moodAfter: number | null;
+}): number | null {
+  const { moodBefore, moodAfter } = ratings;
+  return moodBefore === null || moodAfter === null ? null : moodAfter - moodBefore;
+}
+
 export function dayMood(entries: MoodSource[]): number | null {
-  const ratings = entries.map(entryMood).filter((r): r is number => r !== null);
-  if (ratings.length === 0) return null;
-  const avg = ratings.reduce((a, b) => a + b, 0) / ratings.length;
-  return Math.round(avg * 10) / 10;
+  const ratings = entries.map(entryMood).filter((rating) => rating !== null);
+  return averageToOneDecimal(ratings);
 }

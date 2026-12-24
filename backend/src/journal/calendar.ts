@@ -3,9 +3,9 @@ import { and, asc, count, eq, gte, lte, max } from 'drizzle-orm';
 import { isIsoMonth, monthBounds, todayIn, type IsoDate, type IsoMonth } from '../dates';
 import { getDb } from '../db';
 import { entries, journalDays, reframeDetails } from '../db/schema';
-import { JournalError } from './errors';
-import { dayMood, type MoodSource } from './mood';
-import type { Owner } from './service';
+import { JournalError } from '../errors';
+import { dayMood } from './mood';
+import type { Owner } from '../users/owner';
 
 export interface CalendarDay {
   date: IsoDate;
@@ -44,25 +44,15 @@ export async function getMonthSummary(owner: Owner, month: string): Promise<Mont
     )
     .orderBy(asc(journalDays.date));
 
-  const byDate = new Map<IsoDate, MoodSource[]>();
-  for (const row of rows) {
-    const list = byDate.get(row.date) ?? [];
-    list.push({
-      type: row.type,
-      moodRating: row.moodRating,
-      reframe: { moodBefore: row.moodBefore, moodAfter: row.moodAfter },
-    });
-    byDate.set(row.date, list);
-  }
-
+  const entriesByDate = Map.groupBy(rows, (row) => row.date);
   return {
     month,
     today: todayIn(owner.timezone),
-    days: [...byDate].map(([date, list]) => ({
+    days: [...entriesByDate].map(([date, written]) => ({
       date,
-      dayMood: dayMood(list),
-      gratitudeCount: list.filter((e) => e.type === 'gratitude').length,
-      reframeCount: list.filter((e) => e.type === 'reframe').length,
+      dayMood: dayMood(written.map((entry) => ({ ...entry, reframe: entry }))),
+      gratitudeCount: written.filter((entry) => entry.type === 'gratitude').length,
+      reframeCount: written.filter((entry) => entry.type === 'reframe').length,
     })),
   };
 }
@@ -75,15 +65,15 @@ export interface LastWritten {
 
 export async function getLastWritten(owner: Owner): Promise<LastWritten> {
   const [row] = await getDb()
-    .select({ lastAt: max(entries.updatedAt), n: count(entries.id) })
+    .select({ lastAt: max(entries.updatedAt), entryCount: count(entries.id) })
     .from(entries)
     .innerJoin(journalDays, eq(journalDays.id, entries.journalDayId))
     .where(eq(journalDays.userId, owner.id));
 
   const lastAt = row?.lastAt ? new Date(row.lastAt) : null;
   return {
-    lastWrittenAt: lastAt ? lastAt.toISOString() : null,
+    lastWrittenAt: lastAt?.toISOString() ?? null,
     lastWrittenOn: lastAt ? todayIn(owner.timezone, lastAt) : null,
-    entryCount: Number(row?.n ?? 0),
+    entryCount: row?.entryCount ?? 0,
   };
 }

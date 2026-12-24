@@ -1,20 +1,15 @@
 import { fileURLToPath } from 'node:url';
 
 import { loadRootEnv } from '../load-env';
+import { requireDatabaseUrl } from './cli';
 import { applyMigrations } from './setup';
 
 loadRootEnv();
 
 const migrationsFolder = fileURLToPath(new URL('../../drizzle', import.meta.url));
 
-const url = process.env.DATABASE_URL;
-if (!url) {
-  console.error('DATABASE_URL is not set (see .env.example).');
-  process.exit(1);
-}
-
 try {
-  await applyMigrations(url, migrationsFolder);
+  await applyMigrations(requireDatabaseUrl(), migrationsFolder);
   console.log('✓ Migrations applied');
 } catch (error) {
   console.error('✗ Migration failed:', error);

@@ -13,8 +13,8 @@ import {
   type Usage,
 } from './types';
 
-const EFFORT = 'low' as const;
-const MAX_TOKENS = 8000;
+const REPLY_EFFORT = 'low' as const;
+const MAX_TOKENS_INCLUDING_THINKING = 8000;
 
 function usageOf(message: Anthropic.Message): Usage {
   return { inputTokens: message.usage.input_tokens, outputTokens: message.usage.output_tokens };
@@ -22,8 +22,8 @@ function usageOf(message: Anthropic.Message): Usage {
 
 function textOf(message: Anthropic.Message): string {
   return message.content
-    .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-    .map((b) => b.text)
+    .filter((block): block is Anthropic.TextBlock => block.type === 'text')
+    .map((block) => block.text)
     .join('');
 }
 
@@ -71,10 +71,10 @@ export class AnthropicProvider implements LLMProvider {
       const stream = this.client.messages.stream(
         {
           model: this.modelId,
-          max_tokens: MAX_TOKENS,
+          max_tokens: MAX_TOKENS_INCLUDING_THINKING,
           system: request.system,
           messages: request.messages,
-          output_config: { effort: EFFORT },
+          output_config: { effort: REPLY_EFFORT },
         },
         { signal: request.signal },
       );
@@ -102,10 +102,10 @@ export class AnthropicProvider implements LLMProvider {
       const message = await this.client.messages.parse(
         {
           model: this.modelId,
-          max_tokens: MAX_TOKENS,
+          max_tokens: MAX_TOKENS_INCLUDING_THINKING,
           system: request.system,
           messages: request.messages,
-          output_config: { effort: EFFORT, format: zodOutputFormat(schema) },
+          output_config: { effort: REPLY_EFFORT, format: zodOutputFormat(schema) },
         },
         { signal: request.signal },
       );
@@ -118,7 +118,8 @@ export class AnthropicProvider implements LLMProvider {
         data: parsed?.success ? parsed.data : null,
       };
     } catch (error) {
-      if (!(error instanceof Anthropic.AnthropicError)) {
+      const replyWasUnparseable = !(error instanceof Anthropic.AnthropicError);
+      if (replyWasUnparseable) {
         return { text: '', refused: false, usage: null, data: null };
       }
       throw toAiError(error, this.modelId);

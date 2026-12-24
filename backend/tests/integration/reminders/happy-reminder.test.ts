@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { addDays, addMonths, todayIn } from '../../../src/dates';
 import { getDb } from '../../../src/db';
 import { resurfaced, settings, type User } from '../../../src/db/schema';
-import { createGratitudeEntry, createReframeEntry } from '../../../src/journal/service';
+import { createGratitudeEntry, createReframeEntry } from '../../../src/journal/entries';
 import { pickHappyReminder } from '../../../src/reminders/happy-reminder';
 import { createTestUser, resetDb } from '../../support/db';
 

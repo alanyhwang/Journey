@@ -1,3 +1,4 @@
+import type { ProviderId } from '../ai/provider-id';
 import type { IsoDate } from '../dates';
 import type { DecorationView } from '../decorations/types';
 
@@ -9,7 +10,7 @@ export interface ReframeView {
   moodBefore: number | null;
   moodAfter: number | null;
   status: 'draft' | 'complete';
-  aiProvider: 'local' | 'anthropic' | 'openai' | null;
+  aiProvider: ProviderId | null;
   aiModel: string | null;
   aiTranscript: { role: 'user' | 'assistant'; content: string }[] | null;
 }

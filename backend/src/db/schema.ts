@@ -282,7 +282,6 @@ export const aiUsage = pgTable(
 
 export type User = typeof users.$inferSelect;
 export type Settings = typeof settings.$inferSelect;
-export type JournalDayRow = typeof journalDays.$inferSelect;
 export type EntryRow = typeof entries.$inferSelect;
 export type ReframeDetailRow = typeof reframeDetails.$inferSelect;
 export type DecorationRow = typeof decorations.$inferSelect;

@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { addDays, monthOf, todayIn } from '../../../src/dates';
 import type { User } from '../../../src/db/schema';
 import { getLastWritten, getMonthSummary } from '../../../src/journal/calendar';
-import { JournalError } from '../../../src/journal/errors';
-import { createGratitudeEntry, createReframeEntry } from '../../../src/journal/service';
+import { JournalError } from '../../../src/errors';
+import { createGratitudeEntry, createReframeEntry } from '../../../src/journal/entries';
 import { createTestUser, resetDb } from '../../support/db';
 
 let user: User;
