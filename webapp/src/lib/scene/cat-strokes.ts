@@ -18,7 +18,10 @@ export class CatStrokes {
 
   move(cat: AnimalKind, x: number): StrokeResult {
     const s = this.byCat.get(cat);
-    if (!s) return 'nothing';
+    if (!s) {
+      this.byCat.set(cat, { lastX: x, direction: 0, turns: 0, strokes: 0 });
+      return 'nothing';
+    }
     const dx = x - s.lastX;
     if (Math.abs(dx) < MIN_MOVE_PX) return 'nothing';
     const direction = Math.sign(dx);

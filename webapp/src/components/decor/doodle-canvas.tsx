@@ -9,7 +9,7 @@ export function DoodleCanvas({ strokes, z }: { strokes: DoodleStroke[]; z: numbe
       ref={canvasRef}
       data-decoration="doodle"
       aria-hidden="true"
-      className="absolute inset-0 size-full"
+      className="pointer-events-none absolute inset-0 size-full"
       style={{ zIndex: z }}
     />
   );
