@@ -2,12 +2,7 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
-export interface Offset {
-  x: number;
-  y: number;
-}
-
-export const HOME: Offset = { x: 0, y: 0 };
+import { HOME, type Offset } from '@/lib/journal-placement';
 
 const KEY = 'journey.journal-offset';
 const listeners = new Set<() => void>();
