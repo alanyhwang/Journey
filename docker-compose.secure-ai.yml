@@ -1,4 +1,3 @@
-# Use with either Journey Compose file. Mount the public CA only.
 services:
   web:
     environment:

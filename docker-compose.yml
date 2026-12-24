@@ -1,8 +1,5 @@
 name: journey
 
-# Journey has no login (single-user, plan D1), so every port is bound to 127.0.0.1 only.
-# Do NOT expose these on a network until auth is added (plan §7.3, §8).
-
 services:
   db:
     image: postgres:18-alpine
@@ -12,10 +9,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-journey}
       POSTGRES_DB: journey
     volumes:
-      # Postgres 18+ images keep data under /var/lib/postgresql/<major>/…
       - db-data:/var/lib/postgresql
     ports:
-      # 5433 on the host avoids clashing with a locally installed Postgres.
       - '127.0.0.1:5433:5432'
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U journey -d journey']
@@ -31,24 +26,18 @@ services:
       - path: .env
         required: false
     environment:
-      # Overrides any host-oriented DATABASE_URL from .env: inside Compose the DB host is `db`.
       DATABASE_URL: postgres://journey:${POSTGRES_PASSWORD:-journey}@db:5432/journey
-      # Docker Desktop (Windows/macOS) doesn't forward file events into the container,
-      # so poll for changes. Set to 0 on native Linux Docker. See webapp/next.config.ts.
       NEXT_WATCH_POLL_MS: ${NEXT_WATCH_POLL_MS:-1000}
     ports:
       - '127.0.0.1:3000:3000'
     volumes:
       - .:/app
-      # Container-only folders so Linux binaries never mix with the host's node_modules/.next.
-      # pnpm workspace: the root and each package get their own node_modules.
       - root-node-modules:/app/node_modules
       - webapp-node-modules:/app/webapp/node_modules
       - backend-node-modules:/app/backend/node_modules
       - webapp-next-cache:/app/webapp/.next
       - pnpm-store:/pnpm-store
     extra_hosts:
-      # Lets the app reach a local LLM server running on the host (plan D16).
       - 'host.docker.internal:host-gateway'
     depends_on:
       db:

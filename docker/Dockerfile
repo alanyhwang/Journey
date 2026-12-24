@@ -1,7 +1,4 @@
 # syntax=docker/dockerfile:1
-# Production image (plan §6, phase 9): a small, self-contained Next.js server plus a bundled
-# start-up script that applies migrations and seeds the journal owner. Used by
-# docker-compose.prod.yml. The development image is Dockerfile.dev.
 
 FROM node:24-alpine AS base
 RUN npm install -g pnpm@12.26.0
@@ -9,20 +6,17 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
     PNPM_CONFIG_STORE_DIR=/pnpm-store
 WORKDIR /app
 
-# ── 1. dependencies (cached until a package.json or the lockfile changes) ──
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY webapp/package.json webapp/
 COPY backend/package.json backend/
 RUN --mount=type=cache,id=journey-pnpm,target=/pnpm-store pnpm install --frozen-lockfile
 
-# ── 2. build: the standalone web server and the start-up script ──
 FROM deps AS build
 COPY . .
 RUN pnpm --filter @journey/webapp build \
  && pnpm --filter @journey/backend build:start
 
-# ── 3. runtime: only what's needed to run, as an unprivileged user ──
 FROM node:24-alpine AS runner
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
