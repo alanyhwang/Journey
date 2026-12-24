@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
-import { PixelArt, SunIcon } from './pixel-art';
+import { SunIcon } from './icons';
+import { PixelArt } from './pixel-art';
 
 const GRASS_TILE = [
   '......p.............y..............p.........y........',

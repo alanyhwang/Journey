@@ -1,9 +1,9 @@
 'use client';
 
 import type { DeletedEntry } from '@journey/backend/shared';
-import { createContext, useCallback, useContext, useEffect, useState, useTransition } from 'react';
+import { createContext, useContext } from 'react';
 
-import { restoreEntryAction } from '@/app/actions/journal';
+import { useUndoToast } from './use-undo-toast';
 
 type ShowUndo = (snapshot: DeletedEntry, message: string) => void;
 
@@ -13,36 +13,8 @@ export function useUndo(): ShowUndo {
   return useContext(UndoContext);
 }
 
-const VISIBLE_MS = 8000;
-
 export function UndoProvider({ children }: { children: React.ReactNode }) {
-  const [toast, setToast] = useState<{
-    snapshot: DeletedEntry;
-    message: string;
-    key: number;
-  } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-
-  const show = useCallback<ShowUndo>((snapshot, message) => {
-    setError(null);
-    setToast({ snapshot, message, key: Date.now() });
-  }, []);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), VISIBLE_MS);
-    return () => clearTimeout(timer);
-  }, [toast]);
-
-  const undo = () => {
-    if (!toast) return;
-    startTransition(async () => {
-      const result = await restoreEntryAction(toast.snapshot);
-      if (result.ok) setToast(null);
-      else setError(result.error ?? 'Couldn’t undo.');
-    });
-  };
+  const { toast, error, pending, show, undo } = useUndoToast();
 
   return (
     <UndoContext.Provider value={show}>

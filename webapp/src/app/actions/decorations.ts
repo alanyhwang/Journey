@@ -3,7 +3,6 @@
 import {
   addDecoration,
   getCurrentUser,
-  isJournalError,
   removeDecoration,
   saveDoodle,
   updateDecoration,
@@ -13,19 +12,16 @@ import {
   type NewDecoration,
 } from '@journey/backend';
 
+import { attempt } from '@/lib/attempt';
+
 export type DecorationResult<T = DecorationView> =
   { ok: true; decoration: T } | { ok: false; error: string };
 
 const GENERIC_ERROR = 'That didn’t stick — please try again.';
 
-async function run<T>(mutation: () => Promise<T>): Promise<DecorationResult<T>> {
-  try {
-    return { ok: true, decoration: await mutation() };
-  } catch (error) {
-    if (isJournalError(error)) return { ok: false, error: error.message };
-    console.error(error);
-    return { ok: false, error: GENERIC_ERROR };
-  }
+async function stick<T>(mutation: () => Promise<T>): Promise<DecorationResult<T>> {
+  const result = await attempt(mutation, GENERIC_ERROR);
+  return result.ok ? { ok: true, decoration: result.value } : result;
 }
 
 export async function addDecorationAction(
@@ -33,7 +29,7 @@ export async function addDecorationAction(
   input: NewDecoration,
 ): Promise<DecorationResult> {
   const user = await getCurrentUser();
-  return run(() => addDecoration(user, date, input));
+  return stick(() => addDecoration(user, date, input));
 }
 
 export async function updateDecorationAction(
@@ -41,12 +37,12 @@ export async function updateDecorationAction(
   patch: DecorationPatch,
 ): Promise<DecorationResult> {
   const user = await getCurrentUser();
-  return run(() => updateDecoration(user, id, patch));
+  return stick(() => updateDecoration(user, id, patch));
 }
 
 export async function removeDecorationAction(id: string): Promise<DecorationResult<null>> {
   const user = await getCurrentUser();
-  return run(async () => {
+  return stick(async () => {
     await removeDecoration(user, id);
     return null;
   });
@@ -57,5 +53,5 @@ export async function saveDoodleAction(
   input: DoodleInput,
 ): Promise<DecorationResult<DecorationView | null>> {
   const user = await getCurrentUser();
-  return run(() => saveDoodle(user, date, input));
+  return stick(() => saveDoodle(user, date, input));
 }

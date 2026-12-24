@@ -2,7 +2,6 @@
 
 import {
   getCurrentUser,
-  isJournalError,
   recordCloudConsent,
   suggestReframes,
   testAiConnection,
@@ -13,6 +12,8 @@ import {
   type SuggestionResult,
 } from '@journey/backend';
 import { refresh } from 'next/cache';
+
+import { attempt } from '@/lib/attempt';
 
 export async function suggestReframesAction(input: unknown): Promise<SuggestionResult> {
   const user = await getCurrentUser();
@@ -33,13 +34,8 @@ export async function updateAiSettingsAction(
   patch: AiSettingsPatch,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await getCurrentUser();
-  try {
-    await updateAiSettings(user, patch);
-  } catch (error) {
-    if (isJournalError(error)) return { ok: false, error: error.message };
-    console.error(error);
-    return { ok: false, error: 'Couldn’t save that setting.' };
-  }
+  const result = await attempt(() => updateAiSettings(user, patch), 'Couldn’t save that setting.');
+  if (!result.ok) return result;
   refresh();
   return { ok: true };
 }

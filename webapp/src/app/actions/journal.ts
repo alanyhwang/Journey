@@ -5,21 +5,21 @@ import {
   createReframeEntry,
   deleteEntry,
   getCurrentUser,
-  isJournalError,
   restoreEntry,
   syncBrowserTimezone,
   updateGratitudeEntry,
   updateReframeEntry,
   type DeletedEntry,
-  type ReframeInput,
 } from '@journey/backend';
 import { refresh } from 'next/cache';
 
-export interface ActionState {
+import { attempt } from '@/lib/attempt';
+import { gratitudeFrom, isLowMood, unvalidatedReframeFrom } from '@/lib/entry-form';
+
+export interface EntryFormState {
   ok: boolean;
   error?: string;
   fieldErrors?: Record<string, string>;
-  savedAt?: number;
   lowMood?: boolean;
 }
 
@@ -27,95 +27,45 @@ export type EntryTarget = { entryId: string } | { date: string };
 
 const GENERIC_ERROR = 'Something went wrong — please try again.';
 
-function moodFrom(formData: FormData, key: string): number | null {
-  const raw = formData.get(key);
-  if (raw === null || raw === '') return null;
-  return Number(raw);
-}
-
-const list = (formData: FormData, key: string) =>
-  formData.getAll(key).filter((v): v is string => typeof v === 'string');
-
-const isLow = (mood: number | null) => mood !== null && mood <= 2;
-
-function text(formData: FormData, key: string): string {
-  const raw = formData.get(key);
-  return typeof raw === 'string' ? raw : '';
-}
-
-function transcriptFrom(formData: FormData): ReframeInput['aiTranscript'] {
-  const raw = text(formData, 'aiTranscript');
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as ReframeInput['aiTranscript'];
-  } catch {
-    return null;
-  }
-}
-
-async function run(mutation: () => Promise<unknown>, lowMood = false): Promise<ActionState> {
-  try {
-    await mutation();
-  } catch (error) {
-    if (isJournalError(error)) {
-      return { ok: false, error: error.message, fieldErrors: error.fieldErrors };
-    }
-    console.error(error);
-    return { ok: false, error: GENERIC_ERROR };
-  }
+async function saveAndRefresh(
+  save: () => Promise<unknown>,
+  lowMood: boolean,
+): Promise<EntryFormState> {
+  const result = await attempt(save, GENERIC_ERROR);
+  if (!result.ok) return result;
   refresh();
-  return { ok: true, savedAt: Date.now(), lowMood };
+  return { ok: true, lowMood };
 }
 
 export async function saveGratitudeAction(
   target: EntryTarget,
-  _previous: ActionState,
+  _previous: EntryFormState,
   formData: FormData,
-): Promise<ActionState> {
+): Promise<EntryFormState> {
   const user = await getCurrentUser();
-  const input = {
-    body: text(formData, 'body'),
-    moodRating: moodFrom(formData, 'moodRating'),
-    tags: list(formData, 'tags'),
-  };
-  return run(
+  const input = gratitudeFrom(formData);
+  return saveAndRefresh(
     () =>
       'entryId' in target
         ? updateGratitudeEntry(user, target.entryId, input)
         : createGratitudeEntry(user, target.date, input),
-    isLow(input.moodRating),
+    isLowMood(input.moodRating),
   );
 }
 
 export async function saveReframeAction(
   target: EntryTarget,
-  _previous: ActionState,
+  _previous: EntryFormState,
   formData: FormData,
-): Promise<ActionState> {
+): Promise<EntryFormState> {
   const user = await getCurrentUser();
-  const input = {
-    situation: text(formData, 'situation'),
-    emotions: formData
-      .getAll('emotions')
-      .filter((v): v is string => typeof v === 'string') as ReframeInput['emotions'],
-    automaticThought: text(formData, 'automaticThought'),
-    finalReframe: text(formData, 'finalReframe'),
-    moodBefore: moodFrom(formData, 'moodBefore'),
-    moodAfter: moodFrom(formData, 'moodAfter'),
-    thinkingTraps: formData
-      .getAll('thinkingTraps')
-      .filter((v): v is string => typeof v === 'string') as ReframeInput['thinkingTraps'],
-    aiProvider: (text(formData, 'aiProvider') || null) as ReframeInput['aiProvider'],
-    aiModel: text(formData, 'aiModel') || null,
-    aiTranscript: transcriptFrom(formData),
-    tags: list(formData, 'tags'),
-  };
-  return run(
+  const input = unvalidatedReframeFrom(formData);
+  return saveAndRefresh(
     () =>
       'entryId' in target
         ? updateReframeEntry(user, target.entryId, input)
         : createReframeEntry(user, target.date, input),
-    isLow(input.moodAfter ?? input.moodBefore),
+    isLowMood(input.moodAfter ?? input.moodBefore),
   );
 }
 
@@ -123,20 +73,15 @@ export async function deleteEntryAction(
   entryId: string,
 ): Promise<{ ok: true; snapshot: DeletedEntry } | { ok: false; error: string }> {
   const user = await getCurrentUser();
-  try {
-    const snapshot = await deleteEntry(user, entryId);
-    refresh();
-    return { ok: true, snapshot };
-  } catch (error) {
-    if (isJournalError(error)) return { ok: false, error: error.message };
-    console.error(error);
-    return { ok: false, error: GENERIC_ERROR };
-  }
+  const result = await attempt(() => deleteEntry(user, entryId), GENERIC_ERROR);
+  if (!result.ok) return result;
+  refresh();
+  return { ok: true, snapshot: result.value };
 }
 
-export async function restoreEntryAction(snapshot: DeletedEntry): Promise<ActionState> {
+export async function restoreEntryAction(snapshot: DeletedEntry): Promise<EntryFormState> {
   const user = await getCurrentUser();
-  return run(() => restoreEntry(user, snapshot));
+  return saveAndRefresh(() => restoreEntry(user, snapshot), false);
 }
 
 export async function syncTimezoneAction(browserTimezone: string): Promise<boolean> {

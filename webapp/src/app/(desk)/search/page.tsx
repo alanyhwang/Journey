@@ -1,43 +1,21 @@
-import {
-  getCurrentUser,
-  listTags,
-  searchEntries,
-  todayIn,
-  type SearchInput,
-} from '@journey/backend';
+import { getCurrentUser, listTags, searchEntries, todayIn } from '@journey/backend';
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
 
 import { SearchView } from '@/components/insight/search-view';
+import { filtersFromParams } from '@/lib/search-filters';
+import type { SearchParams } from '@/lib/search-params';
 
 export const metadata: Metadata = { title: 'Search · Journey' };
 
-type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
-
-const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
-const moodNumber = (v: string) => (/^[0-5]$/.test(v) ? Number(v) : null);
+type Props = { searchParams: Promise<SearchParams> };
 
 export default async function SearchPage({ searchParams }: Props) {
   await connection();
   const params = await searchParams;
   const user = await getCurrentUser();
 
-  const type = one(params.type);
-  const season = one(params.season);
-  const filters: SearchInput = {
-    q: one(params.q).slice(0, 200),
-    type: type === 'gratitude' || type === 'reframe' ? type : null,
-    tag: one(params.tag) || null,
-    moodMin: moodNumber(one(params.moodMin)),
-    moodMax: moodNumber(one(params.moodMax)),
-    from: one(params.from) || null,
-    to: one(params.to) || null,
-    season:
-      season === 'winter' || season === 'spring' || season === 'summer' || season === 'autumn'
-        ? season
-        : null,
-  };
-
+  const filters = filtersFromParams(params);
   const [view, tags] = await Promise.all([
     searchEntries(user, filters).catch(() => searchEntries(user, { q: filters.q })),
     listTags(user),
