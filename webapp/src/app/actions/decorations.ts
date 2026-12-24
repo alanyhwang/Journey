@@ -13,12 +13,6 @@ import {
   type NewDecoration,
 } from '@journey/backend';
 
-/*
- * Server actions for decorations (plan §3.5–3.6). The decorate tray keeps its own copy of the
- * page's decorations and shows changes at once, so these don't refresh the route; on failure
- * the tray reloads the page's decorations from the server.
- */
-
 export type DecorationResult<T = DecorationView> =
   { ok: true; decoration: T } | { ok: false; error: string };
 

@@ -1,7 +1,3 @@
-/**
- * One page of the open journal: a paper sheet with a title row and a scrolling body
- * (plan D6). The inner edge carries a stepped pixel shadow toward the spine.
- */
 export function JournalPage({
   side,
   title,

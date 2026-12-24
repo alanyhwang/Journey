@@ -1,10 +1,6 @@
 @import 'tailwindcss';
 @import './scene.css';
 
-/*
- * Pixel theme (ASSETS.md §1) — matches the pixel-art meadow: square corners with notched
- * pixel frames, flat colours with a 1-unit bevel, chunky wooden buttons, pixel fonts.
- */
 @theme {
   --color-sunshine: #f6c744;
   --color-leaf: #6fae5b;
@@ -23,7 +19,6 @@
   --color-leaf-shadow: #d7ebc4;
 }
 
-/* Fonts come from next/font (layout.tsx): Tiny5 for UI and numbers, VT323 for writing. */
 @theme inline {
   --font-display: var(--font-tiny5), ui-monospace, monospace;
   --font-hand: var(--font-vt323), ui-monospace, monospace;
@@ -32,11 +27,6 @@
 }
 
 @layer components {
-  /*
-   * Pixel frame: a 1-unit ink border drawn with box-shadows outside the box, which leaves
-   * the corners notched (the classic pixel-art window), plus an inner bevel and a blocky
-   * drop shadow. Give framed elements a little margin — the frame sits outside.
-   */
   .px-frame {
     --u: 4px;
     --ink: #3a2a1e;
@@ -61,7 +51,6 @@
     --drop: transparent;
   }
 
-  /* Paper panels and cards. */
   .px-paper {
     background-color: var(--color-paper);
   }
@@ -69,7 +58,6 @@
     background-color: var(--color-page);
   }
 
-  /* Ruled lines for written entries (crisp 2px lines). */
   .px-ruled {
     background-image: repeating-linear-gradient(
       180deg,
@@ -78,7 +66,6 @@
     );
   }
 
-  /* Buttons: paper chips, and chunky wood for the "physical" ones. */
   .px-btn {
     cursor: pointer;
     background-color: var(--color-paper);
@@ -128,7 +115,6 @@
     background-color: #c5e2ad;
   }
 
-  /* Inset text fields. */
   .px-field {
     background-color: var(--color-page);
     box-shadow:
@@ -148,7 +134,6 @@
       3px 0 0 0 #3f7d3a;
   }
 
-  /* Wooden-scroll overflow for long pages (plan D6): chunky pixel scrollbar. */
   .wood-scroll {
     overflow-y: auto;
     scrollbar-color: #a86b3c #efe3c8;
@@ -164,10 +149,6 @@
     border: 3px solid #efe3c8;
   }
 
-  /*
-   * Journal page turn (plan §3.3): one page swings over the spine, in steps like the art.
-   * The turning page has two faces — the old page on the front, the new one on the back.
-   */
   @keyframes page-turn-forward {
     from {
       transform: rotateY(0deg);
@@ -226,7 +207,6 @@
     animation: page-shade 720ms steps(6) forwards;
   }
 
-  /* The sidebar calendar slides to the next/previous month in pixel steps. */
   @keyframes cal-slide-forward {
     from {
       transform: translateX(40%);
@@ -254,7 +234,6 @@
     animation: cal-slide-back 240ms steps(4) both;
   }
 
-  /* Opening the book without a previous spread (e.g. first visit). */
   @keyframes book-open {
     from {
       opacity: 0;
@@ -269,7 +248,6 @@
     animation: book-open 360ms steps(6) both;
   }
 
-  /* Pop-out panels (reframe) use the native <dialog>. */
   dialog.paper-dialog {
     overflow: visible;
   }
@@ -294,8 +272,6 @@
     outline-offset: 4px;
   }
 
-  /* OS "reduce motion" or the app's "Calm motion" setting: animations finish instantly
-     (their end events still fire, so flips simply jump to the new page). */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -314,12 +290,10 @@
   }
 }
 
-/* While the decorate drawer is open it takes the calendar's place (the logo stays). */
 [data-desk-sidebar]:has(> [data-decor-slot]:not(:empty)) > :not(:first-child, [data-decor-slot]) {
   display: none;
 }
 
-/* A sticker or tape just stuck on: lifted, then pressed down (stepped, like the art). */
 @keyframes decor-stick {
   0% {
     scale: 1.25;
@@ -337,13 +311,10 @@
   animation: decor-stick 260ms steps(4) both;
 }
 
-/* While the pencil is down its preview canvas shows the page's doodles instead. */
 [data-sketching] > canvas[data-decoration='doodle'] {
   visibility: hidden;
 }
 
-/* Phase 7 delight: pop-ups, the unfolding jar note, a glowing jar, swaying garden flowers. */
-/* Uses transform, not translate/scale: those would override Tailwind's centring translate. */
 @keyframes reward-pop {
   0% {
     opacity: 0;
@@ -369,7 +340,6 @@
     rotate: 8deg;
   }
 }
-/* A folded note opening: first the top half, then the bottom (stepped, like the art). */
 @keyframes note-unfold {
   0% {
     opacity: 0;
@@ -415,7 +385,6 @@ li:nth-child(odd) > a > .garden-sway {
   animation-delay: -1.6s;
 }
 
-/* The printable journal (phase 9) on paper / "Save as PDF": just the pages. */
 @media print {
   @page {
     margin: 16mm 14mm;

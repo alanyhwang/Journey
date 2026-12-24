@@ -22,11 +22,6 @@ import { DataSection } from './data-section';
 const LABEL = 'text-xs font-bold tracking-[0.12em] text-ink-soft uppercase';
 const numberFormat = new Intl.NumberFormat('en-US');
 
-/**
- * The settings page (plan §3.13, §5.4): the AI helper — on/off, provider and model (from
- * what .env has configured; keys never leave .env), "Test connection", cloud consent, and
- * this month's cloud token use with an optional soft cap.
- */
 export function SettingsView({
   status,
   resources,
@@ -41,7 +36,6 @@ export function SettingsView({
   const [cap, setCap] = useState(status.monthlyTokenCap?.toString() ?? '');
   const modelsId = useId();
 
-  // The switch and provider show the new choice at once, while the save + refresh runs.
   const [enabled, setEnabled] = useOptimistic(status.enabled);
   const [chosen, setChosen] = useOptimistic<string | null>(
     status.followingEnv ? 'env' : status.provider,

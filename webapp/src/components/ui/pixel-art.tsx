@@ -1,12 +1,5 @@
-/**
- * Pixel icons and art drawn from ASCII grids (one character = one pixel), rendered as
- * crisp SVG rectangles. Monochrome icons use '#' and take the text colour; multi-colour
- * art maps each letter to a colour.
- */
-
 type Grid = readonly string[];
 
-/** Merge each row's runs of the same character into rects (keeps the SVG small). */
 function runs(grid: Grid, colors: Record<string, string>) {
   const rects: { x: number; y: number; w: number; fill: string }[] = [];
   grid.forEach((row, y) => {
@@ -36,10 +29,8 @@ export function PixelArt({
 }: {
   grid: Grid;
   colors: Record<string, string>;
-  /** Screen pixels per art pixel. */
   scale?: number;
   className?: string;
-  /** Accessible name; decorative when omitted. */
   label?: string;
 }) {
   const w = Math.max(...grid.map((r) => r.length));
@@ -166,7 +157,6 @@ export const BookIcon = icon([
   '...###...',
 ]);
 
-/** A little house: the AI runs on your own machine. */
 export const HomeIcon = icon([
   '....#....',
   '...###...',
@@ -179,7 +169,6 @@ export const HomeIcon = icon([
   '.#######.',
 ]);
 
-/** A cloud: the AI runs at a cloud provider. */
 export const CloudIcon = icon([
   '...###....',
   '..#####...',
@@ -190,7 +179,6 @@ export const CloudIcon = icon([
   '.########.',
 ]);
 
-/** A small sparkle, for things Journey suggests. */
 export const SparkleIcon = icon([
   '...#...',
   '...#...',
@@ -201,7 +189,6 @@ export const SparkleIcon = icon([
   '...#...',
 ]);
 
-/** Six-dot grip: "this can be dragged". */
 export const GripIcon = icon([
   '##..##',
   '##..##',
@@ -250,7 +237,6 @@ export function SunIcon({ scale = 2, className }: { scale?: number; className?: 
   );
 }
 
-/** Raincloud → sunshine, for the reframe page. */
 export function CloudToSunIcon({ scale = 2, className }: { scale?: number; className?: string }) {
   return (
     <PixelArt
@@ -272,7 +258,6 @@ export function CloudToSunIcon({ scale = 2, className }: { scale?: number; class
   );
 }
 
-/** A sticker with a peeling corner, for decorate mode. */
 export const StickerIcon = icon([
   '#######..',
   '#.....##.',
@@ -319,7 +304,6 @@ export const RedoIcon = icon([
   '..###....',
 ]);
 
-/** Turn left (anticlockwise). */
 export const TurnLeftIcon = icon([
   '...####..',
   '..#....#.',
@@ -331,7 +315,6 @@ export const TurnLeftIcon = icon([
   '....###..',
 ]);
 
-/** Turn right (clockwise). */
 export const TurnRightIcon = icon([
   '..####...',
   '.#....#..',
@@ -343,7 +326,6 @@ export const TurnRightIcon = icon([
   '..###....',
 ]);
 
-/** Magnifying glass, for search. */
 export const SearchIcon = icon([
   '.####....',
   '#....#...',
@@ -356,7 +338,6 @@ export const SearchIcon = icon([
   '.......##',
 ]);
 
-/** A little bar chart, for insights. */
 export const ChartIcon = icon([
   '.......##',
   '.......##',
@@ -369,7 +350,6 @@ export const ChartIcon = icon([
   '#########',
 ]);
 
-/** A rolled scroll, for the monthly recap. */
 export const ScrollIcon = icon([
   '.#######.',
   '#.#....##',

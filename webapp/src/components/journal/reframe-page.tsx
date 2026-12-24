@@ -12,9 +12,7 @@ import { JournalPage } from './journal-page';
 import { ReframePanel } from './reframe-panel';
 import { TagChips } from './tags';
 
-/** Right page of the spread: reframe cards (raincloud → sunshine), opened in a pop-out panel. */
 export function ReframePage({ date, entries }: { date: string; entries: EntryView[] }) {
-  // null = closed, 'new' = creating, otherwise the id being edited.
   const [openId, setOpenId] = useState<string | null>(null);
   const close = useCallback(() => setOpenId(null), []);
   const editing = entries.find((e) => e.id === openId);
@@ -49,7 +47,6 @@ export function ReframePage({ date, entries }: { date: string; entries: EntryVie
         ))}
       </ol>
 
-      {/* Keyed so each open starts from that entry's saved values. */}
       {openId ? (
         <ReframePanel key={openId} open onClose={close} date={date} entry={editing} />
       ) : null}

@@ -6,7 +6,6 @@ import { MoodGarden } from '@/components/delight/mood-garden';
 
 export const metadata: Metadata = { title: 'Mood garden · Journey' };
 
-/** The mood garden (plan §3.7), in the journal's place on the desk. */
 export default async function GardenPage() {
   await connection();
   const user = await getCurrentUser();

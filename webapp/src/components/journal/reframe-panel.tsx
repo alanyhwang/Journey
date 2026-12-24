@@ -17,10 +17,6 @@ const initial: ActionState = { ok: false };
 const field =
   'px-field w-full resize-none px-3 py-2 font-hand text-2xl leading-[24px] [field-sizing:content] placeholder:text-ink-soft/70';
 
-/**
- * Pop-out reframing panel (plan §5.1–5.2). Phase 1: a guided form without AI —
- * situation → feelings → thought → reframe → how it feels now. Phase 5 adds the AI steps.
- */
 export function ReframePanel({
   open,
   onClose,
@@ -56,7 +52,6 @@ export function ReframePanel({
 
   const r = entry?.reframe;
   const formRef = useRef<HTMLFormElement>(null);
-  // Controlled so a suggestion from Journey can be dropped in (then edited freely).
   const [finalReframe, setFinalReframe] = useState(r?.finalReframe ?? '');
   const finalRef = useRef<HTMLTextAreaElement>(null);
   const [traps, setTraps] = useState<string[]>(r?.thinkingTraps ?? []);

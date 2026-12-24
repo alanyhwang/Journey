@@ -5,10 +5,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState, useTransition } from 'react';
 
-/**
- * Your data (plan §3.13): download the whole journal as JSON (a backup you can import again
- * here or on another machine), import one, or open the printable journal to save as a PDF.
- */
 export function DataSection() {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);

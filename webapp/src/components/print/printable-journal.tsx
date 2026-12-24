@@ -9,11 +9,6 @@ import { PrintControls } from './print-controls';
 
 type Day = JournalExport['days'][number];
 
-/**
- * The printable journal (plan §3.13): a cover, then each month and each written day with its
- * gratitude and reframes, in the journal's fonts. On screen it's a paper preview with print
- * controls; on paper (or "Save as PDF") the meadow and controls disappear (see globals.css).
- */
 export function PrintableJournal({
   name,
   today,
@@ -118,7 +113,6 @@ function DayBlock({ day, today }: { day: Day; today: string }) {
   );
 }
 
-/** "Mood 1 → 4 · Mind reading, Catastrophising" */
 function reframeNotes(r: Day['entries'][number]['reframe']): string {
   if (!r) return '';
   return [

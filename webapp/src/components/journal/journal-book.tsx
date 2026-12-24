@@ -25,12 +25,6 @@ function turnBetween(from: JournalDayView | null, to: JournalDayView, calm: bool
   return { from, dir: to.date > from.date ? 'forward' : 'back' };
 }
 
-/**
- * The open book (plan §3.3). When the date changes, the page turns over the spine from the
- * previously shown spread to this one: forward turns the right page leftwards, back turns
- * the left page rightwards. With no previous spread the book simply opens. "Calm motion"
- * (or the OS reduce-motion setting) switches straight to the new page.
- */
 export function JournalBook({ day }: { day: JournalDayView }) {
   const { recall, remember } = useBookMemory();
   const { reducedMotion, play } = usePreferences();
@@ -38,14 +32,12 @@ export function JournalBook({ day }: { day: JournalDayView }) {
   const [opening] = useState(() => recall() === null);
   const [turn, setTurn] = useState<Turn | null>(() => turnBetween(recall(), day, reducedMotion));
 
-  // If this component is reused for another date (no remount), turn from the last spread.
   const [shown, setShown] = useState(day);
   if (shown !== day) {
     if (shown.date !== day.date) setTurn(turnBetween(shown, day, reducedMotion));
     setShown(day);
   }
 
-  // Remember the spread as it looks now, decorations included, to turn away from it later.
   useEffect(() => {
     remember({ ...day, decorations: items });
   }, [day, items, remember]);
@@ -54,7 +46,6 @@ export function JournalBook({ day }: { day: JournalDayView }) {
     if (turn) play('page');
   }, [turn, play]);
 
-  // While turning, the half not yet covered still shows the old spread.
   const left = turn?.dir === 'forward' ? turn.from : day;
   const right = turn?.dir === 'back' ? turn.from : day;
   const decorationsOf = (shown: JournalDayView) => (shown === day ? items : shown.decorations);

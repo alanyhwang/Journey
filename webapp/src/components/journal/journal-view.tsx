@@ -10,15 +10,7 @@ import { formatLongDate, formatShortDate, relativeDay } from '@/lib/format-date'
 
 import { JournalBook } from './journal-book';
 
-/**
- * The journal beside the calendar (plan §3.3): a walnut-bound book. Its top band carries
- * the date on a paper bookplate between the page arrows, a "Today" bookmark, and a grip;
- * the band is also the handle for dragging the journal around (DeskShell moves it).
- * Below it, the two pages — gratitude on the left, reframes on the right — turn when the
- * date changes. "Decorate" opens the sticker drawer in the sidebar (phase 6).
- */
 export function JournalView({ day }: { day: JournalDayView }) {
-  // Each month in the book ends with its "Month in review" spread (plan §3.9).
   const month = monthOf(day.date);
   const endsMonth = day.exists && (!day.nextDate || monthOf(day.nextDate) !== month);
   const next = endsMonth
@@ -88,7 +80,6 @@ function PageLink({
   date: string | null;
   today: string;
   direction: 'previous' | 'next';
-  /** Somewhere else to go instead of a day (the month's review). */
   to?: { href: string; label: string } | null;
 }) {
   const icon = direction === 'previous' ? <ChevronLeftIcon /> : <ChevronRightIcon />;

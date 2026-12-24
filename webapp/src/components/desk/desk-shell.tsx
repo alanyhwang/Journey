@@ -16,7 +16,6 @@ import { LeafIcon } from '@/components/ui/icons';
 
 import { HOME, useJournalPosition, type Offset } from './use-journal-position';
 
-/** Text fields count as "writing" — the meadow quiets down while they have focus. */
 function isWriting(el: EventTarget | null): boolean {
   return (
     el instanceof HTMLTextAreaElement ||
@@ -24,11 +23,8 @@ function isWriting(el: EventTarget | null): boolean {
   );
 }
 
-/** Keep at least this much of a gap between the journal and the window edge. */
 const EDGE = 8;
-/** Arrow-key nudge on the grip (Shift: bigger steps). */
 const NUDGE = 16;
-/** Two presses on the band this close together count as a double-click. */
 const DOUBLE_PRESS_MS = 400;
 
 type Bounds = { minX: number; maxX: number; minY: number; maxY: number };
@@ -40,23 +36,12 @@ const clamp = (o: Offset, b: Bounds): Offset => ({
   y: clampAxis(o.y, b.minY, b.maxY),
 });
 
-/** Does this pointer-down start a drag? Only on the journal's handle, not its buttons. */
 function isDragStart(target: EventTarget | null): boolean {
   if (!(target instanceof Element) || !target.closest('[data-drag-handle]')) return false;
   const control = target.closest('a, button, input, textarea, select, label');
   return !control || control.hasAttribute('data-drag-handle');
 }
 
-/**
- * The desk layout (plan §2): the tall sidebar on the left and the journal on the right,
- * floating over the meadow with room around them to see it. "Enjoy the meadow" puts both
- * away (scene mode, `?scene=1`): the calendar then hangs on the tree and the journal
- * waits on the picnic blanket — click either to come back.
- *
- * The journal can be dragged anywhere on screen by its top band (or nudged with the arrow
- * keys on its grip); double-click the band or press Home on the grip to put it back. The
- * spot is remembered in this browser.
- */
 export function DeskShell({
   today,
   sidebar,
@@ -67,14 +52,12 @@ export function DeskShell({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  // ?scene=1 opens straight into scene mode.
   const startInScene = useSearchParams().get('scene') === '1';
   const [sceneMode, setSceneMode] = useState(startInScene);
   const [writing, setWriting] = useState(false);
   useSceneRest(sceneMode);
   useSceneDim(writing && !sceneMode);
 
-  // Switch scene mode, keeping ?scene in the URL so a reload stays put.
   const setScene = useCallback((on: boolean) => {
     setSceneMode(on);
     const url = new URL(window.location.href);
@@ -88,7 +71,6 @@ export function DeskShell({
       sceneMode
         ? {
             onOpenCalendar: () => setScene(false),
-            // The new URL has no ?scene, so just navigate.
             onOpenJournal: () => {
               setSceneMode(false);
               router.push(`/journal/${today}`);
@@ -99,11 +81,8 @@ export function DeskShell({
   );
   useSceneObjects(objects);
 
-  // ── dragging the journal ──
   const journal = useRef<HTMLDivElement>(null);
   const [offset, save] = useJournalPosition();
-  // While dragging, the position goes straight to the element's style once per frame —
-  // no React render per mouse move — and is saved (re-rendered) only on release.
   const drag = useRef<{
     id: number;
     x: number;
@@ -114,7 +93,6 @@ export function DeskShell({
     frame: number;
   } | null>(null);
 
-  /** Offsets that keep the journal inside the window, measured from where it is now. */
   const boundsFrom = useCallback((from: Offset): Bounds => {
     const r = journal.current?.getBoundingClientRect();
     if (!r) return { minX: from.x, maxX: from.x, minY: from.y, maxY: from.y };
@@ -126,7 +104,6 @@ export function DeskShell({
     };
   }, []);
 
-  // If the window shrinks, pull the journal back on screen.
   const savedRef = useRef(offset);
   useEffect(() => {
     savedRef.current = offset;
@@ -145,8 +122,6 @@ export function DeskShell({
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || !isDragStart(e.target)) return;
     e.preventDefault();
-    // A second press on the band within a moment = double-click: back to the usual spot.
-    // (Detected here because pointer capture retargets the dblclick event.)
     const last = lastPress.current;
     lastPress.current = { t: e.timeStamp, x: e.clientX, y: e.clientY };
     if (
@@ -160,7 +135,7 @@ export function DeskShell({
       return;
     }
     e.currentTarget.setPointerCapture(e.pointerId);
-    e.currentTarget.dataset.dragging = ''; // own compositor layer + on top (see className)
+    e.currentTarget.dataset.dragging = '';
     drag.current = {
       id: e.pointerId,
       x: e.clientX,
@@ -176,13 +151,13 @@ export function DeskShell({
     if (!d || d.id !== e.pointerId) return;
     const next = clamp(
       {
-        x: Math.round(d.from.x + e.clientX - d.x), // whole pixels keep the pixel fonts crisp
+        x: Math.round(d.from.x + e.clientX - d.x),
         y: Math.round(d.from.y + e.clientY - d.y),
       },
       d.bounds,
     );
     d.next = next;
-    if (d.frame) return; // already scheduled for this frame
+    if (d.frame) return;
     const el = e.currentTarget;
     d.frame = requestAnimationFrame(() => {
       d.frame = 0;
@@ -220,7 +195,6 @@ export function DeskShell({
     }
   };
 
-  /** Put away in scene mode (fades and slides out in pixel steps). */
   const away = (extra: string) =>
     `transition-[opacity,transform] duration-300 [transition-timing-function:steps(4)] ${
       sceneMode ? `opacity-0 ${extra}` : ''
@@ -235,11 +209,9 @@ export function DeskShell({
         className={`wood-scroll flex min-h-0 flex-col gap-3 overflow-x-hidden pr-1 pb-2 ${away('-translate-x-6')} ${sceneMode ? 'pointer-events-none' : 'pointer-events-auto'}`}
       >
         {sidebar}
-        {/* The decorate drawer opens here, in place of the calendar (phase 6). */}
         <div data-decor-slot className="flex min-h-0 flex-1 flex-col empty:hidden" />
       </aside>
 
-      {/* The column itself lets clicks through to the meadow; only the journal catches them. */}
       <div
         inert={sceneMode}
         className={`flex min-h-0 items-center justify-center ${away('translate-y-6')} pointer-events-none`}

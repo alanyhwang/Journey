@@ -7,7 +7,6 @@ import { TrashIcon } from '@/components/ui/icons';
 
 import { useUndo } from './undo-toast';
 
-/** Trash icon → inline "Delete? Yes / No" → delete with an undo toast. */
 export function DeleteControl({ entryId, what }: { entryId: string; what: string }) {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);

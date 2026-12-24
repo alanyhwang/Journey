@@ -24,20 +24,12 @@ import { positionOfDate, positionOfMonth } from '@/lib/scene/position';
 
 const WHEEL_COOLDOWN_MS = 450;
 
-/** The date the journal is showing: `/` is today, `/journal/<date>` that date. */
 function selectedFrom(pathname: string, today: IsoDate): IsoDate | null {
   if (pathname === '/') return today;
   const date = /^\/journal\/([^/]+)$/.exec(pathname)?.[1];
   return date && isIsoDate(date) && date <= today ? date : null;
 }
 
-/**
- * The sidebar's month calendar (plan §3.2): pick a day and the journal beside it turns to
- * that page. Flip months with the arrows, ←/→ (or PageUp/PageDown) while it has focus, or
- * the mouse wheel; it follows the journal into other months by itself. Months load from
- * /api/calendar (neighbours prefetched) and reload after the journal changes (the layout
- * hands in a fresh `initial` then). The meadow shows the season of the month on display.
- */
 export function MiniCalendar({ initial }: { initial: MonthView }) {
   const today = initial.today;
   const thisMonth = monthOf(today);
@@ -50,7 +42,6 @@ export function MiniCalendar({ initial }: { initial: MonthView }) {
   const [month, setMonth] = useState<IsoMonth>(monthOf(selected ?? today));
   const [slide, setSlide] = useState<'forward' | 'back' | null>(null);
 
-  // A fresh `initial` means the journal changed: refetch what's cached (version bump).
   const [seen, setSeen] = useState(initial);
   const [version, setVersion] = useState(0);
   if (seen !== initial) {
@@ -65,7 +56,6 @@ export function MiniCalendar({ initial }: { initial: MonthView }) {
     setMonth(to);
   };
 
-  // Follow the journal when it opens a day in another month.
   const [followed, setFollowed] = useState(selected);
   if (followed !== selected) {
     setFollowed(selected);
@@ -84,7 +74,6 @@ export function MiniCalendar({ initial }: { initial: MonthView }) {
     }
   }, [month, version, initial.month]);
 
-  // The meadow follows the calendar: the selected day's season, or the month browsed to.
   useSceneFocus(
     selected && monthOf(selected) === month ? positionOfDate(selected) : positionOfMonth(month),
   );
@@ -246,7 +235,7 @@ function DayCell({
       title={day ? undefined : 'Write about this day'}
       className={`${base} ${
         selected
-          ? 'bg-sunshine text-ink shadow-[inset_0_0_0_3px_#3a2a1e]' // frame drawn inside: edge cells aren't clipped
+          ? 'bg-sunshine text-ink shadow-[inset_0_0_0_3px_#3a2a1e]'
           : isToday
             ? 'bg-[#fff1c4] hover:bg-[#ffe9a8]'
             : 'hover:bg-[#f3e6cf]'
@@ -265,7 +254,6 @@ function DayCell({
   );
 }
 
-/** Which flower colour means which day mood. */
 function MoodLegend() {
   const steps: (number | null)[] = [1, 2, 3, 4, 5, null];
   return (

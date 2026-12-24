@@ -2,7 +2,6 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
-/** How far the journal has been dragged from its usual spot, in CSS pixels. */
 export interface Offset {
   x: number;
   y: number;
@@ -15,7 +14,7 @@ const listeners = new Set<() => void>();
 
 function subscribe(onChange: () => void) {
   listeners.add(onChange);
-  window.addEventListener('storage', onChange); // other tabs
+  window.addEventListener('storage', onChange);
   return () => {
     listeners.delete(onChange);
     window.removeEventListener('storage', onChange);
@@ -35,17 +34,10 @@ function parse(raw: string | null): Offset {
   try {
     const v = JSON.parse(raw) as Partial<Offset>;
     if (Number.isFinite(v.x) && Number.isFinite(v.y)) return { x: v.x as number, y: v.y as number };
-  } catch {
-    // ignore a damaged value
-  }
+  } catch {}
   return HOME;
 }
 
-/**
- * Where the journal sits, remembered in this browser (it's a per-screen arrangement, not
- * journal data). The server always renders the usual spot; the saved one applies right
- * after hydration.
- */
 export function useJournalPosition(): [Offset, (offset: Offset) => void] {
   const raw = useSyncExternalStore(subscribe, read, () => null);
   const offset = useMemo(() => parse(raw), [raw]);
@@ -54,9 +46,7 @@ export function useJournalPosition(): [Offset, (offset: Offset) => void] {
       if (next.x === 0 && next.y === 0) localStorage.removeItem(KEY);
       else
         localStorage.setItem(KEY, JSON.stringify({ x: Math.round(next.x), y: Math.round(next.y) }));
-    } catch {
-      // storage unavailable: the position just won't be remembered
-    }
+    } catch {}
     for (const notify of listeners) notify();
   }, []);
   return [offset, save];

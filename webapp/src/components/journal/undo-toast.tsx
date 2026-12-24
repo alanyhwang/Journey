@@ -5,8 +5,6 @@ import { createContext, useCallback, useContext, useEffect, useState, useTransit
 
 import { restoreEntryAction } from '@/app/actions/journal';
 
-/** "Entry deleted · Undo" toast (plan §3.3). Holds the deleted entry's snapshot for ~8 s. */
-
 type ShowUndo = (snapshot: DeletedEntry, message: string) => void;
 
 const UndoContext = createContext<ShowUndo>(() => {});

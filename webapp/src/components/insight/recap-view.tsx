@@ -12,11 +12,6 @@ import { formatShortDate } from '@/lib/format-date';
 
 import { RecapSummary } from './recap-summary';
 
-/**
- * The "Month in review" spread (plan §3.9), in the journal's own cover: the last page of each
- * month in the book. While the month is on it's a live "December so far…". Left: the month in
- * flowers, numbers and a mood line; right: what stood out, and an optional AI note.
- */
 export function RecapView({
   recap,
   hemisphere,
@@ -227,7 +222,6 @@ function Heading({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** A stepped pixel line of the day moods (0–5) across the month. */
 function MoodLine({ recap }: { recap: MonthRecap }) {
   const w = recap.daysInMonth * 6;
   const h = 40;

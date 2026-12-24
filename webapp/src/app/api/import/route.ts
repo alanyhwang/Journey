@@ -2,14 +2,8 @@ import { getCurrentUser, importJournal, isJournalError } from '@journey/backend'
 
 import { isCrossSite } from '@/lib/same-origin';
 
-/** Exports are a few MB at most; refuse anything far bigger. */
 const MAX_BYTES = 25 * 1024 * 1024;
 
-/**
- * Imports a Journey JSON export (plan §3.13), merging it into the journal: entries already
- * there are kept as they are. A route handler rather than a server action because exports
- * can be bigger than a server action's request limit. Same-origin JSON only.
- */
 export async function POST(request: Request): Promise<Response> {
   if (isCrossSite(request)) return new Response('Forbidden', { status: 403 });
   if (!request.headers.get('content-type')?.includes('application/json')) {
@@ -39,7 +33,7 @@ export async function POST(request: Request): Promise<Response> {
     if (isJournalError(error)) {
       return Response.json({ ok: false, error: error.message }, { status: 422 });
     }
-    console.error('Import failed:', (error as Error).name); // never log journal text
+    console.error('Import failed:', (error as Error).name);
     return Response.json(
       { ok: false, error: 'Something went wrong importing that file.' },
       { status: 500 },

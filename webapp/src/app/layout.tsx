@@ -19,7 +19,6 @@ import type { Hemisphere } from '@/lib/season';
 
 import './globals.css';
 
-/* Pixel theme (ASSETS.md §1): Tiny5 for the interface (clear digits), VT323 for what you write. */
 const tiny5 = Tiny5({ subsets: ['latin'], variable: '--font-tiny5' });
 const vt323 = VT323({ subsets: ['latin'], weight: '400', variable: '--font-vt323' });
 
@@ -28,7 +27,6 @@ export const metadata: Metadata = {
   description: 'A pixel meadow journal for gratitude & gentle reframing.',
 };
 
-/** What every page needs from the user: comfort preferences + where "today" is in the year. */
 async function loadContext(): Promise<{
   preferences: Preferences;
   today: string;
@@ -42,13 +40,12 @@ async function loadContext(): Promise<{
       hemisphere: user.hemisphere,
     };
   } catch {
-    // The page itself explains a missing database.
     return { preferences: DEFAULT_PREFERENCES, today: todayIn('UTC'), hemisphere: 'northern' };
   }
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  await connection(); // per request (and per user later)
+  await connection();
   const { preferences, today, hemisphere } = await loadContext();
 
   return (
@@ -60,10 +57,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-dvh antialiased">
         <PreferencesProvider initial={preferences}>
           <SceneProvider todayPosition={positionOfDate(today)} hemisphere={hemisphere}>
-            {/* The meadow lives behind every page and persists across navigations. */}
             <MeadowScene />
-            {/* Click-through, so the meadow (animals, scene objects) stays clickable around the
-                page; each page's own interactive area opts back in with pointer-events-auto. */}
             <div className="pointer-events-none relative z-10">
               <BookMemoryProvider>{children}</BookMemoryProvider>
             </div>

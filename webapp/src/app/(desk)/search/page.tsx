@@ -17,7 +17,6 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
 const moodNumber = (v: string) => (/^[0-5]$/.test(v) ? Number(v) : null);
 
-/** Search (plan §3.11) in the journal's place; the filters live in the URL. */
 export default async function SearchPage({ searchParams }: Props) {
   await connection();
   const params = await searchParams;
@@ -39,7 +38,6 @@ export default async function SearchPage({ searchParams }: Props) {
         : null,
   };
 
-  // A hand-edited URL with a bad value just searches without that filter.
   const [view, tags] = await Promise.all([
     searchEntries(user, filters).catch(() => searchEntries(user, { q: filters.q })),
     listTags(user),

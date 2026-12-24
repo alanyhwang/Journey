@@ -8,7 +8,6 @@ import {
   type PreferencesPatch,
 } from '@journey/backend';
 
-/** Saves comfort preferences (sound, motion). Returns the stored set, or an error message. */
 export async function updatePreferencesAction(
   patch: PreferencesPatch,
 ): Promise<{ ok: true; preferences: Preferences } | { ok: false; error: string }> {

@@ -12,7 +12,6 @@ import { TagInput } from './tags';
 
 const initial: ActionState = { ok: false };
 
-/** Add or edit a gratitude entry: text + optional felted-flower mood. */
 export function GratitudeForm({
   target,
   entry,
@@ -22,7 +21,6 @@ export function GratitudeForm({
   entry?: EntryView;
   onDone: () => void;
 }) {
-  // Bind by primitive values so a re-created target object doesn't re-create the action.
   const entryId = 'entryId' in target ? target.entryId : null;
   const date = 'date' in target ? target.date : '';
   const action = useMemo(

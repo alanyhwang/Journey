@@ -1,9 +1,5 @@
 import { PixelArt } from './pixel-art';
 
-/**
- * A pixel flower for mood ratings and calendar markers (was "felted flower").
- * `on` = coloured, otherwise the unrated beige. `size` is the rendered width in px.
- */
 const FLOWER = [
   '..kpkpk..',
   '.kpppppk.',
@@ -21,7 +17,6 @@ export function FeltFlower({
 }: {
   on: boolean;
   size?: number;
-  /** Kept for compatibility; pixel flowers are never fuzzed. */
   felt?: boolean;
   color?: string;
 }) {
@@ -39,7 +34,6 @@ export function FeltFlower({
   );
 }
 
-/** Read-only row of small flowers, e.g. on entry cards. */
 export function FlowerRow({ value, size = 18 }: { value: number | null; size?: number }) {
   if (value === null) return null;
   return (

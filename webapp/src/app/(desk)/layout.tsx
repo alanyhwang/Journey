@@ -25,17 +25,11 @@ import { Logo } from '@/components/ui/logo';
 import { welcomeMessage } from '@/lib/welcome';
 import Link from 'next/link';
 
-/**
- * The desk (plan §2, §3.1): a tall sidebar on the left — logo, welcome, the month calendar
- * and the happy reminder — and the open journal on the right, with the meadow showing all
- * around. The layout persists while you move between days, so the calendar keeps its
- * month and only the journal's pages turn.
- */
 const SHELF =
   'px-frame px-btn m-1 flex items-center justify-center gap-2 px-2 py-1.5 font-display text-sm font-bold';
 
 export default async function DeskLayout({ children }: { children: React.ReactNode }) {
-  await connection(); // per request — reads the database
+  await connection();
 
   const user: User | null = await getCurrentUser().catch((error: unknown) => {
     console.error(error);
@@ -49,7 +43,6 @@ export default async function DeskLayout({ children }: { children: React.ReactNo
     pickHappyReminder(user),
     getMonthSummary(user, monthOf(today)),
     getRewards(user),
-    // AI being unavailable must never break the journal.
     getAiStatus(user).catch((error: unknown) => {
       console.error('AI status unavailable:', (error as Error).name);
       return null;
@@ -69,7 +62,6 @@ export default async function DeskLayout({ children }: { children: React.ReactNo
                 <>
                   <Logo />
                   <MiniCalendar initial={month} />
-                  {/* The desk's little shelf (phase 7): the mood garden and the sunshine jar. */}
                   <nav aria-label="Desk shelf" className="grid grid-cols-2 gap-x-1">
                     <Link href="/garden" data-sound="tick" className={SHELF}>
                       <GateIcon scale={2} />
@@ -85,7 +77,6 @@ export default async function DeskLayout({ children }: { children: React.ReactNo
                       Insights
                     </Link>
                   </nav>
-                  {/* One note at a time: the happy reminder, or else the welcome note. */}
                   <HappyReminderNote
                     reminder={reminder}
                     today={today}

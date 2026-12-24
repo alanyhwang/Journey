@@ -14,12 +14,6 @@ import {
 } from '@journey/backend';
 import { refresh } from 'next/cache';
 
-/*
- * Server actions for AI reframing (plan §5). The streamed reflection (step 4) is a route
- * handler (/api/ai/reflect); everything else is a plain request/response action here.
- */
-
-/** Step 5: two or three kinder alternatives (or a plain-text fallback / crisis resources). */
 export async function suggestReframesAction(input: unknown): Promise<SuggestionResult> {
   const user = await getCurrentUser();
   return suggestReframes(user, input);
@@ -50,7 +44,6 @@ export async function updateAiSettingsAction(
   return { ok: true };
 }
 
-/** The writer agrees to send entry text to this cloud provider (plan §5.6). */
 export async function giveCloudConsentAction(provider: ProviderId): Promise<{ ok: true }> {
   const user = await getCurrentUser();
   await recordCloudConsent(user, provider);

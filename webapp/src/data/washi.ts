@@ -2,18 +2,10 @@ import type { WashiSlug } from '@journey/backend/shared';
 
 import { gridSvg, plot, svgUrl, type Grid } from '@/lib/decor/art';
 
-/**
- * Washi tape patterns (plan §3.6): small pixel tiles, 10 pixels tall, repeated along the
- * tape. The tape itself is drawn semi-transparent with torn ends (see placed-washi.tsx).
- */
-
 export interface WashiArt {
   label: string;
-  /** CSS background-image for the repeating pattern. */
   image: string;
-  /** Tile width ÷ height, so the pattern keeps its proportions at any tape thickness. */
   aspect: number;
-  /** A solid colour for the swatch edge in the drawer. */
   swatch: string;
 }
 

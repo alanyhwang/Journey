@@ -4,10 +4,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-/**
- * On-screen controls for the printable journal (hidden on paper): pick the dates, then
- * print — choose "Save as PDF" as the printer for a PDF.
- */
 export function PrintControls({
   from,
   to,

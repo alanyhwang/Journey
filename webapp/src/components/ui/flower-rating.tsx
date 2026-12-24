@@ -4,10 +4,6 @@ import { useId, useState } from 'react';
 
 import { FeltFlower } from './felt-flower';
 
-/**
- * Felted-flower mood rating (plan §3.4). Click a flower to rate 1–5; click the same flower
- * again to clear. With `name`, a hidden input carries the value ('' when unrated) in forms.
- */
 export function FlowerRating({
   label,
   name,

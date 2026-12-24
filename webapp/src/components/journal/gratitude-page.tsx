@@ -12,7 +12,6 @@ import { GratitudeForm } from './gratitude-form';
 import { JournalPage } from './journal-page';
 import { TagChips } from './tags';
 
-/** Left page of the spread: gratitude entries (plan §3.4). */
 export function GratitudePage({
   date,
   entries,

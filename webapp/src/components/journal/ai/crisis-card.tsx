@@ -1,10 +1,5 @@
 import type { CrisisResource } from '@journey/backend/shared';
 
-/**
- * Shown instead of any AI step when what was written suggests self-harm, suicidal
- * thoughts or abuse (plan §5.6). The check runs in the app, not in the model, and nothing
- * is sent to the AI. The writer can keep writing by hand, or continue if they're safe.
- */
 export function CrisisCard({
   resources,
   onContinue,

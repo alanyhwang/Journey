@@ -1,9 +1,5 @@
 import Link from 'next/link';
 
-/**
- * A panel that opens in the journal's place on the desk (search, insights…): the journal's
- * size, a coloured wooden frame with a title band and a way back, and a scrolling paper body.
- */
 export function DeskPanel({
   title,
   subtitle,
@@ -18,7 +14,6 @@ export function DeskPanel({
   icon?: React.ReactNode;
   backHref: string;
   tone?: 'walnut' | 'sky' | 'plum';
-  /** Fixed under the title band (e.g. search filters). */
   toolbar?: React.ReactNode;
   children: React.ReactNode;
 }) {

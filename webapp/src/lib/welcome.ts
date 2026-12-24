@@ -7,9 +7,6 @@ import {
 
 import { formatShortDate, relativeDay } from './format-date';
 
-/**
- * Welcome-back wording (plan §3.1). Friendly copy that changes with the gap — never guilt.
- */
 export function welcomeMessage(
   last: LastWritten,
   today: IsoDate,
@@ -52,13 +49,11 @@ const TEMPLATES = [
   (d: string) => `Past you says hi! On ${d} you wrote:`,
 ];
 
-/** The happy reminder's heading (plan §3.8): "on this day" phrasing, else a rotating template. */
 export function reminderHeadline(reminder: HappyReminderView, today: IsoDate): string {
   if (reminder.kind === 'on_this_day' && reminder.span) {
     const ago = { year: 'One year', 'half-year': 'Six months', month: 'One month' }[reminder.span];
     return `${ago} ago today, you were grateful for…`;
   }
-  // Stable per entry, so a reload shows the same wording.
   let hash = 0;
   for (const ch of reminder.entryId) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
   const template = TEMPLATES[hash % TEMPLATES.length] as (d: string) => string;

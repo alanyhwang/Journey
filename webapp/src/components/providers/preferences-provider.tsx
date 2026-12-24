@@ -20,9 +20,7 @@ import { createThrottle, isTypingTarget, typingSoundFor } from '@/lib/sound/typi
 interface PreferencesContextValue {
   preferences: Preferences;
   update: (patch: PreferencesPatch) => Promise<void>;
-  /** Plays a UI sound if UI sounds are on. */
   play: (name: SoundName) => void;
-  /** App setting or the OS "reduce motion" preference. */
   reducedMotion: boolean;
 }
 
@@ -34,13 +32,6 @@ export function usePreferences(): PreferencesContextValue {
   return value;
 }
 
-/**
- * App-wide comfort preferences (plan §3.12–3.13), seeded from the server.
- *
- * Sounds are wired up declaratively: any element with `data-sound="wood|tick|pop|…"` plays
- * that sound when pressed, and typing in a text field plays the chosen typing style —
- * components don't need to call anything.
- */
 export function PreferencesProvider({
   initial,
   children,
@@ -55,7 +46,6 @@ export function PreferencesProvider({
   useEffect(() => {
     prefsRef.current = preferences;
     getSoundEngine().setVolume(preferences.uiVolume);
-    // Cozy background music (off by default, D22); it starts after the first click/keypress.
     getAmbientMusic().setVolume(preferences.ambientVolume);
     getAmbientMusic().setEnabled(preferences.ambientSoundEnabled);
     getNatureSounds().setVolume(preferences.natureVolume);
@@ -81,7 +71,6 @@ export function PreferencesProvider({
       return el.getAttribute('data-sound') as SoundName;
     };
 
-    // Press sounds fire on pointer-down so they feel physical; keyboard "clicks" use click.
     const onPointerDown = (e: PointerEvent) => {
       engine.unlock();
       if (e.button !== 0 || !prefsRef.current.uiSoundEnabled) return;
@@ -89,7 +78,7 @@ export function PreferencesProvider({
       if (sound) engine.play(sound);
     };
     const onClick = (e: MouseEvent) => {
-      if (e.detail !== 0 || !prefsRef.current.uiSoundEnabled) return; // detail 0 = keyboard
+      if (e.detail !== 0 || !prefsRef.current.uiSoundEnabled) return;
       const sound = soundOf(e.target);
       if (sound) engine.play(sound);
     };
@@ -114,7 +103,7 @@ export function PreferencesProvider({
 
   const update = useCallback(async (patch: PreferencesPatch) => {
     const before = prefsRef.current;
-    setPreferences({ ...before, ...patch }); // optimistic
+    setPreferences({ ...before, ...patch });
     const result = await updatePreferencesAction(patch);
     if (result.ok) setPreferences(result.preferences);
     else setPreferences(before);

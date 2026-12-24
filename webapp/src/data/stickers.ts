@@ -4,16 +4,9 @@ import { dieCut, plot, type Grid } from '@/lib/decor/art';
 import { JAR, JAR_COLORS } from '@/lib/pixel/props';
 import { spriteGrid } from '@/lib/pixel/sprites';
 
-/**
- * The sticker library (plan §3.5): the meadow's own animals and a few bits of nature, as
- * original pixel art with a white die-cut border. Each sticker is a character grid plus
- * colours for its letters; the animals reuse the scene's sprite shapes, recoloured.
- */
-
 export interface StickerArt {
   label: string;
   category: StickerCategory;
-  /** The art with its die-cut border already added. */
   grid: string[];
   colors: Record<string, string>;
 }
@@ -293,7 +286,6 @@ const ART: Record<StickerSlug, Omit<StickerArt, 'category'>> = {
   'firefly-jar': art('Firefly jar', JAR, JAR_COLORS),
 };
 
-/** Every sticker, in drawer order. */
 export const STICKER_ART: Record<StickerSlug, StickerArt> = Object.fromEntries(
   Object.entries(ART).map(([slug, a]) => [slug, { ...a, category: STICKERS[slug as StickerSlug] }]),
 ) as Record<StickerSlug, StickerArt>;

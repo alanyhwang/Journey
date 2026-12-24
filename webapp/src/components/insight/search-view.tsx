@@ -18,12 +18,6 @@ import { FlowerRow } from '@/components/ui/felt-flower';
 import { CloudToSunIcon, SearchIcon, SunIcon } from '@/components/ui/icons';
 import { formatShortDate } from '@/lib/format-date';
 
-/**
- * Search (plan §3.11): type to search everything you've written, narrow it down by type,
- * tag, mood, season or dates. Results are paper cards; click one to open that day. The
- * filters live in the URL, so the back button and reloads keep them.
- */
-
 type Filters = Required<{ [K in keyof SearchInput]: Exclude<SearchInput[K], undefined> }>;
 
 const MOODS = [
@@ -78,7 +72,6 @@ export function SearchView({
   const [f, setF] = useState<Filters>(() => complete(initial));
   const typing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  // The URL changed from outside the form (a tag chip, back/forward): follow it.
   const fromUrl = toUrl(complete(initial));
   const [seenUrl, setSeenUrl] = useState(fromUrl);
   const [requestedUrl, setRequestedUrl] = useState(fromUrl);
@@ -292,13 +285,11 @@ function ResultCard({ result, today }: { result: SearchResult; today: string }) 
       <p className="font-hand text-xl leading-tight">
         <Highlighted text={result.snippet} />
       </p>
-      {/* Above the card-wide link, so the tag chips stay clickable. */}
       <TagChips tags={result.tags} className="relative z-10" />
     </article>
   );
 }
 
-/** Renders «matched» words highlighted (the server marks them in plain text). */
 function Highlighted({ text }: { text: string }) {
   const parts = text.split(
     new RegExp(`(${HIGHLIGHT_START}[^${HIGHLIGHT_STOP}]*${HIGHLIGHT_STOP})`),

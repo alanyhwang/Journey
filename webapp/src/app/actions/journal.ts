@@ -15,19 +15,11 @@ import {
 } from '@journey/backend';
 import { refresh } from 'next/cache';
 
-/*
- * Server actions for the journal (thin: parse the form → call @journey/backend → refresh).
- * Actions are reachable by direct POST, so every one resolves the owner itself and the
- * backend scopes every query to that owner.
- */
-
 export interface ActionState {
   ok: boolean;
   error?: string;
   fieldErrors?: Record<string, string>;
-  /** Changes on every successful save so forms can react (close, reset…). */
   savedAt?: number;
-  /** The entry was saved with a low mood (0–2 flowers): the desk offers the sunshine jar. */
   lowMood?: boolean;
 }
 
@@ -41,7 +33,6 @@ function moodFrom(formData: FormData, key: string): number | null {
   return Number(raw);
 }
 
-/** All string values of a repeated field (chips). */
 const list = (formData: FormData, key: string) =>
   formData.getAll(key).filter((v): v is string => typeof v === 'string');
 
@@ -52,7 +43,6 @@ function text(formData: FormData, key: string): string {
   return typeof raw === 'string' ? raw : '';
 }
 
-/** The reflection conversation, sent as JSON in a hidden field (null when there was none). */
 function transcriptFrom(formData: FormData): ReframeInput['aiTranscript'] {
   const raw = text(formData, 'aiTranscript');
   if (!raw) return null;
@@ -105,7 +95,6 @@ export async function saveReframeAction(
   const user = await getCurrentUser();
   const input = {
     situation: text(formData, 'situation'),
-    // Unknown chip values are rejected by the backend's schema; the cast only satisfies TS.
     emotions: formData
       .getAll('emotions')
       .filter((v): v is string => typeof v === 'string') as ReframeInput['emotions'],
@@ -113,7 +102,6 @@ export async function saveReframeAction(
     finalReframe: text(formData, 'finalReframe'),
     moodBefore: moodFrom(formData, 'moodBefore'),
     moodAfter: moodFrom(formData, 'moodAfter'),
-    // Phase 5: what the AI helped with (validated by the backend; casts only satisfy TS).
     thinkingTraps: formData
       .getAll('thinkingTraps')
       .filter((v): v is string => typeof v === 'string') as ReframeInput['thinkingTraps'],
@@ -151,7 +139,6 @@ export async function restoreEntryAction(snapshot: DeletedEntry): Promise<Action
   return run(() => restoreEntry(user, snapshot));
 }
 
-/** Keeps "today" right for the user: follows the browser timezone until set by hand. */
 export async function syncTimezoneAction(browserTimezone: string): Promise<boolean> {
   const user = await getCurrentUser();
   const changed = await syncBrowserTimezone(user, browserTimezone);

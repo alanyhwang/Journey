@@ -13,10 +13,6 @@ const STYLES = [
   { value: 'typewriter', label: 'Typewriter' },
 ] as const;
 
-/**
- * Wind-chime button (bottom-right on every page) opening the comfort panel:
- * UI sounds, typing sounds + style, volume and calm motion (plan §3.12–3.13).
- */
 export function ComfortControl() {
   const { preferences: p, update, play } = usePreferences();
   const [open, setOpen] = useState(false);
@@ -194,7 +190,6 @@ export function ComfortControl() {
   );
 }
 
-/** A pixel eighth-note pair for the ambient-music button. */
 function NoteIcon() {
   return (
     <PixelArt
@@ -257,7 +252,6 @@ const CHIME = [
   '........kkk........',
 ];
 
-/** Pixel wind chime (sky, sunshine and rose tubes); a red slash when all sound is off. */
 function WindChimeIcon({ muted }: { muted: boolean }) {
   return (
     <span className="relative">

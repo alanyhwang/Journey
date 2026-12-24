@@ -23,7 +23,6 @@ type Phase =
 
 type Step = 'reflect' | 'suggest';
 
-/** Steps 1–3 as the writer has them so far, read straight from the form. */
 function momentFrom(form: HTMLFormElement | null) {
   const data = form ? new FormData(form) : new FormData();
   const get = (key: string) => {
@@ -39,7 +38,6 @@ function momentFrom(form: HTMLFormElement | null) {
   };
 }
 
-/** Reads newline-delimited JSON events from the reflection stream. */
 async function* readEvents(response: Response): AsyncGenerator<ReflectEvent> {
   const reader = response.body?.getReader();
   if (!reader) return;
@@ -59,16 +57,6 @@ async function* readEvents(response: Response): AsyncGenerator<ReflectEvent> {
   }
 }
 
-/**
- * Steps 4–5 of reframing with AI (plan §5.2), inside the reframe form:
- *   4. "Reflect with Journey" streams a short reflection (validation, possible thinking
- *      traps, a Socratic question or two); the writer may answer.
- *   5. "Suggest kinder thoughts" offers 2–3 balanced alternatives to use, edit, or ignore.
- * Either step can be skipped; the reframe can always be written by hand. A crisis check
- * runs on the server first. The provider badge shows where the text goes, and cloud
- * providers need consent before anything is sent. What the AI helped with (traps,
- * provider, model, transcript) is saved with the reframe via hidden inputs.
- */
 export function ReframeAssistant({
   formRef,
   saved,
@@ -76,10 +64,8 @@ export function ReframeAssistant({
   onTraps,
 }: {
   formRef: RefObject<HTMLFormElement | null>;
-  /** The saved reframe, when reopening one (keeps its AI help). */
   saved?: ReframeView | null;
   onUseReframe: (text: string) => void;
-  /** Traps Journey spotted; the panel keeps the list (it can be edited by hand). */
   onTraps: (traps: string[]) => void;
 }) {
   const status = useAiStatus();
@@ -103,11 +89,10 @@ export function ReframeAssistant({
 
   useEffect(() => () => abort.current?.abort(), []);
 
-  if (!status || (status.reasonCode === 'off' && !used)) return null; // AI off: hidden (plan §5.4)
+  if (!status || (status.reasonCode === 'off' && !used)) return null;
 
   const busy = phase === 'reflecting' || phase === 'suggesting';
 
-  /** The moment, or null (with a nudge) when "what happened" is still empty. */
   const moment = () => {
     const m = momentFrom(formRef.current);
     if (!m.situation.trim()) {
@@ -398,7 +383,6 @@ export function ReframeAssistant({
       ) : null}
       {body}
 
-      {/* Saved with the reframe (plan §7.1): which AI and the conversation (traps: the panel). */}
       <input type="hidden" name="aiProvider" value={used?.provider ?? ''} />
       <input type="hidden" name="aiModel" value={used?.model ?? ''} />
       <input

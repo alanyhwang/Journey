@@ -9,10 +9,6 @@ import { ProviderBadge } from '@/components/journal/ai/provider-badge';
 import { useAiStatus } from '@/components/providers/ai-status';
 import { SparkleIcon } from '@/components/ui/icons';
 
-/**
- * The optional AI note on a month's recap (plan §3.9). It's only written when you ask —
- * never on its own — and kept. When new entries arrive, a "Refresh summary" link appears.
- */
 export function RecapSummary({
   month,
   summary,

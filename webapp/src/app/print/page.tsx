@@ -9,10 +9,6 @@ export const metadata: Metadata = { title: 'Printable journal · Journey' };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
 
-/**
- * The printable journal (plan §3.13): every written day, laid out for paper. "Save as PDF"
- * in the browser's print dialog makes the PDF, so no extra software runs on the server.
- */
 export default async function PrintPage({ searchParams }: Props) {
   await connection();
   const params = await searchParams;

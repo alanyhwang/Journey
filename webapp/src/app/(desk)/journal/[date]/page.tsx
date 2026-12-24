@@ -14,10 +14,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `${formatShortDate(date, date)} · Journey` };
 }
 
-/**
- * One date of the journal. Invalid dates 404; future dates bounce to today (plan D7);
- * past dates without entries show a blank page ready for backfilling.
- */
 export default async function JournalDatePage({ params }: Props) {
   const { date } = await params;
   await connection();

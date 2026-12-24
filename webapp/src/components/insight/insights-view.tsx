@@ -5,11 +5,6 @@ import { DeskPanel } from '@/components/desk/desk-panel';
 import { ChartIcon } from '@/components/ui/icons';
 import { formatShortDate } from '@/lib/format-date';
 
-/**
- * Thinking-trap insights (plan §3.10): the traps you notice most (a pixel bar chart), what's
- * changing, a gentle explanation of each with an example, and your own best reframes for
- * each — a personal reference written by you.
- */
 export function InsightsView({ insights }: { insights: InsightsData }) {
   const max = Math.max(1, ...insights.noticed.map((t) => t.count));
   return (
@@ -58,7 +53,6 @@ export function InsightsView({ insights }: { insights: InsightsData }) {
                   >
                     {t.name}
                   </a>
-                  {/* A stepped pixel bar: one block per time. */}
                   <span
                     aria-hidden="true"
                     className="h-4 bg-[repeating-linear-gradient(90deg,#a888ba_0_10px,#7a5a8c_10px_12px)] shadow-[inset_0_-3px_0_rgb(0_0_0/0.18)]"

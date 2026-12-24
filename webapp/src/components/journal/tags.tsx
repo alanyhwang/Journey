@@ -5,14 +5,8 @@ import { useId, useState, type KeyboardEvent } from 'react';
 
 import { CloseIcon } from '@/components/ui/icons';
 
-/**
- * Tags (plan §3.10): chips on entries that open a search for the tag, and a chip input for
- * the entry forms. `#hashtags` typed in the text become tags too (on the server).
- */
-
 const MAX_TAGS = 12;
 
-/** Same rule as the server: lowercase, no #, letters/digits/_/- only, up to 30. */
 export function normaliseTag(raw: string): string | null {
   const name = raw.trim().replace(/^#+/, '').toLowerCase();
   return name && name.length <= 30 && /^[\p{L}\p{N}_-]+$/u.test(name) ? name : null;
@@ -38,7 +32,6 @@ export function TagChips({ tags, className = '' }: { tags: string[]; className?:
   );
 }
 
-/** Chips with an input: Enter, comma or space adds a tag; Backspace on empty removes one. */
 export function TagInput({
   name = 'tags',
   defaultValue = [],
@@ -62,7 +55,7 @@ export function TagInput({
         e.preventDefault();
         add(draft);
       } else if (e.key === 'Enter') {
-        e.preventDefault(); // don't submit the form from an empty tag box
+        e.preventDefault();
       }
     } else if (e.key === 'Backspace' && !draft && tags.length > 0) {
       setTags(tags.slice(0, -1));
