@@ -7,13 +7,6 @@ import { FlowerTip } from './flower-tip';
 import { formatMonthTitle, moodColor } from '@/lib/calendar-grid';
 import { formatShortDate } from '@/lib/format-date';
 
-/**
- * The mood garden (plan §3.7): one bed per month, drawn in its season, with a flower for every
- * written day at its place in the month. Gratitude days grow daisies (petals in the day's mood
- * colour) or, on the happiest days, sunflowers; reframe days grow a sprout that blooms once a
- * reframe is finished. Happier days grow taller. Nothing ever wilts.
- */
-
 const FLOWERS: Record<GardenFlower['kind'], string[]> = {
   sunflower: [
     '.y.y.y.',
@@ -72,7 +65,6 @@ const BED_STYLE: Record<string, { soil: string; top: string; label: string }> = 
   autumn: { soil: 'bg-[#7a4b2e]', top: 'bg-[#c9a24a]', label: 'golden' },
 };
 
-/** Taller, bigger flowers for happier days; unrated days are middling. */
 const scaleFor = (mood: number | null) => (mood === null ? 4 : mood >= 4 ? 5 : mood >= 2 ? 4 : 3);
 
 export function MoodGarden({
@@ -156,7 +148,6 @@ export function MoodGarden({
   );
 }
 
-/** One garden flower: a link to its day, with a hover note. */
 export function FlowerLink({ flower, today }: { flower: GardenFlower; today: string }) {
   const color = moodColor(flower.mood);
   const label = `${formatShortDate(flower.date, today)}: ${flower.firstLine}`;
@@ -187,7 +178,6 @@ export function FlowerLink({ flower, today }: { flower: GardenFlower; today: str
   );
 }
 
-/** A little garden gate. */
 export function GateIcon({ scale = 3 }: { scale?: number }) {
   return (
     <PixelArt

@@ -1,17 +1,3 @@
-/**
- * Seasonal nature soundscapes (plan §3.12): synthesised live with the Web Audio API, like
- * the rest of Journey's sound, and crossfaded with the meadow's season blend.
- *
- *   spring  a soft breeze and birdsong (little chirp phrases)
- *   summer  cicadas (pulsing high noise that swells) and a babbling stream
- *   autumn  rustling leaves in gusts and light rain (a soft hiss plus drops)
- *   winter  wind sweeping through the pines and a crackling fire
- *
- * The beds are looping filtered noise; the chirps, drops and crackles are scheduled a little
- * ahead on the audio clock, as often as their season's weight allows. Off by default; pauses
- * while the tab is hidden.
- */
-
 import type { Season, SeasonWeights } from '@/lib/season';
 
 import { getSoundEngine } from './engine';
@@ -19,7 +5,6 @@ import { getSoundEngine } from './engine';
 const TICK_MS = 120;
 const LOOKAHEAD_S = 0.4;
 
-/** Events per second at full weight. */
 export const EVENT_RATES: Record<'chirp' | 'drop' | 'crackle' | 'gust', number> = {
   chirp: 0.35,
   drop: 9,
@@ -27,7 +12,6 @@ export const EVENT_RATES: Record<'chirp' | 'drop' | 'crackle' | 'gust', number> 
   gust: 0.12,
 };
 
-/** How many events of a kind to schedule in a window, given its rate and the season weight. */
 export function eventsIn(seconds: number, rate: number, weight: number, random: () => number) {
   const expected = seconds * rate * weight;
   let n = Math.floor(expected);
@@ -72,7 +56,6 @@ class NatureSounds {
     }
   }
 
-  /** Follow the meadow's season blend (called as it glides between months). */
   setWeights(weights: SeasonWeights): void {
     const changed = (Object.keys(weights) as Season[]).some(
       (s) => Math.abs(weights[s] - this.weights[s]) > 0.01,
@@ -127,8 +110,6 @@ class NatureSounds {
     this.output.gain.linearRampToValueAtTime(0, now + 1.2);
   }
 
-  // ── beds ──────────────────────────────────────────────────────────────────
-
   private build(ctx: AudioContext) {
     for (const s of this.sources) s.stop();
     this.sources = [];
@@ -151,9 +132,7 @@ class NatureSounds {
     }
     const { spring, summer, autumn, winter } = this.seasons as Record<Season, GainNode>;
 
-    // Spring: a soft breeze that rises and falls.
     this.bed(ctx, spring, { type: 'lowpass', freq: 500, gain: 0.25, sway: 0.07, depth: 0.15 });
-    // Summer: cicadas — narrow high noise, pulsing fast, swelling slowly — and a stream.
     const cicadas = this.bed(ctx, summer, {
       type: 'bandpass',
       freq: 4600,
@@ -171,10 +150,8 @@ class NatureSounds {
       sway: 0.3,
       depth: 0.04,
     });
-    // Autumn: a light rain hiss, and leaves that rustle in gusts.
     this.bed(ctx, autumn, { type: 'bandpass', freq: 2600, q: 0.4, gain: 0.06 });
     this.rustle = this.bed(ctx, autumn, { type: 'highpass', freq: 3000, gain: 0.0 });
-    // Winter: wind sweeping through the pines, and the fire's low rumble.
     const wind = this.bed(ctx, winter, {
       type: 'bandpass',
       freq: 500,
@@ -187,7 +164,6 @@ class NatureSounds {
     this.bed(ctx, winter, { type: 'lowpass', freq: 160, gain: 0.25 });
   }
 
-  /** A looping noise bed through a filter, optionally swaying in loudness. */
   private bed(
     ctx: AudioContext,
     into: AudioNode,
@@ -227,12 +203,10 @@ class NatureSounds {
     this.sources.push(osc);
   }
 
-  /** Fast tremolo (the cicadas' buzz). */
   private pulse(ctx: AudioContext, node: GainNode, hz: number, depth: number) {
     this.lfo(ctx, node.gain, hz, depth);
   }
 
-  /** Slowly sweep a bed's filter (the wind's whistle). */
   private sweep(
     ctx: AudioContext,
     node: GainNode & { filter?: BiquadFilterNode },
@@ -241,8 +215,6 @@ class NatureSounds {
   ) {
     if (node.filter) this.lfo(ctx, node.filter.frequency, hz, depth);
   }
-
-  // ── events ────────────────────────────────────────────────────────────────
 
   private schedule() {
     const ctx = this.ctx;
@@ -269,7 +241,6 @@ class NatureSounds {
     this.scheduledUntil = to;
   }
 
-  /** A little bird phrase: a few quick whistled sweeps. */
   private chirp(ctx: AudioContext, t: number) {
     const out = this.seasons.spring!;
     const notes = 2 + Math.floor(Math.random() * 4);
@@ -293,7 +264,6 @@ class NatureSounds {
     }
   }
 
-  /** A raindrop: a tiny, high, falling blip. */
   private drop(ctx: AudioContext, t: number) {
     const osc = ctx.createOscillator();
     const f = rand(1400, 3200);
@@ -307,7 +277,6 @@ class NatureSounds {
     osc.stop(t + 0.05);
   }
 
-  /** A fire crackle: a very short, bright click of noise. */
   private crackle(ctx: AudioContext, t: number) {
     const src = ctx.createBufferSource();
     src.buffer = this.noise;
@@ -323,7 +292,6 @@ class NatureSounds {
     src.start(t, Math.random() * 3.5, len + 0.01);
   }
 
-  /** A gust through dry leaves: the rustle bed swells and settles. */
   private gust(ctx: AudioContext, t: number) {
     const g = this.rustle?.gain;
     if (!g) return;
@@ -341,7 +309,6 @@ function mark(state: 'playing' | 'off') {
 
 let nature: NatureSounds | null = null;
 
-/** The app-wide nature soundscape (it shares the sound engine's AudioContext). */
 export function getNatureSounds(): NatureSounds {
   nature ??= new NatureSounds();
   return nature;

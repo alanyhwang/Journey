@@ -2,11 +2,6 @@ import type { SpriteColors, SpriteName } from '@/lib/pixel/sprites';
 import type { Season, SeasonWeights } from '@/lib/season';
 import type { SoundName } from '@/lib/sound/engine';
 
-/**
- * Who lives in the meadow, and when (plan §4.3). Each animal belongs to one or more seasons
- * and fades in/out with them. Positions are in the pixel scene (360×225): x = centre,
- * y = the ground line under its feet.
- */
 export type AnimalKind =
   | 'bunny'
   | 'bird'
@@ -20,7 +15,6 @@ export type AnimalKind =
   | 'fox'
   | 'cat';
 
-/** One-off things an animal can do now and then, or when clicked. */
 export type AnimalEvent = 'hop' | 'wiggle' | 'look' | 'run' | 'pounce';
 
 export interface AnimalSpec {
@@ -31,7 +25,6 @@ export interface AnimalSpec {
   colors: SpriteColors;
   x: number;
   y: number;
-  /** Faces left instead of right. */
   flip?: boolean;
   events: AnimalEvent[];
   reaction: AnimalEvent;
@@ -41,7 +34,6 @@ export interface AnimalSpec {
 const ORANGE: SpriteColors = { a: '#F0A04B', b: '#FCE3C4', c: '#E7837E' };
 
 export const ANIMALS: AnimalSpec[] = [
-  // Spring
   {
     kind: 'bunny',
     label: 'Bunny',
@@ -78,7 +70,6 @@ export const ANIMALS: AnimalSpec[] = [
     reaction: 'hop',
     sound: 'chirp',
   },
-  // Summer
   {
     kind: 'cat-nap',
     label: 'Napping orange cat',
@@ -115,7 +106,6 @@ export const ANIMALS: AnimalSpec[] = [
     reaction: 'hop',
     sound: 'boop',
   },
-  // Autumn
   {
     kind: 'squirrel',
     label: 'Squirrel',
@@ -153,7 +143,6 @@ export const ANIMALS: AnimalSpec[] = [
     reaction: 'wiggle',
     sound: 'squeak',
   },
-  // Winter
   {
     kind: 'fox',
     label: 'Fox',
@@ -180,7 +169,6 @@ export const ANIMALS: AnimalSpec[] = [
   },
 ];
 
-/** How present an animal is (0–1) for the current season blend. */
 export function presence(animal: AnimalSpec, weights: SeasonWeights): number {
   return Math.min(
     1,
@@ -188,12 +176,10 @@ export function presence(animal: AnimalSpec, weights: SeasonWeights): number {
   );
 }
 
-/** Animals worth drawing (fully faded-out ones are skipped). */
 export function visibleAnimals(weights: SeasonWeights, threshold = 0.02): AnimalSpec[] {
   return ANIMALS.filter((a) => presence(a, weights) > threshold);
 }
 
-/** Animals belonging to any of the given (present) seasons. */
 export function animalsForSeasons(seasons: readonly Season[]): AnimalSpec[] {
   return ANIMALS.filter((animal) => animal.seasons.some((s) => seasons.includes(s)));
 }

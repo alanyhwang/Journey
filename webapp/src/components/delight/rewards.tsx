@@ -8,11 +8,6 @@ import { StickerImage } from '@/components/decor/decor-art';
 import { usePreferences } from '@/components/providers/preferences-provider';
 import { STICKER_ART } from '@/data/stickers';
 
-/**
- * Sticker rewards on the client (plan §3.8): which stickers are in the drawer, hints for the
- * locked ones, and a little celebration when a milestone unlocks a new friend.
- */
-
 interface RewardsContextValue {
   isUnlocked: (slug: StickerSlug) => boolean;
   hintFor: (slug: StickerSlug) => string | null;
@@ -51,7 +46,6 @@ export function RewardsProvider({
   );
 }
 
-/** "A new friend wandered into your journal!" — once per unlock. */
 function Celebration({ fresh }: { fresh: RewardsView['fresh'] }) {
   const { play } = usePreferences();
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
@@ -75,8 +69,6 @@ function Celebration({ fresh }: { fresh: RewardsView['fresh'] }) {
     names.length <= 3
       ? names.join(' · ')
       : `${names.slice(0, 3).join(' · ')} and ${names.length - 3} more`;
-  // A compact strip in the sky above the journal (there's always room there), so it never
-  // covers the page you're writing on.
   return (
     <section
       role="dialog"

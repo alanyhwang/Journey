@@ -17,19 +17,12 @@ import {
 import { PixelMeadow } from './pixel-meadow';
 import { useScene } from './scene-provider';
 
-/** Season weights as CSS variables (--w-winter …) — handy for styling and tests. */
 function weightVars(weights: SeasonWeights): Record<string, string> {
   return Object.fromEntries(SEASONS.map((s) => [`--w-${s}`, weights[s].toFixed(3)]));
 }
 
-/** The animals on stage belong to the dominant season (never a faded mix). */
 const present = (weights: SeasonWeights): Season[] => [dominantSeason(weights)];
 
-/**
- * The living meadow behind every page (plan §4), in pixel art. Glides between seasons
- * (shortest way round the year, ~1–2.5 s) whenever the focused month/day changes; softens
- * and slows while you write; freezes when the tab is hidden; still with reduced motion.
- */
 export function MeadowScene() {
   const { focus, dim, rest, objects, jar, todayPosition, hemisphere } = useScene();
   const { reducedMotion, preferences } = usePreferences();
@@ -47,7 +40,7 @@ export function MeadowScene() {
       const { weights } = seasonBlend(p, hemisphere);
       const el = root.current;
       if (el) for (const [k, v] of Object.entries(weightVars(weights))) el.style.setProperty(k, v);
-      getNatureSounds().setWeights(weights); // the soundscape follows the season too
+      getNatureSounds().setWeights(weights);
       const now = present(weights);
       setSeasons((prev) => (prev.join() === now.join() ? prev : now));
     },

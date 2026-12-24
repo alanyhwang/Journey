@@ -3,18 +3,12 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
-/** Tooltip width (w-56) and the gap kept from the flower and the window edges. */
 const WIDTH = 224;
 const GAP = 8;
 const ROOM_BELOW = 90;
 
 type Spot = { left: number; top?: number; bottom?: number };
 
-/**
- * The hover / focus note for a garden flower. It's drawn at the page level (a portal), not
- * inside the garden's scrolling box, so flowers near the edges don't get their note clipped;
- * it stays inside the window and flips above the flower when there's no room below.
- */
 export function FlowerTip({
   title,
   text,
@@ -22,7 +16,6 @@ export function FlowerTip({
 }: {
   title: string;
   text: string;
-  /** The flower link. */
   children: React.ReactNode;
 }) {
   const [spot, setSpot] = useState<Spot | null>(null);

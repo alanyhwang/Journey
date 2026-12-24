@@ -18,12 +18,6 @@ import { drawDoodles, erase, extend, toPct, type PageBox } from '@/lib/decor/doo
 import { StickerImage, stickerWidthCqw, WASHI_THICKNESS_CQW, WashiStrip } from './decor-art';
 import { useOptionalDecor } from './decor-provider';
 
-/**
- * The decoration layer over one journal page (plan §3.5–3.6). Stickers, tape and doodles
- * sit on the paper in one stack, positioned in page percentages. Outside decorate mode the
- * layer is see-through to the pointer, so the page underneath works as usual.
- */
-
 type Placed = Exclude<DecorationView, { kind: 'doodle' }>;
 type DragMode = 'move' | 'rotate' | 'scale' | 'stretch';
 
@@ -35,7 +29,6 @@ const snap = (deg: number, step = 5) => {
 const clampScale = (s: number) => Math.min(3, Math.max(0.4, Math.round(s * 100) / 100));
 const clampLength = (l: number) => Math.min(140, Math.max(8, Math.round(l * 10) / 10));
 
-/** A page's decorations, read-only (the turning page, or a page that isn't open). */
 export function DecorLayer({
   side,
   items,
@@ -43,7 +36,6 @@ export function DecorLayer({
 }: {
   side: PageSide;
   items: DecorationView[];
-  /** The open page: interactive while decorating. */
   live?: boolean;
 }) {
   const decor = useOptionalDecor();
@@ -87,9 +79,6 @@ export function DecorLayer({
   );
 }
 
-// ── stickers and tape ────────────────────────────────────────────────────────
-
-/** Where and how big an item is drawn (also written straight to the DOM while dragging). */
 function placedStyle(item: Placed, z: number): React.CSSProperties {
   return {
     left: `${item.x}%`,
@@ -129,7 +118,6 @@ function PlacedItem({
     centerX: number;
     centerY: number;
     layer: DOMRect;
-    /** The item as it was when the drag started; every move is measured from here. */
     orig: Placed;
     patch: Record<string, number>;
     moved: boolean;
@@ -169,7 +157,6 @@ function PlacedItem({
     const { orig } = d;
     let patch: Record<string, number>;
     if (d.mode === 'move') {
-      // Free while dragging (it may cross to the other page); clamped when dropped.
       patch = {
         x: Math.round((orig.x + (dx / d.layer.width) * 100) * 100) / 100,
         y: Math.round((orig.y + (dy / d.layer.height) * 100) * 100) / 100,
@@ -184,8 +171,6 @@ function PlacedItem({
       patch = { length: clampLength(((fromCenter * 2) / d.layer.width) * 100) };
     }
     d.patch = patch;
-    // Move the element directly, once per frame. Updating React state on every pointer
-    // move re-rendered the whole open book and made dragging lag; state is set on release.
     const preview = { ...orig, ...patch } as Placed;
     cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(() => {
@@ -203,7 +188,6 @@ function PlacedItem({
 
     let patch: Record<string, number | string> = { ...d.patch };
     if (d.mode === 'move') {
-      // Dropped on the other page? Move it there.
       const spread = layerEl?.closest('[data-decor-spread]');
       const other = spread?.querySelector<HTMLElement>(
         `[data-decor-layer="${side === 'left' ? 'right' : 'left'}"]`,
@@ -226,7 +210,6 @@ function PlacedItem({
         patch = { x: clampPct(Number(patch.x ?? item.x)), y: clampPct(Number(patch.y ?? item.y)) };
       }
     }
-    // Show exactly what is saved (a skipped last frame may have left an in-between look).
     if (node.current && !patch.side) {
       Object.assign(node.current.style, placedStyle({ ...d.orig, ...patch } as Placed, z));
     }
@@ -356,9 +339,6 @@ function Handle({
   );
 }
 
-// ── doodles ──────────────────────────────────────────────────────────────────
-
-/** Keeps a box's CSS size, for the doodle canvas and the pencil. */
 function useBoxSize<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [box, setBox] = useState<PageBox | null>(null);
@@ -378,7 +358,6 @@ function useBoxSize<T extends HTMLElement>() {
 
 function DoodleCanvas({ strokes, z }: { strokes: DoodleStroke[]; z: number }) {
   const [ref, box] = useBoxSize<HTMLCanvasElement>();
-  // Before paint, so when the pencil's preview goes away the new drawing is already there.
   useLayoutEffect(() => {
     const canvas = ref.current;
     if (!canvas || !box) return;
@@ -401,12 +380,6 @@ function DoodleCanvas({ strokes, z }: { strokes: DoodleStroke[]; z: number }) {
 
 const SCRATCH_MS = 140;
 
-/**
- * Takes pencil and eraser input over the page. While a stroke is in progress it's drawn on
- * this surface's own canvas (the page's doodle canvas is hidden meanwhile); the strokes go
- * into React state only when the pencil lifts. Updating state on every pointer move
- * re-rendered the whole open book and made drawing lag.
- */
 function DrawSurface({ side }: { side: PageSide }) {
   const decor = useOptionalDecor();
   const { play } = usePreferences();
@@ -434,7 +407,6 @@ function DrawSurface({ side }: { side: PageSide }) {
     play(erasing ? 'eraser' : 'pencil');
   };
 
-  /** Draws the stroke in progress on the preview canvas, once per frame. */
   const paint = () => {
     cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(() => {
@@ -463,7 +435,6 @@ function DrawSurface({ side }: { side: PageSide }) {
       canvas.width = Math.round(box.width * ratio);
       canvas.height = Math.round(box.height * ratio);
     }
-    // Hide the page's own doodles while the preview shows them (and the new stroke).
     const layerEl = e.currentTarget.closest<HTMLElement>('[data-decor-layer]');
     if (layerEl) layerEl.dataset.sketching = '';
     paint();
@@ -494,7 +465,6 @@ function DrawSurface({ side }: { side: PageSide }) {
     work.current = null;
     cancelAnimationFrame(frame.current);
     if (w && w.strokes !== w.before) decor.drawStrokes(side, w.strokes, { before: w.before });
-    // The page's doodle canvas now has the new strokes: show it again, clear the preview.
     const layerEl = e.currentTarget.closest<HTMLElement>('[data-decor-layer]');
     const canvas = preview.current;
     requestAnimationFrame(() => {

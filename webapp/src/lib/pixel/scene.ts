@@ -3,15 +3,6 @@ import { dominantSeason, type SeasonWeights } from '@/lib/season';
 import { bayer, hash2, mixRgb, PixelBuffer, type Rgb } from './buffer';
 import type { Palette } from './palettes';
 
-/**
- * The pixel meadow (plan §4): a forest clearing with a log cabin, a winding path, a pond
- * reflecting a snow-capped mountain, and layered pines — original art inspired by cosy
- * pixel landscapes. Painted at 360×225 and shown 4× with square pixels.
- *
- * paintStatic() draws everything that only changes with the season; paintFrame() copies it
- * and adds what moves (clouds, water shimmer, smoke, particles). Sprites are drawn by the
- * caller on top.
- */
 export const W = 360;
 export const H = 225;
 export const HORIZON = 138;
@@ -20,17 +11,13 @@ export const POND = { cx: 238, cy: 188, rx: 80, ry: 22 };
 const CHIMNEY = { x: 52, y: 100 };
 
 export interface SceneMasks {
-  /** 1 where the pixel is open sky (clouds may drift there). */
   sky: Uint8Array;
-  /** 1 where the pixel is pond water. */
   pond: Uint8Array;
 }
 
 export function createMasks(): SceneMasks {
   return { sky: new Uint8Array(W * H), pond: new Uint8Array(W * H) };
 }
-
-// ── static layer ─────────────────────────────────────────────────────────────
 
 export function paintStatic(
   buf: PixelBuffer,
@@ -62,7 +49,6 @@ function sky(buf: PixelBuffer, p: Palette, masks: SceneMasks) {
     const t = (y / HORIZON) * (bands.length - 1);
     const i = Math.min(bands.length - 2, Math.floor(t));
     for (let x = 0; x < W; x++) {
-      // Solid bands, dithered only in a thin strip where they meet (classic pixel-art sky).
       const d = t - i;
       buf.setDither(x, y, bands[i] as Rgb, bands[i + 1] as Rgb, d < 0.78 ? 0 : (d - 0.78) / 0.22);
       masks.sky[y * W + x] = 1;
@@ -70,7 +56,6 @@ function sky(buf: PixelBuffer, p: Palette, masks: SceneMasks) {
   }
 }
 
-/** Sun with a dithered glow, drawn only over open sky (behind the mountains). */
 function sun(buf: PixelBuffer, p: Palette, masks: SceneMasks) {
   buf.ellipse(266, 36, 17, 17, (x, y, nx, ny) => {
     if (!masks.sky[y * W + x]) return null;
@@ -82,7 +67,6 @@ function sun(buf: PixelBuffer, p: Palette, masks: SceneMasks) {
 
 function mountains(buf: PixelBuffer, p: Palette, masks: SceneMasks) {
   const peaks: [number, number, number, number][] = [
-    // peakX, peakY, left foot, right foot
     [300, 64, 236, 372],
     [228, 28, 112, 336],
   ];
@@ -95,7 +79,6 @@ function mountains(buf: PixelBuffer, p: Palette, masks: SceneMasks) {
       ],
       (x, y) => {
         masks.sky[y * W + x] = 0;
-        // A natural, jagged snow line: drips of snow running down the gullies.
         const zig = Math.abs(((x * 3) % 14) - 7) / 7;
         const snowLine = py + (HORIZON - py) * 0.28 + zig * 5 + Math.sin(x * 0.21) * 2;
         const right = x > px + (y - py) * 0.18;
@@ -132,7 +115,6 @@ function ground(buf: PixelBuffer, p: Palette) {
       buf.set(x, y, n > 0.86 ? p.grassLight : n < 0.14 ? p.grassDark : p.grass);
     }
   }
-  // Grass tufts.
   for (let i = 0; i < 160; i++) {
     const x = Math.floor(hash2(i, 1, 21) * W);
     const y = HORIZON + 6 + Math.floor(hash2(i, 2, 21) * (H - HORIZON - 8));
@@ -158,7 +140,6 @@ const PINES_FRONT: [number, number, number][] = [
   [338, 168, 66],
 ];
 
-/** A pine: stacked tiers, lit from the left, with snow (or a soft highlight) on top edges. */
 function pine(buf: PixelBuffer, p: Palette, cx: number, base: number, h: number) {
   buf.rect(cx - 1, base - 6, 3, 7, p.trunkDark);
   const tiers = 4;
@@ -185,7 +166,6 @@ function pine(buf: PixelBuffer, p: Palette, cx: number, base: number, h: number)
   }
 }
 
-/** Round leafy trees behind the pond — cherry pink, green, orange or snowy by season. */
 function deciduousGrove(buf: PixelBuffer, p: Palette) {
   const crowns: [number, number, number][] = [
     [186, 132, 16],
@@ -229,7 +209,6 @@ function path(buf: PixelBuffer, p: Palette) {
 }
 
 function cabin(buf: PixelBuffer, p: Palette) {
-  // Stone foundation + log walls.
   buf.rect(32, 164, 84, 6, p.rock);
   for (let x = 32; x < 116; x += 5) buf.rect(x, 165, 1, 4, p.rockDark);
   for (let y = 134; y < 164; y++) {
@@ -241,18 +220,15 @@ function cabin(buf: PixelBuffer, p: Palette) {
           : p.wall;
     buf.rect(32, y, 84, 1, c);
   }
-  // Windows with warm light + frame.
   for (const wx of [40, 96]) {
     buf.rect(wx - 1, 141, 11, 11, p.wallDark);
     buf.rect(wx, 142, 9, 9, p.window);
     buf.rect(wx + 4, 142, 1, 9, p.wallDark);
     buf.rect(wx, 146, 9, 1, p.wallDark);
   }
-  // Door.
   buf.rect(70, 146, 14, 18, p.wallDark);
   buf.rect(71, 147, 12, 17, p.trunk);
   buf.rect(80, 155, 2, 2, p.window);
-  // Roof with shingle rows, and a chimney.
   buf.rect(CHIMNEY.x - 4, CHIMNEY.y, 9, 18, p.rockDark);
   buf.rect(CHIMNEY.x - 3, CHIMNEY.y + 1, 7, 16, p.rock);
   buf.polygon(
@@ -280,7 +256,6 @@ function pondBase(buf: PixelBuffer, p: Palette, masks: SceneMasks) {
     masks.pond[y * W + x] = 1;
     return p.water;
   });
-  // Shore stones.
   for (let i = 0; i < 26; i++) {
     const a = Math.PI * (1.05 + (i / 25) * 0.9);
     const sx = cx + Math.cos(a) * (rx + 2);
@@ -332,13 +307,11 @@ function fallenLog(buf: PixelBuffer, p: Palette) {
   );
 }
 
-/** Big trunks and overhanging canopy at the edges — the cosy "window into the woods" frame. */
 function framingTrees(buf: PixelBuffer, p: Palette) {
   for (const [tx, dir] of [
     [0, 1],
     [W - 1, -1],
   ] as const) {
-    // Trunk, lit on the inner side.
     for (let y = 26; y < H; y++) {
       for (let i = 0; i < 10; i++) {
         const x = tx + dir * i;
@@ -350,7 +323,6 @@ function framingTrees(buf: PixelBuffer, p: Palette) {
         );
       }
     }
-    // Canopy overhanging the top corner, in the season's own leaf colours.
     for (let k = 0; k < 7; k++) {
       const cx = tx + dir * (4 + k * 11);
       const cy = 4 + (k % 3) * 8;
@@ -360,7 +332,6 @@ function framingTrees(buf: PixelBuffer, p: Palette) {
       });
     }
   }
-  // One branch on the right tree, angled up into the clearing — the calendar hangs from it.
   for (let i = 0; i < 40; i++) {
     const x = W - 10 - i;
     const y = Math.round(94 - i * 0.38);
@@ -372,7 +343,6 @@ function framingTrees(buf: PixelBuffer, p: Palette) {
   );
 }
 
-/** Each season's props, drawn whole for the season in charge (never half-dissolved). */
 function seasonalProps(buf: PixelBuffer, p: Palette, weights: SeasonWeights) {
   const on = dominantSeason(weights);
   const w: SeasonWeights = {
@@ -381,7 +351,6 @@ function seasonalProps(buf: PixelBuffer, p: Palette, weights: SeasonWeights) {
     summer: on === 'summer' ? 1 : 0,
     autumn: on === 'autumn' ? 1 : 0,
   };
-  // Spring: tulips by the cabin.
   for (const [x, c] of [
     [120, [244, 143, 177]],
     [126, [246, 199, 68]],
@@ -390,7 +359,6 @@ function seasonalProps(buf: PixelBuffer, p: Palette, weights: SeasonWeights) {
     buf.rect(x, 170, 1, 6, [78, 154, 62], w.spring);
     buf.rect(x - 1, 167, 3, 3, c, w.spring);
   }
-  // Summer: sunflowers.
   for (const [x, h] of [
     [122, 16],
     [130, 12],
@@ -399,7 +367,6 @@ function seasonalProps(buf: PixelBuffer, p: Palette, weights: SeasonWeights) {
     buf.rect(x - 2, 172 - h, 5, 5, [246, 199, 68], w.summer);
     buf.rect(x - 1, 173 - h, 3, 3, [138, 90, 43], w.summer);
   }
-  // Autumn: pumpkins by the door.
   for (const [x, r] of [
     [96, 4],
     [104, 3],
@@ -409,7 +376,6 @@ function seasonalProps(buf: PixelBuffer, p: Palette, weights: SeasonWeights) {
     );
     buf.rect(x, 173 - 2 * r, 1, 2, [78, 120, 50], w.autumn);
   }
-  // Winter: a snowman by the path.
   const snow: Rgb = [255, 255, 255];
   const snowShade: Rgb = [214, 228, 240];
   buf.ellipse(150, 196, 8, 7, (x, y, nx) =>
@@ -426,16 +392,9 @@ function seasonalProps(buf: PixelBuffer, p: Palette, weights: SeasonWeights) {
   buf.rect(144, 189, 13, 2, [224, 72, 72], w.winter);
 }
 
-// ── moving layer ─────────────────────────────────────────────────────────────
-
 export interface FrameOptions {
-  /** Seconds of scene time (already slowed when the journal is open). */
   t: number;
   particles: boolean;
-  /**
-   * Show the sun — only when the meadow is on its own (scene mode) or behind the journal;
-   * on the home screen it would sit behind the calendar's title.
-   */
   sun: boolean;
 }
 
@@ -457,7 +416,6 @@ export function paintFrame(
 
 function clouds(buf: PixelBuffer, p: Palette, masks: SceneMasks, t: number) {
   const list: [number, number, number, number][] = [
-    // x, y, size, speed
     [40, 22, 1.2, 1.6],
     [150, 12, 0.9, 1.1],
     [300, 46, 1, 1.35],
@@ -482,7 +440,6 @@ function clouds(buf: PixelBuffer, p: Palette, masks: SceneMasks, t: number) {
   }
 }
 
-/** Mirror the scene above the water line, ripple it, and add drifting sparkles. */
 function pondSurface(
   out: PixelBuffer,
   base: PixelBuffer,
@@ -509,7 +466,7 @@ function pondSurface(
 
 function smoke(buf: PixelBuffer, p: Palette, t: number) {
   for (let i = 0; i < 5; i++) {
-    const age = (t * 5 + i * 9) % 45; // 0 → 45 pixels risen
+    const age = (t * 5 + i * 9) % 45;
     const y = CHIMNEY.y - 2 - age;
     const x = CHIMNEY.x + Math.sin((t + i) * 0.8) * 2 + age * 0.35;
     const r = 1.5 + age / 14;
@@ -520,7 +477,6 @@ function smoke(buf: PixelBuffer, p: Palette, t: number) {
   }
 }
 
-/** Snow, cherry petals, fireflies and falling leaves — each fading with its season. */
 function seasonParticles(buf: PixelBuffer, w: SeasonWeights, t: number) {
   const fall = (
     count: number,
@@ -562,7 +518,6 @@ function seasonParticles(buf: PixelBuffer, w: SeasonWeights, t: number) {
     buf.set(x, y, c);
     buf.set(x + (Math.floor(t * 2 + i) % 2 ? 1 : -1), y + 1, c);
   });
-  // Fireflies hover low over the grass and blink.
   const glow: Rgb = [255, 243, 160];
   for (let i = 0; i < Math.round(18 * w.summer); i++) {
     const on = Math.sin(t * 2.2 + i * 1.7) > 0.2;
@@ -573,7 +528,5 @@ function seasonParticles(buf: PixelBuffer, w: SeasonWeights, t: number) {
   }
 }
 
-/** Where the right framing tree's branch ends (the calendar hangs here in scene mode). */
 export const BRANCH_TIP = { x: 314, y: 82 };
-/** Where the picnic blanket lies in scene mode. */
 export const BLANKET = { x: 128, y: 216 };

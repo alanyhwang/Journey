@@ -21,15 +21,8 @@ import { PixelArt } from '@/components/ui/pixel-art';
 import { formatLongDate } from '@/lib/format-date';
 import { JAR, JAR_COLORS } from '@/lib/pixel/props';
 
-/**
- * The sunshine jar (plan §3.8): pull a past gratitude or finished reframe out of the jar as
- * a folded note that unfolds. It lives on the log in the meadow and on the desk's shelf, and
- * is offered gently after a low-mood entry.
- */
-
 interface SunshineContextValue {
   open: () => void;
-  /** After a low-mood entry: "Want a little sunshine from your past self?" */
   offer: () => void;
 }
 
@@ -84,7 +77,6 @@ export function SunshineProvider({
   );
 }
 
-/** The shelf button in the sidebar. */
 export function SunshineJarButton() {
   const sunshine = useSunshine();
   return (
@@ -150,7 +142,6 @@ function SunshineNoteDialog({
   }, []);
 
   const note = 'note' in shown ? shown.note : null;
-  // Re-key on each note so it unfolds again.
   const key = note?.entryId ?? ('error' in shown ? 'error' : 'empty');
 
   return (

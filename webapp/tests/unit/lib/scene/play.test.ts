@@ -5,7 +5,6 @@ import { clampToGround, MeadowPlay, toysFor } from '@/lib/scene/play';
 
 const cast = (...kinds: string[]) => ANIMALS.filter((a) => kinds.includes(a.kind));
 
-/** Runs the meadow forward in small steps, collecting what happened. */
 function run(play: MeadowPlay, from: number, to: number) {
   const events: string[] = [];
   for (let t = from; t <= to; t += 0.05) {
@@ -33,8 +32,8 @@ describe('meadow play', () => {
     expect(play.toysAt(0, animals)).toHaveLength(1);
     const events = run(play, 0, 10);
     expect(events).toEqual(['squirrel:wiggle']);
-    expect(play.toysAt(10, animals)).toHaveLength(0); // eaten
-    expect(play.positionOf(animals[0]!, 10)).toBeNull(); // home again
+    expect(play.toysAt(10, animals)).toHaveLength(0);
+    expect(play.positionOf(animals[0]!, 10)).toBeNull();
     expect(play.busy).toBe(false);
   });
 

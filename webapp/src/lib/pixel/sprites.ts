@@ -1,12 +1,5 @@
 import { bayer, hexToRgb, type PixelBuffer, type Rgb } from './buffer';
 
-/**
- * Pixel sprites for the meadow animals (plan §4.3), written as character grids:
- *   .  transparent   k  outline      a  main fur     b  belly / light fur
- *   c  accent (nose, inner ear, beak)  e  eye   w  white   d  dark fur / spines
- * Each animal picks colours for those letters, so one shape can be recoloured
- * (the Siamese and the fox are recoloured cats).
- */
 export type SpriteName =
   'cat' | 'catNap' | 'dog' | 'bunny' | 'bird' | 'frog' | 'squirrel' | 'hedgehog' | 'fawn';
 
@@ -129,7 +122,6 @@ export interface SpriteSize {
   h: number;
 }
 
-/** The character grid of a sprite (stickers reuse the meadow animals). */
 export function spriteGrid(name: SpriteName): readonly string[] {
   return SHAPES[name];
 }
@@ -150,11 +142,6 @@ const rgb = (hex: string) => {
   return c;
 };
 
-/**
- * Draws a sprite with its feet at (x, bottom), horizontally centred on x.
- * `blink` closes the eyes for a frame; `flip` mirrors it; `presence` < 1 dithers it
- * see-through (animals dissolve in and out with their season).
- */
 export function drawSprite(
   buf: PixelBuffer,
   name: SpriteName,
@@ -191,9 +178,6 @@ export function drawSprite(
   });
 }
 
-// ── scene-mode objects ───────────────────────────────────────────────────────
-
-/** Little wall calendar hanging by two strings from (x, y). */
 export function drawHangingCalendar(buf: PixelBuffer, x: number, y: number, sway: number): void {
   const ink = rgb(INK);
   const paper = rgb('#FFFBF0');
@@ -213,7 +197,6 @@ export function drawHangingCalendar(buf: PixelBuffer, x: number, y: number, sway
   buf.set(ox + 4, top + 12, rgb('#F6C744'));
 }
 
-/** Gingham picnic blanket with the journal on it. */
 export function drawBlanketAndBook(buf: PixelBuffer, x: number, y: number): void {
   const red = rgb('#E58C8A');
   const pale = rgb('#F7D6D4');

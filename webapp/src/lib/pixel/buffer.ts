@@ -1,9 +1,3 @@
-/**
- * A tiny pixel-art painting toolkit (plan §4, pixel meadow). Everything is drawn into an
- * RGBA buffer at low resolution and shown scaled up with crisp, square pixels.
- * Pure TypeScript — no DOM — so it runs in tests and on any canvas.
- */
-
 export type Rgb = readonly [number, number, number];
 
 export function hexToRgb(hex: string): Rgb {
@@ -19,10 +13,8 @@ export function mixRgb(a: Rgb, b: Rgb, t: number): Rgb {
   ];
 }
 
-/** 4×4 Bayer matrix, normalised to thresholds in (0, 1). */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 
-/** Ordered-dither threshold for a pixel: compare a blend amount against it. */
 export function bayer(x: number, y: number): number {
   return BAYER[(y & 3) * 4 + (x & 3)] as number;
 }
@@ -59,12 +51,10 @@ export class PixelBuffer {
     return [this.data[i] as number, this.data[i + 1] as number, this.data[i + 2] as number];
   }
 
-  /** Two-colour ordered dither: amount 0 → a, 1 → b. */
   setDither(x: number, y: number, a: Rgb, b: Rgb, amount: number): void {
     this.set(x, y, amount > bayer(x, y) ? b : a);
   }
 
-  /** Only paint where the dither says so (for dissolving props in and out). */
   setIf(x: number, y: number, c: Rgb, presence: number): void {
     if (presence > bayer(x, y)) this.set(x, y, c);
   }
@@ -82,7 +72,6 @@ export class PixelBuffer {
     }
   }
 
-  /** Filled ellipse; `shade` lets callers pick a colour per pixel (lighting, dithering). */
   ellipse(
     cx: number,
     cy: number,
@@ -101,7 +90,6 @@ export class PixelBuffer {
     }
   }
 
-  /** Filled polygon (even-odd scanline). */
   polygon(
     points: readonly (readonly [number, number])[],
     shade: Rgb | ((x: number, y: number) => Rgb | null),
@@ -133,7 +121,6 @@ export class PixelBuffer {
   }
 }
 
-/** Stable integer-hash noise in [0, 1) — identical everywhere (no Math.sin drift). */
 export function hash2(x: number, y: number, seed = 0): number {
   let h = Math.imul(x ^ Math.imul(y, 0x27d4eb2d) ^ Math.imul(seed, 0x165667b1), 0x9e3779b1);
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);

@@ -42,19 +42,16 @@ const EVENT_SECONDS: Record<AnimalEvent, number> = {
   pounce: 1.1,
 };
 const CATS: AnimalKind[] = ['siamese', 'cat', 'cat-nap'];
-/** Strokes before a petted cat curls up into a loaf, and how long it naps. */
 const STROKES_TO_LOAF = 5;
 const LOAF_S = 8;
 const SHAKE_S = 2.6;
-/** The right-hand framing tree's trunk, for "shake the tree". */
 const TREE = { x: W - 12, y: 96, w: 12, h: H - 96 };
 
 type ActiveEvent = { event: AnimalEvent; start: number };
 
-/** Where an animal is drawn this frame: idle bob + whatever it's doing. */
 function pose(animal: AnimalSpec, index: number, t: number, ev: ActiveEvent | undefined) {
   let dx = 0;
-  let dy = Math.floor(t * 1.4 + index * 0.37) % 5 === 0 ? -1 : 0; // a slow breathing bob
+  let dy = Math.floor(t * 1.4 + index * 0.37) % 5 === 0 ? -1 : 0;
   let flip = Boolean(animal.flip);
   if (ev) {
     const p = Math.min(1, (t - ev.start) / EVENT_SECONDS[ev.event]);
@@ -92,7 +89,6 @@ function pose(animal: AnimalSpec, index: number, t: number, ev: ActiveEvent | un
   return { dx, dy, flip, blink };
 }
 
-/** Leaves, petals or snow shaken out of the big tree (plan §4.3 "shake the tree"). */
 const SHAKE_COLORS: Record<Season, Rgb[]> = {
   winter: [
     [255, 255, 255],
@@ -116,15 +112,6 @@ const SHAKE_COLORS: Record<Season, Rgb[]> = {
 
 const now = () => performance.now() / 1000;
 
-/**
- * The pixel-art meadow (plan §4): painted at 360×225 into a canvas and scaled up with
- * square pixels, anchored to the bottom of the window. Invisible buttons sit over each
- * animal and scene object so they can be clicked, tabbed to and read by screen readers.
- *
- * Phase 7 adds the sunshine jar on the log, stroking the cats, shaking the big tree and — in
- * scene mode — the toy basket: drag a toy onto the meadow (or fling the ball) and the right
- * animal comes to play (lib/scene/play.ts).
- */
 export function PixelMeadow({
   positionRef,
   hemisphere,
@@ -139,26 +126,17 @@ export function PixelMeadow({
   objects,
   jar,
 }: {
-  /** Current season position (fractional month), animated by MeadowScene. */
   positionRef: RefObject<number>;
   hemisphere: Hemisphere;
   cast: AnimalSpec[];
-  /** The season in charge (picks the toys). */
   season: Season;
-  /** Animals and objects can be clicked (not while writing). */
   interactive: boolean;
-  /** Animals do random things on their own. */
   lively: boolean;
-  /** Reduced motion: nothing moves (season changes still repaint). */
   still: boolean;
-  /** Journal open: everything moves at less than half speed. */
   slow: boolean;
-  /** Tab hidden: stop rendering. */
   paused: boolean;
-  /** Draw the sun (scene mode / behind the journal). */
   sun: boolean;
   objects: SceneObjects | null;
-  /** Opens the sunshine jar, when the desk offers one. */
   jar: (() => void) | null;
 }) {
   const { play } = usePreferences();
@@ -175,7 +153,6 @@ export function PixelMeadow({
   const strokes = useRef(
     new Map<AnimalKind, { lastX: number; dir: number; flips: number; count: number }>(),
   );
-  // Toys only in scene mode (the journal put away), and not with reduced motion.
   const toysOn = Boolean(objects) && interactive && !still;
   const live = useRef({ cast, objects, still, slow, paused, sun, season, toysOn, play });
 
@@ -183,7 +160,6 @@ export function PixelMeadow({
     live.current = { cast, objects, still, slow, paused, sun, season, toysOn, play };
   }, [cast, objects, still, slow, paused, sun, season, toysOn, play]);
 
-  // Map scene pixels to screen pixels (object-fit: cover, anchored bottom-centre).
   useEffect(() => {
     const el = canvas.current;
     if (!el) return;
@@ -204,7 +180,6 @@ export function PixelMeadow({
     window.setTimeout(() => setHearts((h) => h.filter((x) => x.id !== id)), 1200);
   };
 
-  // Render loop.
   useEffect(() => {
     const el = canvas.current;
     const ctx = el?.getContext('2d');
@@ -249,7 +224,6 @@ export function PixelMeadow({
         sun: showSun,
       });
 
-      // Things that happened in play: the animal reacts, with its sound and a heart.
       for (const happened of meadowPlay.update(real)) {
         events.current.set(happened.animal, { event: happened.event, start: t });
         const animal = animals.find((a) => a.kind === happened.animal);
@@ -267,7 +241,6 @@ export function PixelMeadow({
       }
       if (basket) drawProp(out, BASKET, BASKET_COLORS, BASKET_SPOT.x, BASKET_SPOT.y);
 
-      // The sunshine jar on the log; its fireflies blink.
       drawProp(out, JAR, JAR_COLORS, JAR_SPOT.x, JAR_SPOT.y, (ch, i, j) =>
         ch === 'y' && !calm && hash2(i, j, Math.floor(t * 3)) > 0.55 ? '#FFF4C2' : null,
       );
@@ -285,7 +258,7 @@ export function PixelMeadow({
         drawSprite(out, loaf ? 'catNap' : animal.sprite, animal.colors, x + dx, y + dy + walkBob, {
           flip: motion ? motion.left : flip,
           blink: !calm && (blink || loaf),
-          presence: 1, // animals are always drawn in full (MeadowScene picks the cast)
+          presence: 1,
         });
       });
 
@@ -294,7 +267,6 @@ export function PixelMeadow({
         drawProp(out, grid, colors, Math.round(toy.at.x), Math.round(toy.at.y - toy.lift));
       }
 
-      // A shaken tree: a shower of the season's leaves, petals or snow, and a peeking squirrel.
       const shaken = real - meadowPlay.shakeStart;
       if (shaken >= 0 && shaken < SHAKE_S) {
         const colors = SHAKE_COLORS[inCharge];
@@ -327,7 +299,6 @@ export function PixelMeadow({
     return () => window.clearInterval(timer);
   }, [positionRef, hemisphere, meadowPlay]);
 
-  // Now and then, someone does something.
   useEffect(() => {
     if (!lively) return;
     let timer = 0;
@@ -358,7 +329,6 @@ export function PixelMeadow({
     if (CATS.includes(animal.kind)) count('pet_cat');
   };
 
-  /** Stroking a cat back and forth: every few changes of direction is one stroke. */
   const stroke = (animal: AnimalSpec, e: PointerEvent<HTMLElement>) => {
     if (!CATS.includes(animal.kind) || e.pointerType === 'touch') return;
     const s = strokes.current.get(animal.kind) ?? { lastX: e.clientX, dir: 0, flips: 0, count: 0 };
@@ -377,13 +347,12 @@ export function PixelMeadow({
       events.current.set(animal.kind, { event: 'wiggle', start: sceneTime.current });
       if (s.count >= STROKES_TO_LOAF && animal.kind !== 'cat-nap') {
         s.count = 0;
-        loafUntil.current.set(animal.kind, now() + LOAF_S); // purred itself to sleep
+        loafUntil.current.set(animal.kind, now() + LOAF_S);
       }
     }
     strokes.current.set(animal.kind, s);
   };
 
-  /** Screen → scene pixel coordinates. */
   const toScene = (clientX: number, clientY: number): Point | null => {
     const el = canvas.current;
     if (!el || !layout) return null;
@@ -394,7 +363,6 @@ export function PixelMeadow({
     };
   };
 
-  /** Screen-space box for a region of the pixel scene. */
   const box = (x: number, y: number, w: number, h: number) =>
     layout
       ? {
@@ -536,7 +504,6 @@ export function PixelMeadow({
             }
             const at = toScene(x, y);
             if (!at) return;
-            // A flung ball keeps going a little in the direction it was thrown.
             const thrown = from ? toScene(from.x, from.y) : null;
             const target =
               kind === 'ball' || kind === 'snowball'
@@ -548,7 +515,6 @@ export function PixelMeadow({
             }
           }}
           onPick={(kind) => {
-            // Keyboard / click: toss it somewhere near the friend it's for.
             const friend = cast.find((a) => TOY_RULES[kind].animals.includes(a.kind));
             if (!friend) return;
             const spot = { x: friend.x + (friend.x > 180 ? -50 : 50), y: friend.y };
@@ -582,7 +548,6 @@ export function PixelMeadow({
   );
 }
 
-/** The basket's toys: drag one onto the meadow (fling the ball), or click to toss it. */
 function ToyBasket({
   toys,
   style,
@@ -654,7 +619,6 @@ function ToyBasket({
                 press.current = null;
                 if (!p?.dragging) return;
                 skipClick.current = true;
-                // Where the last few moves came from: a quick flick throws further.
                 const recent = p.trail.find((s) => e.timeStamp - s.t < 120) ?? null;
                 onDrop(kind, e.clientX, e.clientY, recent);
               }}
@@ -681,7 +645,6 @@ function ToyBasket({
   );
 }
 
-/** A little pixel heart that floats up when an animal is petted. */
 function PixelHeart() {
   return (
     <svg

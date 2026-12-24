@@ -1,13 +1,5 @@
 import type { DoodleStroke, PencilColor } from '@journey/backend/shared';
 
-/**
- * Pixel-pencil doodles (plan §3.6, drawn to match the pixel UI rather than with smooth
- * vector strokes). A stroke is a list of points in page percentages; it's drawn as chunky
- * square pixels on a fixed grid, joined with straight pixel lines. Points are kept close
- * together while drawing, so the eraser can cut a stroke cleanly wherever it passes.
- */
-
-/** Size of one doodle pixel on screen, in CSS pixels (matches the pixel UI's unit). */
 export const DOODLE_CELL = 3;
 
 export const PENCIL_HEX: Record<PencilColor, string> = {
@@ -28,7 +20,6 @@ export const PENCIL_LABELS: Record<PencilColor, string> = {
   lilac: 'Lilac',
 };
 
-/** The eraser's radius, in CSS pixels. */
 export const ERASER_RADIUS = 9;
 
 export interface PageBox {
@@ -38,15 +29,10 @@ export interface PageBox {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-/** Pointer position (CSS px within the page) → stored percentages. */
 export function toPct(x: number, y: number, box: PageBox): [number, number] {
   return [round2((x / box.width) * 100), round2((y / box.height) * 100)];
 }
 
-/**
- * Adds a point to a stroke's flat point list, filling in points along the way so that no
- * two neighbours are more than one doodle pixel apart on screen.
- */
 export function extend(points: number[], x: number, y: number, box: PageBox): number[] {
   const n = points.length;
   if (n < 2) return [...points, x, y];
@@ -63,11 +49,6 @@ export function extend(points: number[], x: number, y: number, box: PageBox): nu
   return next;
 }
 
-/**
- * Rubs out the parts of strokes within `radius` CSS px of (x, y) — given in percentages —
- * splitting strokes where they're cut, like a real eraser. Strokes left with a single
- * point are dropped. Returns the same array when nothing was erased.
- */
 export function erase(
   strokes: DoodleStroke[],
   x: number,
@@ -101,13 +82,11 @@ export function erase(
     }
     changed = true;
     if (piece.length) pieces.push(piece);
-    // Crumbs (a single point left over from a cut) are swept away.
     for (const points of pieces) if (points.length >= 4) out.push({ ...stroke, points });
   }
   return changed ? out : strokes;
 }
 
-/** The grid cells a stroke covers (cell size DOODLE_CELL), joined with pixel lines. */
 export function strokeCells(stroke: DoodleStroke, box: PageBox): [number, number][] {
   const cells: [number, number][] = [];
   const toCell = (i: number): [number, number] => [
@@ -118,7 +97,6 @@ export function strokeCells(stroke: DoodleStroke, box: PageBox): [number, number
   cells.push([cx, cy]);
   for (let i = 2; i < stroke.points.length; i += 2) {
     const [tx, ty] = toCell(i);
-    // Bresenham's line from the last cell to this one.
     const dx = Math.abs(tx - cx);
     const dy = -Math.abs(ty - cy);
     const sx = cx < tx ? 1 : -1;
@@ -140,7 +118,6 @@ export function strokeCells(stroke: DoodleStroke, box: PageBox): [number, number
   return cells;
 }
 
-/** Draws strokes onto a canvas sized box × devicePixelRatio. */
 export function drawDoodles(
   ctx: CanvasRenderingContext2D,
   strokes: DoodleStroke[],
@@ -152,7 +129,6 @@ export function drawDoodles(
   for (const stroke of strokes) {
     ctx.fillStyle = PENCIL_HEX[stroke.color] ?? PENCIL_HEX.graphite;
     const size = stroke.size * DOODLE_CELL;
-    // Size-2 strokes are two cells wide, centred on the line.
     const offset = stroke.size === 2 ? DOODLE_CELL / 2 : 0;
     for (const [cx, cy] of strokeCells(stroke, box)) {
       ctx.fillRect(cx * DOODLE_CELL - offset, cy * DOODLE_CELL - offset, size, size);

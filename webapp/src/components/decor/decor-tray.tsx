@@ -34,12 +34,6 @@ import { PENCIL_HEX, PENCIL_LABELS } from '@/lib/decor/doodle';
 import { StickerImage, WashiStrip } from './decor-art';
 import { useDecor, type DecorTool } from './decor-provider';
 
-/**
- * The decorate drawer (plan §3.5): while decorating it takes the calendar's place in the
- * sidebar (DeskShell's `[data-decor-slot]`). Stickers and tape can be dragged onto either
- * page, or clicked to add them to the page last worked on; the pencil and eraser draw on
- * the pages directly.
- */
 export function DecorTray() {
   const decor = useDecor();
   const slot = decor.decorating ? document.querySelector('[data-decor-slot]') : null;
@@ -58,7 +52,6 @@ function Tray() {
   const tab = decor.tool === 'eraser' ? 'pencil' : decor.tool;
   const { setDecorating, undo, redo, tool } = decor;
 
-  // Esc puts the drawer away (once nothing is selected); Ctrl+Z / Ctrl+Y undo pencil work.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !e.defaultPrevented) setDecorating(false);
@@ -132,17 +125,13 @@ function Tray() {
   );
 }
 
-// ── adding stickers and tape ─────────────────────────────────────────────────
-
 type Pick = { kind: 'sticker'; slug: StickerSlug } | { kind: 'washi'; slug: WashiSlug };
 
-/** Somewhere near the middle of the page, so clicked-in things don't stack exactly. */
 const somewhere = () => ({
   x: Math.round(35 + Math.random() * 30),
   y: Math.round(30 + Math.random() * 35),
 });
 
-/** Which open page is under the pointer, and where on it (in page percentages). */
 function pageAt(x: number, y: number): { side: PageSide; x: number; y: number } | null {
   for (const el of document.querySelectorAll<HTMLElement>('[data-decor-layer][data-active]')) {
     const r = el.getBoundingClientRect();
@@ -157,7 +146,6 @@ function pageAt(x: number, y: number): { side: PageSide; x: number; y: number } 
   return null;
 }
 
-/** Drag from the drawer onto a page (or click to add). Returns props for the drawer item. */
 function usePlace(pick: Pick) {
   const decor = useDecor();
   const { play } = usePreferences();
@@ -273,7 +261,6 @@ function StickerShelf() {
   );
 }
 
-/** A sticker still to be found: a soft silhouette; clicking it tells you how to meet it. */
 function LockedSticker({ slug, onAsk }: { slug: StickerSlug; onAsk: (hint: string) => void }) {
   const { hintFor } = useRewards();
   const hint = hintFor(slug) ?? 'Keep journalling to meet this friend';
@@ -372,8 +359,6 @@ function PlacementHint() {
     </div>
   );
 }
-
-// ── the selected sticker / tape ──────────────────────────────────────────────
 
 function selectionName(item: DecorationView): string {
   if (item.kind === 'sticker') return STICKER_ART[item.slug].label;
@@ -494,8 +479,6 @@ function SelectionTools() {
   );
 }
 
-// ── pencil ───────────────────────────────────────────────────────────────────
-
 function PencilBox() {
   const decor = useDecor();
   const { pencil, setPencil, tool, setTool } = decor;
@@ -596,7 +579,6 @@ function PencilBox() {
   );
 }
 
-/** The "Decorate" button on the journal's cover band. */
 export function DecorToggle() {
   const decor = useDecor();
   return (

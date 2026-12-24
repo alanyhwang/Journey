@@ -6,27 +6,18 @@ import type { Season } from '@/lib/season';
 
 import type { AnimalEvent, AnimalKind, AnimalSpec } from './animals';
 
-/**
- * Meadow mini-interactions (plan §4.3): toys from the basket, and the animals that come to
- * play with them. Pure state + time, no DOM, so it's easy to test; PixelMeadow draws it.
- * Positions are in the 360×225 pixel scene (y = the ground line under feet / toy).
- */
-
 export interface Point {
   x: number;
   y: number;
 }
 
-/** What each toy does, and who comes for it (the first of them in the meadow). */
 export const TOY_RULES: Record<
   ToyKind,
   {
     label: string;
     animals: AnimalKind[];
     act: AnimalEvent;
-    /** Eaten (gone) after the animal reaches it. */
     eaten: boolean;
-    /** Brought back to where it was thrown from. */
     fetch: boolean;
     interaction: InteractionKind;
   }
@@ -81,7 +72,6 @@ export const TOY_RULES: Record<
   },
 };
 
-/** Which toys the basket offers for this cast (the ball is a snowball in winter). */
 export function toysFor(cast: AnimalSpec[], season: Season): ToyKind[] {
   const here = new Set(cast.map((a) => a.kind));
   return (Object.keys(TOY_RULES) as ToyKind[]).filter((toy) => {
@@ -91,17 +81,15 @@ export function toysFor(cast: AnimalSpec[], season: Season): ToyKind[] {
   });
 }
 
-/** Keep toys on the meadow floor (not in the sky, the trees, the pond or off the edges). */
 export const GROUND = { minX: 24, maxX: 336, minY: 172, maxY: 220 };
 export function clampToGround(p: Point): Point {
   const x = Math.round(Math.min(GROUND.maxX, Math.max(GROUND.minX, p.x)));
   let y = Math.round(Math.min(GROUND.maxY, Math.max(GROUND.minY, p.y)));
-  // Landed in the pond? It rolls out onto the bank in front.
   if (inPond(x, y)) y = Math.min(GROUND.maxY, POND.cy + POND.ry + 7);
   return { x, y };
 }
 
-const WALK = 48; // scene px per second
+const WALK = 48;
 const ACT_S = 1.2;
 const FLIGHT_S = 0.6;
 const REST_S = 3;
@@ -116,7 +104,6 @@ interface Visit {
   to: Point;
   start: number;
   toy: Toy | null;
-  /** For fetch: where to bring the toy. */
   returnTo: Point | null;
 }
 
@@ -124,11 +111,8 @@ export interface Toy {
   id: number;
   kind: ToyKind;
   at: Point;
-  /** Thrown: flying from → at until start + FLIGHT_S. */
   flight: { from: Point; start: number } | null;
-  /** Gone after this time (a dropped ball rests a moment, then goes back in the basket). */
   until: number | null;
-  /** Carried in an animal's mouth. */
   carriedBy: AnimalKind | null;
 }
 
@@ -142,11 +126,9 @@ export class MeadowPlay {
   private visits = new Map<AnimalKind, Visit>();
   private toys: Toy[] = [];
   private ids = 0;
-  /** The feather wand while it's held (the cat follows it). */
   private feather: { at: Point; animal: AnimalKind; lastPounce: number } | null = null;
   shakeStart = -Infinity;
 
-  /** Throw / drop a toy. Returns the animal coming for it, or null if nobody can. */
   place(
     kind: ToyKind,
     target: Point,
@@ -174,7 +156,6 @@ export class MeadowPlay {
       phase: 'go',
       from: pos,
       to: { x: at.x - 6, y: at.y },
-      // Wait for a thrown toy to land.
       start: now + (from ? FLIGHT_S * 0.5 : 0),
       toy,
       returnTo: rules.fetch && from ? clampToGround(from) : null,
@@ -182,7 +163,6 @@ export class MeadowPlay {
     return animal.kind;
   }
 
-  /** Start / move the feather wand. */
   holdFeather(at: Point, cast: AnimalSpec[], now: number): AnimalKind | null {
     if (!this.feather) {
       const animal = this.responder('feather', cast);
@@ -246,11 +226,9 @@ export class MeadowPlay {
     return now - v.start >= dist(v.from, v.to) / WALK;
   }
 
-  /** Advance everyone's plans. Returns events that just happened (for sounds and hearts). */
   update(now: number): { animal: AnimalKind; event: AnimalEvent }[] {
     const happened: { animal: AnimalKind; event: AnimalEvent }[] = [];
 
-    // The cat chases the held feather, pouncing now and then.
     if (this.feather) {
       const v = this.visits.get(this.feather.animal);
       if (v) {
@@ -307,14 +285,12 @@ export class MeadowPlay {
     return happened;
   }
 
-  /** Where an animal is drawn now, if it's away from home (null = at home, idle). */
   positionOf(animal: AnimalSpec, now: number): Point | null {
     const v = this.visits.get(animal.kind);
     if (!v || now < v.start) return v ? v.from : null;
     return this.walkPosition(v, now);
   }
 
-  /** Walking (and which way it faces) for the idle pose. */
   motionOf(kind: AnimalKind, now: number): { walking: boolean; left: boolean } | null {
     const v = this.visits.get(kind);
     if (!v) return null;
@@ -322,7 +298,6 @@ export class MeadowPlay {
     return { walking, left: v.to.x < v.from.x };
   }
 
-  /** Toys to draw, where they are now. */
   toysAt(now: number, cast: AnimalSpec[]): { kind: ToyKind; at: Point; lift: number }[] {
     return this.toys.map((toy) => {
       if (toy.carriedBy) {

@@ -15,9 +15,9 @@ describe('pixel palettes', () => {
     const feb = pixelSeasonAt(1.5);
     const oct = pixelSeasonAt(9.5);
     const nov = pixelSeasonAt(10.5);
-    expect(feb.palette).toEqual(jan.palette); // February is pure winter
-    expect(nov.palette).toEqual(oct.palette); // November is pure autumn
-    const dec1 = pixelSeasonAt(11); // the day autumn turns to winter
+    expect(feb.palette).toEqual(jan.palette);
+    expect(nov.palette).toEqual(oct.palette);
+    const dec1 = pixelSeasonAt(11);
     expect(dec1.palette.grass).not.toEqual(nov.palette.grass);
     expect(dec1.palette.grass).not.toEqual(jan.palette.grass);
     for (const key of PALETTE_KEYS) expect(jan.palette[key]).toHaveLength(3);
@@ -43,9 +43,9 @@ describe('pixel painter', () => {
 
   it('marks open sky (for clouds) and the pond (for reflections)', () => {
     const { masks } = paint(6);
-    expect(masks.sky[5 * W + 180]).toBe(1); // top of the sky
-    expect(masks.sky[220 * W + 180]).toBe(0); // ground
-    expect(masks.pond[188 * W + 238]).toBe(1); // pond centre
+    expect(masks.sky[5 * W + 180]).toBe(1);
+    expect(masks.sky[220 * W + 180]).toBe(0);
+    expect(masks.pond[188 * W + 238]).toBe(1);
   });
 
   it('brings the snowman only in winter', () => {
@@ -139,7 +139,7 @@ describe('animals', () => {
     const fox = ANIMALS.find((a) => a.kind === 'fox');
     if (!fox) throw new Error('no fox');
     expect(presence(fox, pixelSeasonAt(1.5).weights)).toBe(1);
-    expect(presence(fox, pixelSeasonAt(2).weights)).toBeCloseTo(0.5); // Mar 1
+    expect(presence(fox, pixelSeasonAt(2).weights)).toBeCloseTo(0.5);
     expect(presence(fox, pixelSeasonAt(6.5).weights)).toBe(0);
     for (const a of ANIMALS) {
       expect(a.x).toBeGreaterThan(0);

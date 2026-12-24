@@ -2,11 +2,6 @@ import { seasonBlend, type Hemisphere, type Season, type SeasonWeights } from '@
 
 import { hexToRgb, mixRgb, type Rgb } from './buffer';
 
-/**
- * Pixel-meadow palettes (plan §4.2 seasons: bright and cheerful, never gloomy).
- * Spring: cherry blossom + fresh greens · Summer: deep greens, clear blue sky ·
- * Autumn: golden-hour sky, orange/yellow leaves · Winter: snow, icy pond, warm windows.
- */
 export const PALETTE_KEYS = [
   'sky0',
   'sky1',
@@ -232,10 +227,8 @@ export interface PixelSeason {
   weights: SeasonWeights;
 }
 
-/** Palette + season weights at a (fractional) month position. */
 export function pixelSeasonAt(position: number, hemisphere: Hemisphere = 'northern'): PixelSeason {
   const { from, to, t, weights } = seasonBlend(position, hemisphere);
-  // Ease the few-day blend at a change of season.
   const ct = smoothstep(smoothstep(t));
   const a = RGB[from];
   const b = RGB[to];

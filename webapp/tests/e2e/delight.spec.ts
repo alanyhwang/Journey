@@ -2,7 +2,6 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { resetTestDatabase } from './support/test-db';
 
-/** Phase 7: sticker rewards, the sunshine jar, the mood garden, nature sounds, meadow toys. */
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(() => resetTestDatabase());
 
@@ -31,11 +30,9 @@ async function addGratitude(page: Page, date: string, text: string, mood?: numbe
 
 test('locked stickers wait in the drawer; writing unlocks new friends', async ({ page }) => {
   await page.goto('/');
-  // Nothing written yet: no celebration.
   await expect(page.getByRole('dialog', { name: /new friend/ })).toHaveCount(0);
 
   await addGratitude(page, past, 'Cocoa and a good book', 5);
-  // First entry (orange cat), written for an earlier day (owl), first page of its season.
   const pop = page.getByRole('dialog', { name: /new friends wandered/ });
   await expect(pop).toBeVisible();
   await expect(pop.getByText('Orange cat')).toBeVisible();
@@ -46,7 +43,6 @@ test('locked stickers wait in the drawer; writing unlocks new friends', async ({
   await page.reload();
   await expect(page.getByRole('dialog', { name: /new friend/ })).toHaveCount(0);
 
-  // In the drawer: the orange cat is usable, the deer still a silhouette with a hint.
   await page.getByRole('button', { name: 'Decorate' }).click();
   const tray = page.getByRole('region', { name: 'Decorate this page' });
   await expect(tray.getByText(/of 31 friends found/)).toBeVisible();
@@ -69,7 +65,6 @@ test('the sunshine jar pulls out a note from the past', async ({ page }) => {
   await shot(page, 'delight-jar');
   await note.getByRole('button', { name: 'Close' }).click();
   await expect(note).toHaveCount(0);
-  // Using the jar for the first time unlocks the firefly jar sticker.
   await expect(
     page.getByRole('dialog', { name: /new friend/ }).getByText('Firefly jar'),
   ).toBeVisible();
@@ -92,7 +87,6 @@ test('the mood garden grows a flower for each written day', async ({ page }) => 
   const flower = page.getByRole('link', { name: /Cocoa and a good book/ });
   await flower.hover();
   await expect(page.getByRole('tooltip').filter({ hasText: 'Cocoa' })).toBeVisible();
-  // Drawn above the garden's scrolling box, so a flower near the edge isn't clipped.
   const tip = await page.getByRole('tooltip').boundingBox();
   const garden = await page.locator('.wood-scroll').filter({ has: flower }).boundingBox();
   expect(tip!.x).toBeGreaterThanOrEqual(0);
@@ -109,9 +103,9 @@ test('nature sounds follow a switch in the comfort panel', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Sound & comfort settings' }).click();
   const panel = page.getByRole('dialog', { name: 'Sound & comfort' });
-  await panel.getByText('Nature sounds', { exact: true }).click(); // the switch's label
+  await panel.getByText('Nature sounds', { exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-nature', 'playing');
-  await panel.getByText('Nature sounds', { exact: true }).click(); // the switch's label
+  await panel.getByText('Nature sounds', { exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-nature', 'off');
   expect(errors).toEqual([]);
 });
@@ -126,7 +120,6 @@ test('in the meadow: the toy basket, the jar on the log and the big tree', async
   const toys = basket.locator('[data-toy]');
   expect(await toys.count()).toBeGreaterThan(0);
 
-  // Drag the first toy out into the meadow.
   const first = await toys.first().boundingBox();
   await page.mouse.move(first!.x + 20, first!.y + 20);
   await page.mouse.down();

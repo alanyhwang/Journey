@@ -1,32 +1,21 @@
-/**
- * Journey's sound engine (plan §3.12): every sound is synthesised with the Web Audio API —
- * filtered noise for paper and pencil, damped partials for wood — so there are no audio
- * files to load or license, playback is instant, and each play varies slightly so typing
- * never sounds robotic. A recorded sample can replace any recipe later without touching
- * callers (they only use `play(name)`).
- *
- * Browsers only allow audio after a user gesture; `unlock()` is called on the first
- * pointer/key event.
- */
-
 export type SoundName =
-  | 'wood' // wooden button clonk
-  | 'tick' // soft felt tap for small buttons, calendar days, cards
-  | 'pop' // felted flower bloom
-  | 'thup' // something removed / stuck down
-  | 'peel' // a sticker peeled off its sheet
-  | 'tape' // a strip of washi tape torn off
-  | 'jar' // the sunshine jar's lid twisting open
-  | 'page' // journal page turn
-  | 'calendar' // wall-calendar sheet flip
-  | 'pencil' // typing: pencil on paper
-  | 'eraser' // backspace: eraser rub
-  | 'key' // typing: soft keyboard thock
+  | 'wood'
+  | 'tick'
+  | 'pop'
+  | 'thup'
+  | 'peel'
+  | 'tape'
+  | 'jar'
+  | 'page'
+  | 'calendar'
+  | 'pencil'
+  | 'eraser'
+  | 'key'
   | 'key-back'
-  | 'type' // typing: typewriter clack
+  | 'type'
   | 'type-back'
-  | 'ding' // typewriter bell on Enter
-  | 'purr' // meadow animals (phase 4)
+  | 'ding'
+  | 'purr'
   | 'chirp'
   | 'boop'
   | 'yip'
@@ -53,7 +42,6 @@ class SoundEngine {
       const master = ctx.createGain();
       master.gain.value = this.volume;
       master.connect(ctx.destination);
-      // One second of white noise, reused (from a random offset) by every noisy sound.
       const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -65,12 +53,10 @@ class SoundEngine {
     return this.ctx;
   }
 
-  /** The shared AudioContext (created on demand), e.g. for the ambient music. */
   context(): Ctx | null {
     return this.ensure();
   }
 
-  /** Call from a user gesture so later sounds are allowed to play. */
   unlock(): void {
     this.ensure();
   }
@@ -86,8 +72,6 @@ class SoundEngine {
     RECIPES[name](ctx, this.master, this.noise);
   }
 }
-
-// ── building blocks ──────────────────────────────────────────────────────────
 
 interface NoiseOpts {
   at?: number;
@@ -125,7 +109,6 @@ interface ToneOpts {
   freqEnd?: number;
   duration: number;
   gain: number;
-  /** Seconds to fade in (default 3 ms); a little longer avoids an audible click. */
   attack?: number;
 }
 
@@ -144,23 +127,16 @@ function tone(ctx: Ctx, out: AudioNode, o: ToneOpts) {
   osc.stop(t + o.duration + 0.05);
 }
 
-// ── recipes ──────────────────────────────────────────────────────────────────
-
 type Recipe = (ctx: Ctx, out: AudioNode, buf: AudioBuffer) => void;
 
 const RECIPES: Record<SoundName, Recipe> = {
   wood: (ctx, out, buf) => {
-    // A soft, warm wooden "tok" — like tapping a wooden button with a fingertip.
-    // Kept quiet and low on purpose: the first, brighter clonk was harsh and too loud.
     const f = rand(230, 270);
     tone(ctx, out, { freq: f, freqEnd: f * 0.92, duration: 0.11, gain: 0.15 });
     tone(ctx, out, { freq: f * 2.3, duration: 0.045, gain: 0.035 });
     noise(ctx, out, buf, { type: 'lowpass', freq: 900, q: 0.7, duration: 0.03, gain: 0.07 });
   },
   tick: (ctx, out, buf) => {
-    // A soft felt tap: a warm, rounded note that dips slightly, a faint overtone and a tiny
-    // muffled thud. Replaced a bright paper tick (high-passed hiss at ~3 kHz plus a 1.5 kHz
-    // blip) that sounded sharp on every calendar day and card click.
     const f = rand(520, 580);
     tone(ctx, out, { freq: f, freqEnd: f * 0.86, duration: 0.09, gain: 0.11, attack: 0.006 });
     tone(ctx, out, { freq: f * 2, duration: 0.04, gain: 0.016, attack: 0.006 });
@@ -176,7 +152,6 @@ const RECIPES: Record<SoundName, Recipe> = {
     tone(ctx, out, { freq: 110, freqEnd: 70, duration: 0.08, gain: 0.25 });
   },
   jar: (ctx, out, buf) => {
-    // A lid twisting open: a few soft grinding turns, then a little glass tink.
     for (let i = 0; i < 3; i++) {
       noise(ctx, out, buf, {
         type: 'bandpass',
@@ -192,7 +167,6 @@ const RECIPES: Record<SoundName, Recipe> = {
     tone(ctx, out, { freq: 3900, duration: 0.18, gain: 0.02, at: 0.32 });
   },
   peel: (ctx, out, buf) => {
-    // Lifting a sticker off its backing: a short, soft, rising unstick.
     noise(ctx, out, buf, {
       type: 'bandpass',
       freq: 900,
@@ -204,7 +178,6 @@ const RECIPES: Record<SoundName, Recipe> = {
     });
   },
   tape: (ctx, out, buf) => {
-    // Tearing washi tape: a few quick, papery crackles.
     const n = 3 + Math.floor(Math.random() * 2);
     for (let i = 0; i < n; i++) {
       noise(ctx, out, buf, {
@@ -218,7 +191,6 @@ const RECIPES: Record<SoundName, Recipe> = {
     }
   },
   page: (ctx, out, buf) => {
-    // A paper swish that brightens as the page sweeps over, then a soft landing.
     noise(ctx, out, buf, {
       type: 'bandpass',
       freq: 500,
@@ -266,8 +238,6 @@ const RECIPES: Record<SoundName, Recipe> = {
     });
   },
   pencil: (ctx, out, buf) => {
-    // Graphite on paper: a soft, mid-range stroke with a short follow-through.
-    // (Swapped with the old eraser recipe after listening — this one reads as writing.)
     noise(ctx, out, buf, {
       type: 'bandpass',
       freq: rand(900, 1300),
@@ -287,7 +257,6 @@ const RECIPES: Record<SoundName, Recipe> = {
     });
   },
   eraser: (ctx, out, buf) => {
-    // Rubbing out: a short bright scrape, sometimes a second tiny one.
     noise(ctx, out, buf, {
       type: 'bandpass',
       freq: rand(2800, 4800),
@@ -345,9 +314,7 @@ const RECIPES: Record<SoundName, Recipe> = {
     tone(ctx, out, { freq: 4186, duration: 0.6, gain: 0.04 });
   },
 
-  // ── meadow animals (phase 4): soft and short, never startling ──
   purr: (ctx, out, buf) => {
-    // Low rumble with a ~23 Hz flutter.
     const t = ctx.currentTime;
     const src = ctx.createBufferSource();
     src.buffer = buf;
@@ -413,7 +380,6 @@ const RECIPES: Record<SoundName, Recipe> = {
 
 let engine: SoundEngine | null = null;
 
-/** The app-wide engine (one AudioContext for the whole page). */
 export function getSoundEngine(): SoundEngine {
   engine ??= new SoundEngine();
   return engine;

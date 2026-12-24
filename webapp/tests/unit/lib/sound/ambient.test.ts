@@ -23,7 +23,7 @@ describe('ambient music', () => {
   });
 
   it('keeps the melody to the C-major pentatonic (no clashing notes)', () => {
-    const pentatonic = new Set([0, 2, 4, 7, 9]); // C D E G A
+    const pentatonic = new Set([0, 2, 4, 7, 9]);
     for (const midi of MELODY_SCALE) expect(pentatonic.has(midi % 12)).toBe(true);
   });
 

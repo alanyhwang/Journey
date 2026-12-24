@@ -30,12 +30,6 @@ import {
 } from '@/app/actions/decorations';
 import { usePreferences } from '@/components/providers/preferences-provider';
 
-/**
- * Decorate mode (plan §3.5–3.6). Holds the open page's stickers, washi tape and doodles,
- * shows every change at once and saves it in the background. While decorating, the page
- * itself is locked (no flipping or typing) and the decorate drawer replaces the calendar.
- */
-
 export type DecorTool = 'stickers' | 'washi' | 'pencil' | 'eraser';
 type Doodle = Extract<DecorationView, { kind: 'doodle' }>;
 type Placed = Exclude<DecorationView, { kind: 'doodle' }>;
@@ -48,7 +42,6 @@ interface DoodleStep {
 
 interface DecorContextValue {
   date: string;
-  /** The page can be decorated (it holds entries). */
   canDecorate: boolean;
   decorating: boolean;
   setDecorating: (on: boolean) => void;
@@ -58,10 +51,8 @@ interface DecorContextValue {
   setPencil: (pencil: { color: PencilColor; size: PencilSize }) => void;
   items: DecorationView[];
   selectedId: string | null;
-  /** The item just stuck on (it plays the peel-and-stick animation). */
   freshId: string | null;
   select: (id: string | null) => void;
-  /** Which page "add" puts things on, when they're clicked rather than dragged. */
   targetSide: PageSide;
   setTargetSide: (side: PageSide) => void;
   error: string | null;
@@ -70,13 +61,11 @@ interface DecorContextValue {
       | { kind: 'sticker'; slug: StickerSlug; side: PageSide; x: number; y: number }
       | { kind: 'washi'; slug: WashiSlug; side: PageSide; x: number; y: number },
   ) => void;
-  /** Changes an item on screen; `save` also stores it (leave it off while dragging). */
   change: (id: string, patch: DecorationPatch, save?: boolean) => void;
   remove: (id: string) => void;
   toFront: (id: string) => void;
   toBack: (id: string) => void;
   strokesOf: (side: PageSide) => DoodleStroke[];
-  /** Shows strokes while drawing; `commit` records an undo step and saves. */
   drawStrokes: (
     side: PageSide,
     strokes: DoodleStroke[],
@@ -96,7 +85,6 @@ export function useDecor(): DecorContextValue {
   return value;
 }
 
-/** Like useDecor, but null outside a provider (for read-only pages). */
 export function useOptionalDecor(): DecorContextValue | null {
   return useContext(DecorContext);
 }
@@ -114,7 +102,6 @@ const DEFAULTS = {
 const doodleOf = (list: DecorationView[], side: PageSide) =>
   list.find((d): d is Doodle => d.kind === 'doodle' && d.side === side);
 
-/** A slight random tilt, so freshly placed things look hand-stuck. */
 const tilt = () => Math.round((Math.random() * 2 - 1) * 8);
 
 export function DecorProvider({
@@ -142,7 +129,6 @@ export function DecorProvider({
     redo: [],
   });
 
-  // New server data (another day, or a refresh) replaces the local copy.
   const [source, setSource] = useState(day.decorations);
   const [shownDate, setShownDate] = useState(day.date);
   if (source !== day.decorations) {
@@ -159,7 +145,6 @@ export function DecorProvider({
   const canDecorate = day.exists;
   const date = day.date;
 
-  // Latest items for event handlers (saves read the newest strokes).
   const itemsRef = useRef(items);
   useEffect(() => {
     itemsRef.current = items;
@@ -168,12 +153,10 @@ export function DecorProvider({
   const failed = useCallback(
     (message: string) => {
       setError(message);
-      router.refresh(); // reload what's really saved
+      router.refresh();
     },
     [router],
   );
-
-  // ── stickers & washi ──────────────────────────────────────────────────────
 
   const add = useCallback<DecorContextValue['add']>(
     (input) => {
@@ -221,7 +204,6 @@ export function DecorProvider({
     [date, failed, play],
   );
 
-  // Saves of one item are chained, so a later change can't land before an earlier one.
   const saving = useRef(new Map<string, Promise<unknown>>());
   const persist = useCallback(
     (id: string, patch: DecorationPatch) => {
@@ -265,7 +247,6 @@ export function DecorProvider({
   const toBack = useCallback(
     (id: string) => {
       const others = itemsRef.current.filter((d) => d.id !== id);
-      // Make room at the bottom by lifting everything else one step.
       const lifted = others.map((d) => ({ id: d.id, z: d.z + 1 }));
       for (const { id: other, z } of lifted) {
         if (!other.startsWith('doodle-')) change(other, { z });
@@ -274,8 +255,6 @@ export function DecorProvider({
     },
     [change],
   );
-
-  // ── doodles ───────────────────────────────────────────────────────────────
 
   const strokesOf = useCallback((side: PageSide) => doodleOf(items, side)?.strokes ?? [], [items]);
 
@@ -289,7 +268,6 @@ export function DecorProvider({
           const strokes = doodleOf(itemsRef.current, side)?.strokes ?? [];
           void saveDoodleAction(date, { side, strokes }).then((result) => {
             if (!result.ok) return failed(result.error);
-            // Swap the local id for the stored one, keeping any newer strokes on screen.
             const stored = result.decoration;
             setItems((list) =>
               list.map((d) =>
@@ -354,8 +332,6 @@ export function DecorProvider({
     setStrokes(step.side, step.after);
     scheduleDoodleSave(step.side);
   }, [history, setStrokes, scheduleDoodleSave]);
-
-  // ── mode ──────────────────────────────────────────────────────────────────
 
   const setDecorating = useCallback((on: boolean) => {
     setDecoratingState(on);
