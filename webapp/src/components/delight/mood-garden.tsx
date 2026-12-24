@@ -2,78 +2,14 @@ import { seasonOfMonth, type GardenFlower, type GardenView } from '@journey/back
 import Link from 'next/link';
 
 import { PixelArt } from '@/components/ui/pixel-art';
-
-import { FlowerTip } from './flower-tip';
 import { formatMonthTitle, moodColor } from '@/lib/calendar-grid';
 import { formatShortDate } from '@/lib/format-date';
+import type { Hemisphere } from '@/lib/season';
 
-const FLOWERS: Record<GardenFlower['kind'], string[]> = {
-  sunflower: [
-    '.y.y.y.',
-    'yyyyyyy',
-    'yybbbyy',
-    'yybbbyy',
-    'yyyyyyy',
-    '.y.g.y.',
-    '..gg...',
-    '...g.gg',
-    '...gg..',
-    '...g...',
-  ],
-  daisy: [
-    '.......',
-    '.p.p.p.',
-    '..ppp..',
-    'pppyppp',
-    '..ppp..',
-    '.p.g.p.',
-    '..gg...',
-    '...g.g.',
-    '...gg..',
-    '...g...',
-  ],
-  sprout: [
-    '.......',
-    '.......',
-    '.......',
-    '.......',
-    '.......',
-    '.ll.ll.',
-    '..lgl..',
-    '...g...',
-    '...g...',
-    '...g...',
-  ],
-  bloom: [
-    '.......',
-    '.o.o.o.',
-    '.ooooo.',
-    '.ooyoo.',
-    '..ooo..',
-    '...g...',
-    '.gg.g..',
-    '...g.gg',
-    '...gg..',
-    '...g...',
-  ],
-};
+import { FlowerTip } from './flower-tip';
+import { BED_STYLE, FLOWERS, flowerScale } from './garden-art';
 
-const BED_STYLE: Record<string, { soil: string; top: string; label: string }> = {
-  winter: { soil: 'bg-[#8a6a52]', top: 'bg-[#f4f8fc]', label: 'snow-dusted' },
-  spring: { soil: 'bg-[#8a5a3a]', top: 'bg-[#9fd47a]', label: 'blossoming' },
-  summer: { soil: 'bg-[#7e5234]', top: 'bg-[#6fae5b]', label: 'sunny' },
-  autumn: { soil: 'bg-[#7a4b2e]', top: 'bg-[#c9a24a]', label: 'golden' },
-};
-
-const scaleFor = (mood: number | null) => (mood === null ? 4 : mood >= 4 ? 5 : mood >= 2 ? 4 : 3);
-
-export function MoodGarden({
-  garden,
-  hemisphere,
-}: {
-  garden: GardenView;
-  hemisphere: 'northern' | 'southern';
-}) {
+export function MoodGarden({ garden, hemisphere }: { garden: GardenView; hemisphere: Hemisphere }) {
   return (
     <div className="px-frame m-1 flex h-[min(620px,calc(100dvh-230px))] w-full flex-col bg-[#5b7f3a] [--hi:#8cbf5e] [--lo:#3e5c25]">
       <header className="flex items-center justify-between gap-3 px-4 py-2.5">
@@ -107,44 +43,55 @@ export function MoodGarden({
           </p>
         ) : (
           <ol className="flex flex-col gap-6">
-            {garden.beds.map((bed) => {
-              const season = seasonOfMonth(Number(bed.month.slice(5, 7)), hemisphere);
-              const style = BED_STYLE[season]!;
-              const days = new Map(bed.flowers.map((f) => [Number(f.date.slice(8, 10)), f]));
-              return (
-                <li key={bed.month} aria-label={`${formatMonthTitle(bed.month)} bed`}>
-                  <h2 className="mb-1 flex items-baseline gap-2 font-display text-lg font-bold text-ink">
-                    {formatMonthTitle(bed.month)}
-                    <span className="text-xs font-normal tracking-[0.1em] text-ink-soft uppercase">
-                      {bed.flowers.length === 0
-                        ? 'resting'
-                        : `${bed.flowers.length} ${bed.flowers.length === 1 ? 'flower' : 'flowers'} · ${style.label}`}
-                    </span>
-                  </h2>
-                  <div className="relative">
-                    <ul className="grid h-[60px] grid-cols-[repeat(31,minmax(0,1fr))] items-end">
-                      {Array.from({ length: 31 }, (_, i) => {
-                        const flower = days.get(i + 1);
-                        return (
-                          <li key={i} className="flex justify-center">
-                            {flower ? <FlowerLink flower={flower} today={garden.today} /> : null}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    <div aria-hidden="true" className={`h-1.5 ${style.top}`} />
-                    <div
-                      aria-hidden="true"
-                      className={`h-3 ${style.soil} bg-[repeating-linear-gradient(90deg,transparent_0_9px,rgb(0_0_0/0.12)_9px_12px)]`}
-                    />
-                  </div>
-                </li>
-              );
-            })}
+            {garden.beds.map((bed) => (
+              <GardenBed key={bed.month} bed={bed} today={garden.today} hemisphere={hemisphere} />
+            ))}
           </ol>
         )}
       </div>
     </div>
+  );
+}
+
+function GardenBed({
+  bed,
+  today,
+  hemisphere,
+}: {
+  bed: GardenView['beds'][number];
+  today: string;
+  hemisphere: Hemisphere;
+}) {
+  const style = BED_STYLE[seasonOfMonth(Number(bed.month.slice(5, 7)), hemisphere)];
+  const flowerOnDay = new Map(bed.flowers.map((f) => [Number(f.date.slice(8, 10)), f]));
+  return (
+    <li aria-label={`${formatMonthTitle(bed.month)} bed`}>
+      <h2 className="mb-1 flex items-baseline gap-2 font-display text-lg font-bold text-ink">
+        {formatMonthTitle(bed.month)}
+        <span className="text-xs font-normal tracking-[0.1em] text-ink-soft uppercase">
+          {bed.flowers.length === 0
+            ? 'resting'
+            : `${bed.flowers.length} ${bed.flowers.length === 1 ? 'flower' : 'flowers'} · ${style.label}`}
+        </span>
+      </h2>
+      <div className="relative">
+        <ul className="grid h-[60px] grid-cols-[repeat(31,minmax(0,1fr))] items-end">
+          {Array.from({ length: 31 }, (_, i) => {
+            const flower = flowerOnDay.get(i + 1);
+            return (
+              <li key={i} className="flex justify-center">
+                {flower ? <FlowerLink flower={flower} today={today} /> : null}
+              </li>
+            );
+          })}
+        </ul>
+        <div aria-hidden="true" className={`h-1.5 ${style.top}`} />
+        <div
+          aria-hidden="true"
+          className={`h-3 ${style.soil} bg-[repeating-linear-gradient(90deg,transparent_0_9px,rgb(0_0_0/0.12)_9px_12px)]`}
+        />
+      </div>
+    </li>
   );
 }
 
@@ -162,7 +109,7 @@ export function FlowerLink({ flower, today }: { flower: GardenFlower; today: str
       >
         <PixelArt
           grid={FLOWERS[flower.kind]}
-          scale={scaleFor(flower.mood)}
+          scale={flowerScale(flower.mood)}
           colors={{
             y: '#F6C744',
             b: '#8A5A2B',

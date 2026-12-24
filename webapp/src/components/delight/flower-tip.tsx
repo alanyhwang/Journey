@@ -1,13 +1,8 @@
 'use client';
 
-import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
-const WIDTH = 224;
-const GAP = 8;
-const ROOM_BELOW = 90;
-
-type Spot = { left: number; top?: number; bottom?: number };
+import { useTipSpot } from './use-tip-spot';
 
 export function FlowerTip({
   title,
@@ -18,28 +13,14 @@ export function FlowerTip({
   text: string;
   children: React.ReactNode;
 }) {
-  const [spot, setSpot] = useState<Spot | null>(null);
-
-  const show = (el: Element) => {
-    const r = el.getBoundingClientRect();
-    const left = Math.min(
-      window.innerWidth - WIDTH - GAP,
-      Math.max(GAP, r.left + r.width / 2 - WIDTH / 2),
-    );
-    setSpot(
-      window.innerHeight - r.bottom > ROOM_BELOW
-        ? { left, top: r.bottom + GAP }
-        : { left, bottom: window.innerHeight - r.top + GAP },
-    );
-  };
-  const hide = () => setSpot(null);
+  const { spot, showBeside, hide } = useTipSpot();
 
   return (
     <span
       className="flex justify-center"
-      onPointerEnter={(e) => show(e.currentTarget)}
+      onPointerEnter={(e) => showBeside(e.currentTarget)}
       onPointerLeave={hide}
-      onFocus={(e) => show(e.target)}
+      onFocus={(e) => showBeside(e.target)}
       onBlur={hide}
     >
       {children}
