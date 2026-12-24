@@ -1,7 +1,5 @@
-# Development image: source is bind-mounted by docker-compose, so nothing is copied here.
 FROM node:24-alpine
 
-# pnpm is installed explicitly (Corepack is no longer bundled with newer Node releases).
 RUN npm install -g pnpm@12.26.0
 
 ENV NEXT_TELEMETRY_DISABLED=1 \

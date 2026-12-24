@@ -1,5 +1,4 @@
 #!/bin/sh
-# Start-up for the `web` dev container: install deps, migrate + seed (backend), then run the webapp.
 set -e
 
 echo "› Installing workspace dependencies…"

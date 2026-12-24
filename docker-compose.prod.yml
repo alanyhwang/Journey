@@ -1,11 +1,3 @@
-# Production: the optimised image instead of the dev server, with the same database.
-#
-#   docker compose -f docker-compose.prod.yml up -d --build
-#
-# It uses the same project name and data volume as docker-compose.yml, so it takes over from
-# the dev setup with your journal intact (switch back with `docker compose up -d`).
-# Journey has no login (plan D1): the web port stays bound to 127.0.0.1, and the database
-# isn't published to the host at all (backups use `docker compose exec`).
 name: journey
 
 services:
@@ -38,7 +30,6 @@ services:
     ports:
       - '127.0.0.1:${JOURNEY_PORT:-3000}:3000'
     extra_hosts:
-      # Lets the app reach a local LLM server running on the host (plan D16).
       - 'host.docker.internal:host-gateway'
     depends_on:
       db:
