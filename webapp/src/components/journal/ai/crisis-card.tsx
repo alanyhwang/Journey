@@ -1,5 +1,7 @@
 import type { CrisisResource } from '@journey/backend/shared';
 
+import { ResourceList } from '@/components/ui/resource-list';
+
 export function CrisisCard({
   resources,
   onContinue,
@@ -20,21 +22,7 @@ export function CrisisCard({
         It sounds like you might be going through something really painful. Talking to someone can
         help, right now, any time of day.
       </p>
-      <ul className="flex flex-col gap-1.5">
-        {resources.map((r) => (
-          <li key={r.name} className="text-sm">
-            <span className="font-bold">{r.name}</span>
-            {' · '}
-            {r.url ? (
-              <a href={r.url} target="_blank" rel="noreferrer" className="text-meadow underline">
-                {r.contact}
-              </a>
-            ) : (
-              r.contact
-            )}
-          </li>
-        ))}
-      </ul>
+      <ResourceList resources={resources} className="flex flex-col gap-1.5" />
       <p className="text-xs text-ink-soft">
         Nothing was sent to the AI. You can keep writing below by hand, whenever you’re ready.
       </p>

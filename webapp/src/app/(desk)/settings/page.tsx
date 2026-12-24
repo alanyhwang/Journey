@@ -11,9 +11,5 @@ export default async function SettingsPage() {
   const user = await getCurrentUser().catch(() => null);
   if (!user) return null;
 
-  const [status, resources] = await Promise.all([
-    getAiStatus(user),
-    Promise.resolve(getCrisisResources(user)),
-  ]);
-  return <SettingsView status={status} resources={resources} />;
+  return <SettingsView status={await getAiStatus(user)} resources={getCrisisResources(user)} />;
 }

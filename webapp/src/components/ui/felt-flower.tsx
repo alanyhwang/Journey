@@ -17,7 +17,6 @@ export function FeltFlower({
 }: {
   on: boolean;
   size?: number;
-  felt?: boolean;
   color?: string;
 }) {
   const scale = Math.max(1, Math.round(size / 9));

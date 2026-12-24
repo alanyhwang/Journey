@@ -1,41 +1,22 @@
 'use client';
 
-import type { ImportSummary } from '@journey/backend/shared';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useId, useRef, useState, useTransition } from 'react';
+import { useId, useRef } from 'react';
+
+import { describeImport } from '@/lib/import-summary';
+
+import { useBackupImport } from './use-backup-import';
+
+const BUTTON = 'px-frame px-frame-sm px-btn m-1 inline-block px-3 py-1 text-sm font-bold';
 
 export function DataSection() {
-  const router = useRouter();
+  const { pending, result, importFile } = useBackupImport();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [pending, startTransition] = useTransition();
-  const [result, setResult] = useState<
-    { ok: true; summary: ImportSummary } | { ok: false; error: string } | null
-  >(null);
   const inputId = useId();
 
-  const importFile = (file: File) => {
-    setResult(null);
-    startTransition(async () => {
-      try {
-        const response = await fetch('/api/import', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: await file.text(),
-        });
-        const data = (await response.json()) as
-          { ok: true; summary: ImportSummary } | { ok: false; error: string };
-        setResult(data);
-        if (data.ok) router.refresh();
-      } catch {
-        setResult({ ok: false, error: 'Couldn’t read or send that file.' });
-      } finally {
-        if (fileRef.current) fileRef.current.value = '';
-      }
-    });
+  const clearChosenFile = () => {
+    if (fileRef.current) fileRef.current.value = '';
   };
-
-  const btn = 'px-frame px-frame-sm px-btn m-1 inline-block px-3 py-1 text-sm font-bold';
 
   return (
     <section aria-labelledby="data-heading" className="flex flex-col gap-3">
@@ -45,10 +26,10 @@ export function DataSection() {
 
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <a href="/api/export" download data-sound="tick" className={btn}>
+          <a href="/api/export" download data-sound="tick" className={BUTTON}>
             Download a backup (JSON)
           </a>
-          <Link href="/print" data-sound="tick" className={btn}>
+          <Link href="/print" data-sound="tick" className={BUTTON}>
             Printable journal (PDF)
           </Link>
         </div>
@@ -70,7 +51,7 @@ export function DataSection() {
           disabled={pending}
           onChange={(e) => {
             const file = e.target.files?.[0];
-            if (file) importFile(file);
+            if (file) importFile(file, clearChosenFile);
           }}
           className="text-sm file:mr-3 file:cursor-pointer file:border-0 file:bg-[#f3e6cf] file:px-3 file:py-1 file:font-bold"
         />
@@ -81,17 +62,7 @@ export function DataSection() {
         {pending ? <p className="text-sm font-bold">Importing…</p> : null}
         {result?.ok ? (
           <p role="status" className="text-sm font-bold text-meadow">
-            Imported {result.summary.entriesAdded}{' '}
-            {result.summary.entriesAdded === 1 ? 'entry' : 'entries'} on {result.summary.days}{' '}
-            {result.summary.days === 1 ? 'day' : 'days'}
-            {result.summary.decorations > 0 ? ` and ${result.summary.decorations} decorations` : ''}
-            .
-            {result.summary.entriesSkipped > 0
-              ? ` ${result.summary.entriesSkipped} you already had were left as they are.`
-              : ''}
-            {result.summary.futureSkipped > 0
-              ? ` ${result.summary.futureSkipped} dated after today were skipped.`
-              : ''}
+            {describeImport(result.summary)}
           </p>
         ) : result ? (
           <p role="alert" className="text-sm font-bold text-[#a3402c]">
