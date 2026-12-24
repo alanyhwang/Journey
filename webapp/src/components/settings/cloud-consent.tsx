@@ -14,8 +14,9 @@ export function CloudConsent({
       <p className="font-display font-bold">Send reframes to {providerLabel}?</p>
       <p className="font-hand text-[22px] leading-[22px]">
         When you ask Journey for help, the text of that reframe (what happened, how you felt, your
-        thought) is sent to {providerLabel} to get a reply. Nothing is sent otherwise, and never
-        your gratitude entries.
+        thought) is sent to {providerLabel} to get a reply. When you ask for a note about a month,
+        that month’s entries are sent, and Journey asks you first if they include gratitude. Nothing
+        is sent otherwise.
       </p>
       <div>
         <WoodenButton size="sm" disabled={pending} onClick={onAgree}>

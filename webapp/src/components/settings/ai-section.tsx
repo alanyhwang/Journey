@@ -21,8 +21,10 @@ export function AiSection({
           AI helper for reframes
         </h2>
         <p className="font-hand text-[22px] leading-[22px] text-ink-soft">
-          Journey can reflect with you and suggest kinder thoughts while you reframe. It never reads
-          gratitude entries, and only sends a reframe when you ask for help.
+          Journey can reflect with you and suggest kinder thoughts while you reframe, and write a
+          note about your month. It only reads your writing when you ask. A month note reads that
+          month’s entries, including gratitude, and asks you before sending gratitude to a cloud
+          provider.
         </p>
       </div>
 

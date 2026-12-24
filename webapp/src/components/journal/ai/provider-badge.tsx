@@ -26,7 +26,7 @@ export function ProviderBadge({
       title={
         isLocal
           ? 'Your writing goes to the AI server on your own machine or network.'
-          : `What you write in this reframe is sent to ${NAMES[provider]} to get its help.`
+          : `Your writing is sent to ${NAMES[provider]} only when you ask for its help.`
       }
       className={`inline-flex max-w-full items-center gap-1.5 px-2 py-0.5 text-xs font-bold ${
         isLocal ? 'bg-leaf-shadow text-[#2e5e2a]' : 'bg-[#dbe8f4] text-[#2f4a66]'

@@ -25,6 +25,7 @@ Reasons behind choices that the code alone doesn't show. The rules for writing f
 - A form closes in the same transition as the refreshed page data, so the old text doesn't flash back.
 - A crisis check runs on the server before any text reaches a model. Continuing needs an explicit acknowledgement.
 - What the AI helped with travels with the reframe in hidden inputs.
+- A month note that includes gratitude entries needs a yes for each note before it goes to a cloud provider. The server refuses without it. The answer isn't stored, and the general cloud consent doesn't count.
 - Search filters live in the URL, so the back button and reloads keep them. Typing waits 250 ms. The form ignores URL changes that it asked for itself.
 
 ## Preferences and sound
@@ -37,5 +38,5 @@ Reasons behind choices that the code alone doesn't show. The rules for writing f
 - One `.env` at the repository root serves the whole workspace. Next.js only loads `.env` files from its own folder, so `next.config.ts` loads the root one. Variables that are already set win.
 - `NEXT_WATCH_POLL_MS` turns on file polling for Docker Desktop, which often fails to forward file changes. It isn't needed outside Docker.
 - `allowedDevOrigins` includes `127.0.0.1` because that address is faster on Windows. It has no effect in production.
-- Browser tests run on port 3100 against `journey_test` with a mock AI server on 3199, and blank out real AI keys. The smoke test only reads, so it is safe to point at a running journal.
+- Browser tests run on port 3100 against `journey_test` with a mock AI server on 3199, and replace or blank out real AI keys. The smoke test only reads, so it is safe to point at a running journal.
 - The seasons blend only in the few days around a change of season. Every other day shows its own season in full.
