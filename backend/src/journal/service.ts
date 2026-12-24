@@ -25,18 +25,11 @@ import {
   type ReframeInput,
 } from './validation';
 
-/**
- * Journal service (plan §3.3–3.4). Every function takes the owner explicitly and scopes all
- * reads/writes to them, so the same code works unchanged once multi-user arrives.
- */
-
 export type Owner = Pick<User, 'id' | 'timezone'>;
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 type Executor = Db | Tx;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-// ── helpers ──────────────────────────────────────────────────────────────────
 
 function parse<S extends z.ZodType>(schema: S, input: unknown): z.output<S> {
   const result = schema.safeParse(input);
@@ -89,7 +82,6 @@ function toEntryView(
 const aiProviderOf = (v: string | null) =>
   v === 'local' || v === 'anthropic' || v === 'openai' ? v : null;
 
-/** Get-or-create the journal day row for `date`, returning its id. */
 async function ensureDay(tx: Executor, owner: Owner, date: IsoDate): Promise<string> {
   const [row] = await tx
     .insert(journalDays)
@@ -111,7 +103,6 @@ async function nextPosition(tx: Executor, dayId: string, type: EntryRow['type'])
   return Number(row?.next ?? 0);
 }
 
-/** Loads an entry the owner may touch, or throws not_found. */
 async function findOwnedEntry(tx: Executor, owner: Owner, entryId: string) {
   if (!UUID.test(entryId)) throw new JournalError('not_found', 'That entry couldn’t be found.');
   const [row] = await tx
@@ -137,9 +128,6 @@ async function loadEntryView(tx: Executor, entryId: string): Promise<EntryView> 
   return toEntryView(row.entry, row.reframe, tagMap.get(entryId) ?? []);
 }
 
-// ── reads ────────────────────────────────────────────────────────────────────
-
-/** One spread of the journal. Dates with no entries come back as a blank page (`exists: false`). */
 export async function getJournalDay(owner: Owner, date: string): Promise<JournalDayView> {
   assertJournalDate(date, owner.timezone);
   const db = getDb();
@@ -191,8 +179,6 @@ export async function getJournalDay(owner: Owner, date: string): Promise<Journal
     nextDate: next?.date ?? null,
   };
 }
-
-// ── writes ───────────────────────────────────────────────────────────────────
 
 export async function createGratitudeEntry(
   owner: Owner,
@@ -247,12 +233,10 @@ export async function createReframeEntry(
   });
 }
 
-/** Chips plus #hashtags anywhere in the reframe. */
 function reframeTags(data: z.output<typeof reframeInputSchema>): string[] {
   return tagsFor(data.tags, data.situation, data.automaticThought, data.finalReframe);
 }
 
-/** The reframe_details columns for a validated reframe (complete once a reframe is written). */
 function reframeDetail(data: z.output<typeof reframeInputSchema>) {
   return {
     emotions: data.emotions,
@@ -308,10 +292,6 @@ export async function updateReframeEntry(
   });
 }
 
-/**
- * Deletes an entry and returns a snapshot for undo. A day left without entries is removed
- * too, so the book never holds empty pages (plan §3.3).
- */
 export async function deleteEntry(owner: Owner, entryId: string): Promise<DeletedEntry> {
   return getDb().transaction(async (tx) => {
     const { entry, reframe, date } = await findOwnedEntry(tx, owner, entryId);
@@ -347,7 +327,6 @@ export async function deleteEntry(owner: Owner, entryId: string): Promise<Delete
       .from(entries)
       .where(eq(entries.journalDayId, entry.journalDayId));
     if (Number(remaining?.n ?? 0) === 0) {
-      // The page goes too, and its decorations with it; keep them so undo can bring them back.
       snapshot.decorations = await snapshotDecorations(tx, entry.journalDayId);
       await tx.delete(journalDays).where(eq(journalDays.id, entry.journalDayId));
     }
@@ -355,7 +334,6 @@ export async function deleteEntry(owner: Owner, entryId: string): Promise<Delete
   });
 }
 
-/** Puts a deleted entry back (undo). Idempotent: restoring twice keeps one copy. */
 export async function restoreEntry(owner: Owner, snapshot: unknown): Promise<EntryView> {
   const data = parse(deletedEntrySchema, snapshot);
   assertJournalDate(data.date, owner.timezone);
@@ -391,7 +369,6 @@ export async function restoreEntry(owner: Owner, snapshot: unknown): Promise<Ent
         aiTranscript: r?.aiTranscript ?? null,
       });
     }
-    // Re-check ownership (the id might belong to someone else's existing entry).
     await findOwnedEntry(tx, owner, data.id);
     if (inserted.length > 0) {
       await setEntryTags(tx, owner, data.id, data.tags);

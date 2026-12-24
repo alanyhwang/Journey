@@ -3,17 +3,13 @@ import { isLocalUrl } from './local-url';
 import { isSecureLocal, reservedLocalAddress } from './secure-local';
 import type { ProviderId } from './types';
 
-/** What .env says about one provider. API keys stay server-side, in memory only. */
 export interface ProviderConfig {
   id: ProviderId;
   label: string;
-  /** Has everything it needs in .env (it may still be unreachable). */
   configured: boolean;
-  /** Why it isn't configured, for the settings page. */
   missing: string | null;
   baseUrl: string | null;
   apiKey: string | null;
-  /** Default model from .env (local: blank = whatever the server serves first). */
   model: string | null;
   isLocal: boolean;
 }

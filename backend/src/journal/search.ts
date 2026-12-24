@@ -10,12 +10,6 @@ import { JournalError } from './errors';
 import type { Owner } from './service';
 import { normaliseTag, tagsOfEntries } from './tags';
 
-/**
- * Search (plan §3.11): Postgres full-text search across all entries — gratitude text, and a
- * reframe's situation, thought and kinder reframe — with filters for type, tag, mood, dates
- * and season. Words match as prefixes, so results appear while you type.
- */
-
 export const searchSchema = z.object({
   q: z.string().max(200).default(''),
   type: z.enum(['gratitude', 'reframe']).nullable().default(null),
@@ -32,10 +26,6 @@ export interface SearchResult {
   entryId: string;
   date: IsoDate;
   type: 'gratitude' | 'reframe';
-  /**
-   * A short excerpt. Matched words are wrapped in «…» (plain text, no HTML), so the page can
-   * highlight them safely.
-   */
   snippet: string;
   mood: number | null;
   tags: string[];
@@ -43,18 +33,12 @@ export interface SearchResult {
 
 export interface SearchView {
   results: SearchResult[];
-  /** More matched than were returned. */
   more: boolean;
-  /** Something was asked (a query or a filter); otherwise these are the latest entries. */
   searched: boolean;
 }
 
 const LIMIT = 50;
 
-/**
- * "cocoa bo" → `cocoa:* & bo:*` (every word must appear, each as a prefix). Only letters and
- * digits are kept, so the query can't be malformed; null when nothing is left.
- */
 export function prefixQuery(q: string): string | null {
   const words =
     q
@@ -64,7 +48,6 @@ export function prefixQuery(q: string): string | null {
   return words.length > 0 ? words.map((w) => `${w}:*`).join(' & ') : null;
 }
 
-/** Months (1–12) of a season in this hemisphere. */
 export function monthsOf(season: Season, hemisphere: 'northern' | 'southern'): number[] {
   return Array.from({ length: 12 }, (_, i) => i + 1).filter(
     (m) => seasonOfMonth(m, hemisphere) === season,
@@ -79,7 +62,6 @@ export async function searchEntries(owner: Owner, input: SearchInput): Promise<S
 
   const query = prefixQuery(f.q);
   const tsquery = query ? sql`to_tsquery('english', ${query})` : null;
-  // Everything searchable about an entry, for matching reframe fields and for the excerpt.
   const document = sql`${entries.body} || ' ' || coalesce(${reframeDetails.automaticThought}, '') || ' ' || coalesce(${reframeDetails.finalReframe}, '')`;
   const mood = sql<
     number | null

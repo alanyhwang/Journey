@@ -33,33 +33,24 @@ import { getMonthUsage, recordUsage, type MonthUsage } from './usage';
 
 type AiOwner = Pick<User, 'id' | 'timezone'>;
 
-// ── status ───────────────────────────────────────────────────────────────────
-
 export interface AiProviderOption {
   id: ProviderId;
   label: string;
   configured: boolean;
-  /** What to add to .env, when not configured. */
   missing: string | null;
   isLocal: boolean;
   defaultModel: string | null;
 }
 
-/** Everything the UI needs to know about AI, without secrets (plan §5.4). */
 export interface AiStatus {
-  /** AI can be used right now (switch on, provider configured, consent given, under cap). */
   ready: boolean;
-  /** Why not, in a friendly sentence (null when ready). */
   reason: string | null;
   reasonCode: AiErrorCode | null;
-  /** The user's switch. */
   enabled: boolean;
   provider: ProviderId | null;
   providerLabel: string | null;
-  /** Following LLM_PROVIDER in .env rather than a choice made in settings. */
   followingEnv: boolean;
   envProvider: ProviderId | 'off';
-  /** Configured model; null for a local server = whatever it serves first. */
   model: string | null;
   isLocal: boolean;
   needsConsent: boolean;
@@ -143,7 +134,6 @@ export async function getAiStatus(owner: AiOwner): Promise<AiStatus> {
   return (await resolve(owner)).status;
 }
 
-/** The provider to call, or an AiError saying why AI can't be used right now. */
 async function readyProvider(owner: AiOwner): Promise<LLMProvider> {
   const { config, model, status } = await resolve(owner);
   if (!status.ready || !config)
@@ -152,11 +142,8 @@ async function readyProvider(owner: AiOwner): Promise<LLMProvider> {
 }
 
 async function track(owner: AiOwner, provider: LLMProvider, usage: Usage | null) {
-  // Only cloud tokens cost money; local ones aren't counted.
   if (!provider.isLocal && usage) await recordUsage(owner, provider.id, usage);
 }
-
-// ── safety ───────────────────────────────────────────────────────────────────
 
 function configuredResources(): CrisisResource[] | undefined {
   const raw = getEnv().CRISIS_RESOURCES;
@@ -181,12 +168,9 @@ function crisisFor(owner: AiOwner, kinds: CrisisKind[]): CrisisInfo {
   return { kinds, resources: crisisResources(owner.timezone, kinds, configuredResources()) };
 }
 
-/** Crisis resources for the writer's region (always available, AI or not). */
 export function getCrisisResources(owner: AiOwner): CrisisResource[] {
   return crisisFor(owner, ['self_harm']).resources;
 }
-
-// ── reframing ────────────────────────────────────────────────────────────────
 
 const text = (max = MAX_TEXT) => z.string().trim().max(max);
 
@@ -195,11 +179,8 @@ export const reframeAiInputSchema = z.object({
   emotions: z.array(z.enum(EMOTIONS)).max(MAX_EMOTIONS).default([]),
   automaticThought: text().default(''),
   moodBefore: moodSchema.default(null),
-  /** Journey's reflection from step 4 (sent back for step 5). */
   reflection: text(MAX_TEXT * 2).default(''),
-  /** The writer's answer to the reflection's questions. */
   answer: text().default(''),
-  /** The writer saw the crisis resources and chose to continue ("I'm safe right now"). */
   acknowledgedSafety: z.boolean().default(false),
 });
 export type ReframeAiInput = z.input<typeof reframeAiInputSchema>;
@@ -220,10 +201,6 @@ export type ReflectEvent =
   | ({ type: 'crisis' } & CrisisInfo)
   | { type: 'error'; code: AiErrorCode | 'invalid'; message: string };
 
-/**
- * Step 4 (plan §5.2): a short, streamed reflection — validation, possible thinking traps,
- * one or two Socratic questions. The crisis check runs first and never reaches the model.
- */
 export async function reflectOnMoment(
   owner: AiOwner,
   input: unknown,
@@ -267,7 +244,7 @@ export async function reflectOnMoment(
     if (error instanceof AiError) emit({ type: 'error', code: error.code, message: error.message });
     else if (signal?.aborted) return;
     else {
-      console.error('AI reflection failed:', (error as Error).name); // never log journal text
+      console.error('AI reflection failed:', (error as Error).name);
       emit({ type: 'error', code: 'failed', message: 'Something went wrong talking to the AI.' });
     }
   }
@@ -293,13 +270,11 @@ export type SuggestionResult =
       provider: ProviderId;
       model: string;
     }
-  /** The reply didn't come back in the expected shape: show it as plain text. */
   | { status: 'fallback'; text: string; provider: ProviderId; model: string }
   | ({ status: 'crisis' } & CrisisInfo)
   | { status: 'refused'; message: string }
   | { status: 'error'; code: AiErrorCode | 'invalid'; message: string };
 
-/** Step 5 (plan §5.2): two or three balanced alternatives + which thinking traps were at play. */
 export async function suggestReframes(
   owner: AiOwner,
   input: unknown,
@@ -348,12 +323,10 @@ export async function suggestReframes(
   } catch (error) {
     if (error instanceof AiError)
       return { status: 'error', code: error.code, message: error.message };
-    console.error('AI suggestions failed:', (error as Error).name); // never log journal text
+    console.error('AI suggestions failed:', (error as Error).name);
     return { status: 'error', code: 'failed', message: 'Something went wrong talking to the AI.' };
   }
 }
-
-// ── monthly recap ────────────────────────────────────────────────────────────
 
 export type SummaryResult =
   | { status: 'ok'; text: string; provider: ProviderId; model: string }
@@ -361,11 +334,6 @@ export type SummaryResult =
   | { status: 'refused'; message: string }
   | { status: 'error'; code: AiErrorCode | 'invalid'; message: string };
 
-/**
- * The optional AI note for a month (plan §3.9). Generated only when asked, then cached with
- * the number of entries it covered. Sends the month's entries to the chosen provider, so it
- * needs the same AI switch, consent and cap as reframing.
- */
 export async function summarizeMonth(
   owner: AiOwner,
   month: string,
@@ -408,14 +376,11 @@ export async function summarizeMonth(
   } catch (error) {
     if (error instanceof AiError)
       return { status: 'error', code: error.code, message: error.message };
-    console.error('AI month summary failed:', (error as Error).name); // never log journal text
+    console.error('AI month summary failed:', (error as Error).name);
     return { status: 'error', code: 'failed', message: 'Something went wrong talking to the AI.' };
   }
 }
 
-// ── settings helpers ─────────────────────────────────────────────────────────
-
-/** "Test connection" (plan §5.4): no journal text is sent; cloud checks spend no tokens. */
 export async function testAiConnection(
   owner: AiOwner,
   providerId?: ProviderId,

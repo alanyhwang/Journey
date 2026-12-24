@@ -7,7 +7,6 @@ import { JournalError } from './errors';
 import { dayMood, type MoodSource } from './mood';
 import type { Owner } from './service';
 
-/** One written day on the calendar (plan §3.2: a flower whose colour/size reflects the mood). */
 export interface CalendarDay {
   date: IsoDate;
   dayMood: number | null;
@@ -18,11 +17,9 @@ export interface CalendarDay {
 export interface MonthView {
   month: IsoMonth;
   today: IsoDate;
-  /** Only days that have entries, in date order. */
   days: CalendarDay[];
 }
 
-/** Written days of a month with their day mood, for the calendar. */
 export async function getMonthSummary(owner: Owner, month: string): Promise<MonthView> {
   if (!isIsoMonth(month)) throw new JournalError('invalid_date', 'That isn’t a valid month.');
   const { first, last } = monthBounds(month);
@@ -71,17 +68,11 @@ export async function getMonthSummary(owner: Owner, month: string): Promise<Mont
 }
 
 export interface LastWritten {
-  /** When the user last wrote or edited anything (an instant), or null for a new journal. */
   lastWrittenAt: string | null;
-  /** That moment as a calendar date in the user's timezone. */
   lastWrittenOn: IsoDate | null;
   entryCount: number;
 }
 
-/**
- * For the welcome-back reminder (plan §3.1). Based on when the user last *wrote*, not the
- * date an entry is filed under, so backfilling an old day counts as journalling today.
- */
 export async function getLastWritten(owner: Owner): Promise<LastWritten> {
   const [row] = await getDb()
     .select({ lastAt: max(entries.updatedAt), n: count(entries.id) })

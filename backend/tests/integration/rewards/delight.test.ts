@@ -32,7 +32,6 @@ describe('sticker rewards', () => {
   it('unlocks milestones once, celebrates them once', async () => {
     await createGratitudeEntry(user, addDays(today, -2), { body: 'backfilled tea' });
     const rewards = await getRewards(user);
-    // First entry, written for a past day, in some season.
     expect(rewards.unlocked).toEqual(expect.arrayContaining(['cat-orange', 'owl']));
     expect(rewards.fresh.map((f) => f.slug)).toEqual(expect.arrayContaining(['cat-orange', 'owl']));
 
@@ -66,7 +65,6 @@ describe('sticker rewards', () => {
     await expect(addDecoration(user, today, { ...sticker, slug: 'deer' })).rejects.toMatchObject({
       code: 'invalid_input',
     });
-    // Earned just now (first entry) even though nothing has checked yet.
     await expect(
       addDecoration(user, today, { ...sticker, slug: 'cat-orange' }),
     ).resolves.toBeTruthy();

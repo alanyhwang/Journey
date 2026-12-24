@@ -6,20 +6,12 @@ import { entries, journalDays, reframeDetails } from '../db/schema';
 import { dayMood, type MoodSource } from './mood';
 import type { Owner } from './service';
 
-/**
- * The mood garden (plan §3.7): every written day plants a flower, one bed per month. It only
- * ever grows — nothing wilts, and empty months simply rest.
- */
-
 export interface GardenFlower {
   date: IsoDate;
-  /** Day mood 0–5, or null when nothing was rated. */
   mood: number | null;
-  /** Gratitude days grow sunflowers and daisies; reframe days a sprout that blooms once reframed. */
   kind: 'sunflower' | 'daisy' | 'sprout' | 'bloom';
   gratitudeCount: number;
   reframeCount: number;
-  /** The start of the day's first entry, for the hover note. */
   firstLine: string;
 }
 
@@ -31,7 +23,6 @@ export interface GardenBed {
 export interface GardenView {
   today: IsoDate;
   totalFlowers: number;
-  /** From the first written month to this month, newest first. */
   beds: GardenBed[];
 }
 
@@ -42,7 +33,6 @@ function firstLine(text: string): string {
   return line.length > FIRST_LINE ? `${line.slice(0, FIRST_LINE - 1).trimEnd()}…` : line;
 }
 
-/** Which flower a day grows. */
 export function flowerKind(
   day: { gratitude: number; reframes: number; completeReframes: number },
   mood: number | null,
@@ -51,7 +41,6 @@ export function flowerKind(
   return mood !== null && mood >= 4 ? 'sunflower' : 'daisy';
 }
 
-/** One flower per written day, in date order (optionally only between two dates). */
 export async function gardenFlowers(
   owner: Owner,
   range?: { from: IsoDate; to: IsoDate },
@@ -73,7 +62,6 @@ export async function gardenFlowers(
     .where(
       range ? and(mine, gte(journalDays.date, range.from), lte(journalDays.date, range.to)) : mine,
     )
-    // Gratitude first, so the hover note starts with what made you glad.
     .orderBy(asc(journalDays.date), asc(entries.type), asc(entries.position));
 
   const days = new Map<

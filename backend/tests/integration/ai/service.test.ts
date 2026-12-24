@@ -30,11 +30,9 @@ let user: User;
 
 beforeAll(async () => {
   mock = await startMockLlm();
-  // Read lazily by getEnv() on first use — set before anything asks.
   process.env.LLM_PROVIDER = 'local';
   process.env.LOCAL_LLM_BASE_URL = mock.url;
   delete process.env.LOCAL_LLM_MODEL;
-  // OpenAI "configured" but pointing nowhere real: for consent/cap checks only (no calls).
   process.env.OPENAI_API_KEY = 'test-key';
   process.env.OPENAI_MODEL = 'gpt-test-mini';
   process.env.OPENAI_BASE_URL = 'https://openai.invalid/v1';
@@ -74,7 +72,7 @@ describe('AI status', () => {
       followingEnv: true,
       isLocal: true,
       needsConsent: false,
-      model: null, // the server's first model is used
+      model: null,
     });
     expect(status.providers.find((p) => p.id === 'anthropic')).toMatchObject({
       configured: false,
@@ -100,7 +98,7 @@ describe('AI status', () => {
       followingEnv: false,
       model: 'gpt-test-mini',
     });
-    await recordCloudConsent(user, 'anthropic'); // consent for a different provider doesn't count
+    await recordCloudConsent(user, 'anthropic');
     expect((await getAiStatus(user)).needsConsent).toBe(true);
     await recordCloudConsent(user, 'openai');
     expect(await getAiStatus(user)).toMatchObject({ ready: true, needsConsent: false });
@@ -133,7 +131,7 @@ describe('reflection (step 4)', () => {
       isLocal: true,
     });
     const streamed = events.filter((e) => e.type === 'text').map((e) => e.text);
-    expect(streamed.length).toBeGreaterThan(5); // really streamed, word by word
+    expect(streamed.length).toBeGreaterThan(5);
     expect(streamed.join('')).toBe(MOCK_REFLECTION);
     expect(events.at(-1)).toEqual({
       type: 'done',
@@ -278,7 +276,6 @@ describe('reframes remember the AI help', () => {
 
   it('rejects unknown thinking traps', async () => {
     await expect(
-      // Untyped on purpose: the check under test is the runtime validation.
       createReframeEntry(user, '2026-12-01', {
         situation: 'x',
         thinkingTraps: ['being-a-potato'],

@@ -9,25 +9,17 @@ import { gardenFlowers, type GardenFlower } from './garden';
 import type { Owner } from './service';
 import type { TagCount } from './tags';
 
-/**
- * The monthly recap (plan §3.9): "December so far…" while the month is on, "November in
- * review" after. Every number is computed on request — only the optional AI summary is
- * cached (monthly_recaps), with the entry count it covered so a refresh can be offered.
- */
-
 export interface RecapSummary {
   text: string;
   provider: string;
   model: string;
   generatedAt: string;
-  /** New entries were written since it was generated. */
   stale: boolean;
 }
 
 export interface MonthRecap {
   month: IsoMonth;
   today: IsoDate;
-  /** The month is still going (a live "so far" recap). */
   current: boolean;
   daysInMonth: number;
   daysWritten: number;
@@ -36,16 +28,13 @@ export interface MonthRecap {
   completeReframes: number;
   entryCount: number;
   averageMood: number | null;
-  /** Day-of-month → day mood, for the mood line. */
   moodLine: { day: number; mood: number }[];
   flowers: GardenFlower[];
   topTags: TagCount[];
-  /** Words that keep coming up in gratitude entries. */
   themes: string[];
   averageLift: number | null;
   topTraps: { id: string; name: string; count: number }[];
   summary: RecapSummary | null;
-  /** The month's first and last written days, and the next written day after it. */
   firstDate: IsoDate | null;
   lastDate: IsoDate | null;
   nextDate: IsoDate | null;
@@ -65,7 +54,6 @@ const STOPWORDS = new Set(
     .filter(Boolean),
 );
 
-/** Words that come up in more than one gratitude entry (or the most common ones, if few). */
 export function gratitudeThemes(texts: string[], limit = 6): string[] {
   const counts = new Map<string, number>();
   for (const text of texts) {
@@ -90,7 +78,6 @@ export function assertRecapMonth(month: string, today: IsoDate): asserts month i
   }
 }
 
-/** Everything written in a month, for the recap and its AI summary. */
 export async function monthEntries(owner: Owner, month: IsoMonth) {
   const { first, last } = monthBounds(month);
   return getDb()
@@ -208,7 +195,6 @@ export async function getMonthRecap(owner: Owner, month: string): Promise<MonthR
   };
 }
 
-/** Keeps a freshly written AI summary for the month. */
 export async function saveRecapSummary(
   owner: Owner,
   month: IsoMonth,

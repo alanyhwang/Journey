@@ -1,8 +1,3 @@
-/**
- * Thinking traps (cognitive distortions) the AI may gently name during reframing
- * (plan §5.2). Ids are stable — they're stored on reframes (reframe_details.thinking_traps)
- * and used by the insights page (§3.10), which also shows each one's short example.
- */
 export const THINKING_TRAPS = [
   {
     id: 'all-or-nothing',

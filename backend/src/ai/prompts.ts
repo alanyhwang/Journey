@@ -1,11 +1,6 @@
 import { THINKING_TRAPS } from './thinking-traps';
 import type { ChatMessage } from './types';
 
-/*
- * All AI prompts live here (plan §5.4–5.5). Written to work on small local models too:
- * short, explicit, one example, plain text. Never logged — they contain journal text.
- */
-
 export const SYSTEM_PROMPT = `You are Journey, a warm and gentle companion inside a personal journal. You help the writer look at a hard moment from a kinder, more balanced angle, using ideas from cognitive behavioural therapy.
 
 How to respond:
@@ -26,7 +21,6 @@ export interface ReframeContext {
 const TRAP_LIST = THINKING_TRAPS.map((t) => `${t.name} (${t.hint})`).join('; ');
 const TRAP_IDS = THINKING_TRAPS.map((t) => t.id).join(', ');
 
-/** The writer's notes from steps 1–3, as one message in their own voice. */
 export function describeMoment(context: ReframeContext): string {
   const feelings = context.emotions.length > 0 ? context.emotions.join(', ') : 'not sure';
   const mood = context.moodBefore === null ? '' : ` (mood ${context.moodBefore} of 5)`;
@@ -38,7 +32,6 @@ export function describeMoment(context: ReframeContext): string {
   return `Here is a hard moment from my journal.\n\n${lines.join('\n')}`;
 }
 
-/** Step 4 (plan §5.2): validation, possible thinking traps, one or two Socratic questions. */
 export function reflectionMessages(context: ReframeContext): ChatMessage[] {
   return [
     {
@@ -56,13 +49,10 @@ No headings, no bullet lists, no sign-off.`,
 }
 
 export interface SuggestionContext extends ReframeContext {
-  /** Journey's reflection from step 4, if the writer asked for one. */
   reflection: string;
-  /** The writer's answer to the reflection's questions, if any. */
   answer: string;
 }
 
-/** Step 5 (plan §5.2): two or three balanced alternative thoughts + which traps were at play. */
 export function suggestionMessages(context: SuggestionContext): ChatMessage[] {
   const messages: ChatMessage[] = [];
   if (context.reflection.trim()) {
@@ -80,14 +70,11 @@ export function suggestionMessages(context: SuggestionContext): ChatMessage[] {
   return messages;
 }
 
-/** For servers without native JSON-schema output: ask for the JSON shape, with one example. */
 export const SUGGESTION_JSON_INSTRUCTION = `Reply with only a JSON object and nothing else, in exactly this shape:
 {"traps": ["mind-reading"], "reframes": ["First alternative thought.", "Second alternative thought.", "Third alternative thought."]}`;
 
 export const JSON_RETRY_MESSAGE =
   'That wasn’t a valid JSON object in the shape I asked for. Reply again with only the JSON object, nothing else.';
-
-// ── Monthly recap summary (plan §3.9) ────────────────────────────────────────
 
 export const SUMMARY_SYSTEM_PROMPT = `You are Journey, a warm and gentle companion inside a personal journal. At the end of a month you write the writer a short note reflecting their month back to them.
 
@@ -106,14 +93,12 @@ export interface MonthEntryForSummary {
   reframe: string | null;
 }
 
-/** Per entry and in total, so a busy month still fits a small local model. */
 const ENTRY_CHARS = 300;
 const TOTAL_CHARS = 7000;
 
 const clip = (text: string, n: number) =>
   text.length > n ? `${text.slice(0, n - 1).trimEnd()}…` : text;
 
-/** The month's entries as one message, oldest first. */
 export function summaryMessages(monthTitle: string, list: MonthEntryForSummary[]): ChatMessage[] {
   const lines: string[] = [];
   let used = 0;

@@ -5,19 +5,15 @@ import { getDb } from '../db';
 import { settings, type User } from '../db/schema';
 import { JournalError } from '../journal/errors';
 
-/** The settings the webapp needs on every page: sound + motion comfort (plan §3.12–3.13). */
 export interface Preferences {
   uiSoundEnabled: boolean;
   uiVolume: number;
   typingSoundEnabled: boolean;
   typingSoundStyle: 'pencil' | 'keyboard' | 'typewriter';
   reducedMotion: boolean;
-  /** Focus mode: no animals in the meadow (plan §3.13). */
   hideAnimals: boolean;
-  /** Cozy background music (plan §3.12, D22: off by default). */
   ambientSoundEnabled: boolean;
   ambientVolume: number;
-  /** Seasonal nature soundscapes (phase 7, off by default). */
   natureSoundEnabled: boolean;
   natureVolume: number;
 }
@@ -76,7 +72,6 @@ export async function getPreferences(owner: Owner): Promise<Preferences> {
   return row ?? DEFAULT_PREFERENCES;
 }
 
-/** Updates some preferences (validated) and returns the full, current set. */
 export async function updatePreferences(owner: Owner, patch: unknown): Promise<Preferences> {
   const parsed = preferencesPatchSchema.safeParse(patch);
   if (!parsed.success) throw JournalError.fromZod(parsed.error);

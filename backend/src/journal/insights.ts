@@ -6,17 +6,11 @@ import { entries, journalDays, reframeDetails } from '../db/schema';
 import { THINKING_TRAPS, type ThinkingTrapId } from '../ai/thinking-traps';
 import type { Owner } from './service';
 
-/**
- * Thinking-trap insights (plan §3.10): which traps you notice most, how that's changing, a
- * gentle explanation of each, and your own best reframes for each as a personal reference.
- */
-
 export interface BestReframe {
   entryId: string;
   date: IsoDate;
   thought: string;
   reframe: string;
-  /** Mood after − before, when both were rated. */
   lift: number | null;
 }
 
@@ -26,7 +20,6 @@ export interface TrapInsight {
   hint: string;
   example: string;
   count: number;
-  /** In the last 90 days, and the 90 days before that. */
   recent: number;
   earlier: number;
   best: BestReframe[];
@@ -36,13 +29,9 @@ export interface InsightsView {
   today: IsoDate;
   reframes: number;
   completeReframes: number;
-  /** Average mood lift over reframes rated before and after, or null. */
   averageLift: number | null;
-  /** Traps you've noticed, most often first. */
   noticed: TrapInsight[];
-  /** The rest, for reference. */
   others: TrapInsight[];
-  /** Gentle sentences about what's changing. */
   trends: string[];
 }
 
@@ -63,7 +52,6 @@ export interface ReframeForInsight {
 const liftOf = (r: Pick<ReframeForInsight, 'moodBefore' | 'moodAfter'>) =>
   r.moodBefore !== null && r.moodAfter !== null ? r.moodAfter - r.moodBefore : null;
 
-/** The pure part: everything the insights page shows, from the owner's reframes. */
 export function buildInsights(rows: ReframeForInsight[], today: IsoDate): InsightsView {
   const recentFrom = addDays(today, -WINDOW_DAYS + 1);
   const earlierFrom = addDays(today, -2 * WINDOW_DAYS + 1);

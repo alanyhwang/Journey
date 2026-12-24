@@ -1,17 +1,3 @@
-/* global process, console */
-/**
- * A tiny mock of an OpenAI-compatible LLM server (what Ollama / LM Studio expose), for
- * tests: GET /v1/models and POST /v1/chat/completions, streaming (SSE) or not.
- *
- * Canned replies:
- *   - a request asking for JSON gets suggestions (wrapped in chatter + a code fence, like a
- *     small local model would — the app must still find the JSON);
- *   - "BADJSON" anywhere in the conversation → never valid JSON (tests the fallback);
- *   - anything else gets a short reflection.
- *
- * Used by backend integration tests (import { startMockLlm }) and as the e2e web server:
- *   node backend/tests/support/mock-llm.mjs 3199
- */
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 
@@ -45,7 +31,6 @@ function send(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
-/** Starts the mock on `port` (0 = any free port). Resolves with its base URL. */
 export function startMockLlm(port = 0) {
   const requests = [];
   const server = http.createServer((req, res) => {
@@ -103,7 +88,6 @@ export function startMockLlm(port = 0) {
   });
 }
 
-// CLI: `node mock-llm.mjs <port>` keeps a mock running (Playwright's web server).
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const port = Number(process.argv[2] ?? 3199);
   const mock = await startMockLlm(port);

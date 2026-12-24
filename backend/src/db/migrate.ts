@@ -1,7 +1,3 @@
-/**
- * Applies SQL migrations from backend/drizzle. Run with `pnpm db:migrate`
- * (the dev container runs it automatically on start-up).
- */
 import { fileURLToPath } from 'node:url';
 
 import { loadRootEnv } from '../load-env';
@@ -9,7 +5,6 @@ import { applyMigrations } from './setup';
 
 loadRootEnv();
 
-// Resolved from this file, so it works no matter which folder the script is run from.
 const migrationsFolder = fileURLToPath(new URL('../../drizzle', import.meta.url));
 
 const url = process.env.DATABASE_URL;

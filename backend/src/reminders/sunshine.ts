@@ -6,18 +6,11 @@ import { entries, journalDays, reframeDetails, resurfaced } from '../db/schema';
 import type { Owner } from '../journal/service';
 import { countInteraction } from '../rewards/service';
 
-/**
- * The sunshine jar (plan §3.8): pulls out a past gratitude entry or finished reframe as a
- * folded note. Happier entries come up more often; notes shown recently are skipped.
- */
-
 export interface SunshineNote {
   entryId: string;
   date: IsoDate;
   type: 'gratitude' | 'reframe';
-  /** The gratitude, or the reframe's situation. */
   text: string;
-  /** For reframes: the thought and the kinder way of seeing it. */
   reframe: { thought: string; reframe: string } | null;
   mood: number | null;
 }
@@ -27,18 +20,12 @@ export interface SunshineCandidate {
   mood: number | null;
 }
 
-/** Notes shown from the jar within this window aren't drawn again (if there's anything else). */
 const REPEAT_AFTER_MS = 14 * 24 * 60 * 60 * 1000;
 
-/** How likely a note is to come out: gently favours happier days; unrated counts as middling. */
 export function sunshineWeight(mood: number | null): number {
   return (Math.min(5, Math.max(0, mood ?? 2.5)) + 1) ** 1.5;
 }
 
-/**
- * Picks a candidate, weighted by mood, skipping recently shown ones unless they're all that's
- * left. `random` is injectable for tests.
- */
 export function chooseSunshine<T extends SunshineCandidate>(
   candidates: T[],
   recentlyShown: ReadonlySet<string>,
@@ -56,7 +43,6 @@ export function chooseSunshine<T extends SunshineCandidate>(
   return pool.at(-1) ?? null;
 }
 
-/** Opens the jar: picks, records and returns a note — or null for a journal with no past yet. */
 export async function openSunshineJar(owner: Owner): Promise<SunshineNote | null> {
   const db = getDb();
   const today = todayIn(owner.timezone);

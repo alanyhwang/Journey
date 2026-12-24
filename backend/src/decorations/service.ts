@@ -19,12 +19,6 @@ import {
   type NewDecoration,
 } from './validation';
 
-/**
- * Decorations service (plan §3.5–3.6). Only pages that hold entries can be decorated: a
- * blank page isn't part of the book yet (plan §3.3). When a page's last entry is deleted, its
- * decorations go with it and come back with the entry on undo (see journal/service.ts).
- */
-
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 type Executor = Db | Tx;
 
@@ -41,7 +35,6 @@ const isStickerSlug = (s: string | null): s is keyof typeof STICKERS => !!s && s
 const isWashiSlug = (s: string | null): s is WashiSlug =>
   !!s && (WASHI_SLUGS as readonly string[]).includes(s);
 
-/** Row → view. Items whose art is no longer in the catalog are skipped. */
 export function toDecorationView(row: DecorationRow): DecorationView | null {
   const base = { id: row.id, side: row.pageSide, z: row.zIndex };
   if (row.kind === 'sticker' && isStickerSlug(row.assetSlug)) {
@@ -73,7 +66,6 @@ export function toDecorationView(row: DecorationRow): DecorationView | null {
 }
 type DoodleStrokes = Extract<DecorationView, { kind: 'doodle' }>['strokes'];
 
-/** A page's decorations, bottom of the stack first. */
 export async function listDecorations(tx: Executor, dayId: string): Promise<DecorationView[]> {
   const rows = await tx
     .select()
@@ -83,7 +75,6 @@ export async function listDecorations(tx: Executor, dayId: string): Promise<Deco
   return rows.map(toDecorationView).filter((d): d is DecorationView => d !== null);
 }
 
-/** Every stored field, for an undo snapshot. */
 export async function snapshotDecorations(
   tx: Executor,
   dayId: string,
@@ -104,7 +95,6 @@ export async function snapshotDecorations(
   }));
 }
 
-/** Puts snapshot decorations back on a (re-created) day. Ids already present are skipped. */
 export async function restoreDecorations(
   tx: Executor,
   dayId: string,
@@ -132,7 +122,6 @@ export async function restoreDecorations(
     .onConflictDoNothing();
 }
 
-/** The id of the owner's page for `date`, if it holds entries; otherwise a friendly error. */
 async function decoratablePage(tx: Executor, owner: Owner, date: string): Promise<string> {
   if (!isIsoDate(date)) throw new JournalError('invalid_date', 'That isn’t a valid date.');
   if (isFutureDate(date as IsoDate, owner.timezone)) {
@@ -176,7 +165,6 @@ async function assertRoom(tx: Executor, dayId: string): Promise<void> {
   }
 }
 
-/** Sticks a sticker or a strip of washi tape on a page. */
 export async function addDecoration(
   owner: Owner,
   date: string,
@@ -206,7 +194,6 @@ export async function addDecoration(
       })
       .onConflictDoNothing({ target: decorations.id })
       .returning();
-    // An existing id: either a retried request (then it's ours already) or not ours at all.
     const view = toDecorationView(row ?? (await findOwned(tx, owner, data.id)));
     if (!view) throw new Error('Inserted decoration has no view');
     return view;
@@ -247,10 +234,6 @@ export async function removeDecoration(owner: Owner, id: string): Promise<void> 
   });
 }
 
-/**
- * Saves all of one page's pencil strokes (one row per page side). An empty list removes the
- * page's doodles. Returns the stored doodle, or null when there is none.
- */
 export async function saveDoodle(
   owner: Owner,
   date: string,
@@ -278,7 +261,6 @@ export async function saveDoodle(
       return row ? toDecorationView(row) : null;
     }
     await assertRoom(tx, dayId);
-    // A new doodle layer goes on top of what's already on the page.
     const [top] = await tx
       .select({ z: sql<number>`coalesce(max(${decorations.zIndex}), -1) + 1` })
       .from(decorations)

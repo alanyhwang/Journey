@@ -1,7 +1,3 @@
-/**
- * Idempotent seed: creates the single journal owner + their settings if missing.
- * Run with `pnpm db:seed` (the dev container runs it automatically on start-up).
- */
 import { loadRootEnv } from '../load-env';
 import { seedOwner } from './setup';
 

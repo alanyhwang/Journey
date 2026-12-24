@@ -16,7 +16,6 @@ export interface MonthUsage {
 
 const thisMonth = (owner: Owner) => monthOf(todayIn(owner.timezone));
 
-/** Adds one cloud request's tokens to this month's counter (plan §5.4 cost awareness). */
 export async function recordUsage(owner: Owner, provider: ProviderId, usage: Usage): Promise<void> {
   await getDb()
     .insert(aiUsage)
@@ -38,7 +37,6 @@ export async function recordUsage(owner: Owner, provider: ProviderId, usage: Usa
     });
 }
 
-/** Cloud tokens used this month (all cloud providers together). */
 export async function getMonthUsage(owner: Owner): Promise<MonthUsage> {
   const yearMonth = thisMonth(owner);
   const [row] = await getDb()

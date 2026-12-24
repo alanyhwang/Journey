@@ -1,13 +1,5 @@
 import { addMonths, type IsoDate } from '../dates';
 
-/**
- * Happy-reminder selection rules (plan §3.8), kept pure so they're easy to test:
- *   1. "On this day": a gratitude entry from exactly 1 year, 6 months or 1 month ago.
- *   2. Otherwise a gratitude entry rated 4–5 flowers.
- *   3. Otherwise any gratitude entry.
- * Entries from today, and entries shown in the last ~30 days, are never picked.
- */
-
 export interface ReminderCandidate {
   entryId: string;
   date: IsoDate;

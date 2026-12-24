@@ -169,7 +169,6 @@ describe('delete & undo', () => {
     });
     expect(restored.reframe).toEqual(entry.reframe);
 
-    // Idempotent: a second undo doesn't duplicate.
     await restoreEntry(user, snapshot);
     expect((await getJournalDay(user, past)).reframes).toHaveLength(1);
   });

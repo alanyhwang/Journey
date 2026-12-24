@@ -3,7 +3,6 @@ import { sql } from 'drizzle-orm';
 import { getDb } from '../../src/db';
 import { settings, users, type User } from '../../src/db/schema';
 
-/** Empties every table in the test database (DATABASE_URL points at journey_test in int tests). */
 export async function resetDb(): Promise<void> {
   if (!process.env.DATABASE_URL?.includes('test')) {
     throw new Error('resetDb() refused: DATABASE_URL is not a test database');

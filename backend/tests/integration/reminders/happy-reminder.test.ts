@@ -17,7 +17,6 @@ beforeEach(async () => {
   today = todayIn('UTC');
 });
 
-/** Pretend every reminder so far was shown long ago (outside the sticky window). */
 async function ageShownReminders(minutes: number) {
   await getDb()
     .update(resurfaced)
@@ -53,15 +52,15 @@ describe('pickHappyReminder', () => {
 
     const a = await pickHappyReminder(user);
     const again = await pickHappyReminder(user);
-    expect(again?.entryId).toBe(a?.entryId); // reload within minutes → same one
+    expect(again?.entryId).toBe(a?.entryId);
 
     await ageShownReminders(15);
     const b = await pickHappyReminder(user);
     expect(b).not.toBeNull();
-    expect(b?.entryId).not.toBe(a?.entryId); // next open → the other one
+    expect(b?.entryId).not.toBe(a?.entryId);
 
     await ageShownReminders(15);
-    expect(await pickHappyReminder(user)).toBeNull(); // both shown within 30 days
+    expect(await pickHappyReminder(user)).toBeNull();
   });
 
   it('respects the happy-reminders setting', async () => {

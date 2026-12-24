@@ -91,7 +91,6 @@ describe('decorations', () => {
       code: 'not_found',
     });
     await expect(removeDecoration(stranger, cat.id)).rejects.toMatchObject({ code: 'not_found' });
-    // Retrying the same new id is harmless; someone else's id is not reachable.
     await expect(addDecoration(stranger, today, sticker({ id: cat.id }))).rejects.toMatchObject({
       code: 'blank_page',
     });

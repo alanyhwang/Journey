@@ -13,7 +13,7 @@ const c = (entryId: string, date: string, moodRating: number | null = null): Rem
   body: `entry ${entryId}`,
   moodRating,
 });
-const first = () => 0; // deterministic "random": always the first match
+const first = () => 0;
 
 describe('chooseReminder', () => {
   it('prefers "on this day" — a year ago first, then six months, then a month', () => {

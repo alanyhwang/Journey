@@ -75,8 +75,8 @@ describe('local vs cloud base URLs (plan §5.4)', () => {
     'http://172.20.0.3:8000/v1',
     'http://[::1]:11434/v1',
     'http://studio.local:1234/v1',
-    'http://100.101.102.103:11434/v1', // Tailscale IP
-    'http://my-mac.tail1234.ts.net:11434/v1', // Tailscale MagicDNS
+    'http://100.101.102.103:11434/v1',
+    'http://my-mac.tail1234.ts.net:11434/v1',
   ])('local: %s', (url) => expect(isLocalUrl(url)).toBe(true));
 
   it.each([

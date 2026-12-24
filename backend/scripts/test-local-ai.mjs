@@ -1,5 +1,3 @@
-/* global process, console, URL, AbortSignal, AbortController */
-// Run from the Journey root on Node 24+ or in the development web container.
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import OpenAI from 'openai';

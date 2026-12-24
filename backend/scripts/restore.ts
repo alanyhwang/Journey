@@ -1,8 +1,3 @@
-/**
- * `pnpm restore <file> --yes` — puts a `pnpm backup` dump back into the database, replacing
- * what's there now. Runs psql inside the `db` container (no local Postgres tools needed).
- * For the production setup: COMPOSE_FILE=docker-compose.prod.yml pnpm restore <file> --yes
- */
 import { spawn } from 'node:child_process';
 import { createReadStream, existsSync } from 'node:fs';
 import { resolve } from 'node:path';

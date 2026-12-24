@@ -1,9 +1,3 @@
-/**
- * Start-up for the production image (docker/Dockerfile): apply migrations and make sure the
- * journal owner exists, then exit so the web server can start. Bundled into one file
- * (dist/prod-start.mjs, `pnpm build:start`) because the standalone Next.js server doesn't
- * ship the database packages as separate modules.
- */
 import { applyMigrations, seedOwner } from './setup';
 
 const url = process.env.DATABASE_URL;
@@ -13,7 +7,6 @@ if (!url) {
 }
 const migrationsFolder = process.env.MIGRATIONS_DIR ?? './drizzle';
 
-// The database may still be starting: retry for about a minute.
 for (let attempt = 1; ; attempt++) {
   try {
     await applyMigrations(url, migrationsFolder);

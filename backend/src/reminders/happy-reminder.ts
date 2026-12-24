@@ -6,26 +6,18 @@ import { entries, journalDays, resurfaced, settings } from '../db/schema';
 import type { Owner } from '../journal/service';
 import { anniversarySpan, chooseReminder, type AnniversarySpan } from './choose';
 
-/** A past gratitude entry to show on the welcome screen (plan §3.8, D25). */
 export interface HappyReminderView {
   entryId: string;
   date: IsoDate;
   body: string;
   moodRating: number | null;
   kind: 'on_this_day' | 'reminder';
-  /** Set for "on this day" reminders. */
   span: AnniversarySpan | null;
 }
 
-/** A reload within this window shows the same reminder instead of a new one. */
 const STICKY_MS = 10 * 60 * 1000;
-/** Don't repeat an entry shown within this window. */
 const REPEAT_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 
-/**
- * Picks (and records) the happy reminder for this app open — or null when reminders are off
- * or nothing qualifies (e.g. a brand-new journal). Only called by the welcome screen.
- */
 export async function pickHappyReminder(owner: Owner): Promise<HappyReminderView | null> {
   const db = getDb();
   const today = todayIn(owner.timezone);
@@ -39,7 +31,6 @@ export async function pickHappyReminder(owner: Owner): Promise<HappyReminderView
     .limit(1);
   if (prefs && !prefs.enabled) return null;
 
-  // 1. Same reminder again if the page was just reloaded.
   const [recent] = await db
     .select({
       entryId: entries.id,
@@ -72,7 +63,6 @@ export async function pickHappyReminder(owner: Owner): Promise<HappyReminderView
     };
   }
 
-  // 2. Choose a fresh one.
   const shown = await db
     .select({ entryId: resurfaced.entryId })
     .from(resurfaced)

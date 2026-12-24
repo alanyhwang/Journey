@@ -1,9 +1,3 @@
-/**
- * Creates (if needed) and migrates the throwaway `journey_test` database used by integration
- * and end-to-end tests, then empties it. Your real journal database is never touched.
- *
- * `pnpm --filter @journey/backend test:db:prepare`, or used by the integration and e2e global setups.
- */
 import { fileURLToPath } from 'node:url';
 
 import { drizzle } from 'drizzle-orm/postgres-js';
@@ -26,7 +20,6 @@ export async function prepareTestDb(): Promise<void> {
     throw new Error(`Refusing to prepare "${dbName}": test database names must contain "test".`);
   }
 
-  // Connect to the maintenance database to create the test database if it's missing.
   const adminUrl = new URL(TEST_DATABASE_URL);
   adminUrl.pathname = '/postgres';
   const admin = postgres(adminUrl.toString(), { max: 1, onnotice: () => {} });
@@ -46,7 +39,6 @@ export async function prepareTestDb(): Promise<void> {
   }
 }
 
-// CLI: tsx tests/support/prepare-test-db.ts
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   prepareTestDb()
     .then(() =>

@@ -42,7 +42,6 @@ describe('sunshine jar', () => {
   it('favours happier notes', () => {
     expect(sunshineWeight(5)).toBeGreaterThan(sunshineWeight(2));
     expect(sunshineWeight(null)).toBeGreaterThan(sunshineWeight(0));
-    // random() just under 1 lands on the last, heaviest slice.
     expect(chooseSunshine([c('a', 0), c('b', 5)], new Set(), () => 0.99)?.entryId).toBe('b');
     expect(chooseSunshine([c('a', 0), c('b', 5)], new Set(), () => 0)?.entryId).toBe('a');
   });

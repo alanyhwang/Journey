@@ -18,7 +18,6 @@ beforeEach(async () => {
 
 describe('getMonthSummary', () => {
   it('lists only written days of the month with their mood and counts', async () => {
-    // Two days in a fixed past month, one day in another month.
     await createGratitudeEntry(user, '2026-03-04', { body: 'a', moodRating: 5 });
     await createGratitudeEntry(user, '2026-03-04', { body: 'b', moodRating: 3 });
     await createReframeEntry(user, '2026-03-04', { situation: 's', moodBefore: 1, moodAfter: 4 });
@@ -56,7 +55,6 @@ describe('getLastWritten', () => {
   });
 
   it('uses when you wrote, not the date the entry is filed under', async () => {
-    // Backfilling an old day still counts as writing today.
     await createGratitudeEntry(user, addDays(today, -30), { body: 'backfill' });
     const last = await getLastWritten(user);
     expect(last.lastWrittenOn).toBe(today);

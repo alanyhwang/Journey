@@ -1,16 +1,3 @@
-/**
- * Demo journal: fills Nov 1 – Dec 5, 2026 with believable entries for showing Journey off.
- *
- *   pnpm db:seed:demo              # refuses if that range already has entries
- *   pnpm db:seed:demo --replace    # clears Nov 1 – Dec 5 first, then fills it
- *   pnpm db:seed:demo --keep       # leaves days that already have entries exactly as they are
- *   pnpm db:seed:demo --seed 7     # a different (but repeatable) random pick
- *
- * Rules: every Sunday–Saturday week gets 2–4 written days; each written day gets 1–5
- * gratitudes and 0–2 reframes. Dec 6 and 7 are never touched (Dec 7 is kept empty for the
- * live demo). Entries go through the normal journal service, so moods, reframe status and
- * day moods are exactly what the app would produce.
- */
 import { and, between, eq } from 'drizzle-orm';
 
 import { loadRootEnv } from '../src/load-env';
@@ -23,11 +10,9 @@ const { journalDays } = await import('../src/db/schema');
 const { createGratitudeEntry, createReframeEntry } = await import('../src/journal/service');
 type ReframeInput = import('../src/journal/validation').ReframeInput;
 
-const FIRST = '2026-11-01'; // a Sunday
-const LAST = '2026-12-05'; // a Saturday: five whole weeks
+const FIRST = '2026-11-01';
+const LAST = '2026-12-05';
 const THANKSGIVING = '2026-11-26';
-
-// ── tiny seeded random ───────────────────────────────────────────────────────
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -50,7 +35,6 @@ const pickWeighted = <T>(items: [T, number][]): T => {
   return items[items.length - 1]![0];
 };
 
-/** Hands out items without repeats until the pool runs dry, then reshuffles. */
 function deck<T>(items: T[]) {
   let pile: T[] = [];
   return () => {
@@ -64,8 +48,6 @@ function deck<T>(items: T[]) {
     return pile.pop()!;
   };
 }
-
-// ── content ──────────────────────────────────────────────────────────────────
 
 const AUTUMN = [
   'Crunching through a whole street of orange leaves on the way to work.',
@@ -135,7 +117,6 @@ interface ReframeDemo {
   thought: string;
   reframe: string;
   traps: NonNullable<ReframeInput['thinkingTraps']>;
-  /** Journey's reflection, for the ones shown as AI-assisted. */
   reflection?: string;
   answer?: string;
 }
@@ -261,15 +242,12 @@ const REFRAMES: ReframeDemo[] = [
   },
 ];
 
-// ── plan the days ────────────────────────────────────────────────────────────
-
 const addDays = (iso: string, n: number) => {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 };
 
-/** The days to fill. Days in `kept` (already written, --keep) count towards a week's total. */
 function planDays(kept: Set<string>): string[] {
   const days: string[] = [];
   for (let weekStart = FIRST; weekStart <= LAST; weekStart = addDays(weekStart, 7)) {
@@ -294,8 +272,6 @@ const gratitudeMood = () =>
     [null, 14],
   ]);
 
-// ── run ──────────────────────────────────────────────────────────────────────
-
 const user = await getCurrentUser();
 const db = getDb();
 const inRange = and(eq(journalDays.userId, user.id), between(journalDays.date, FIRST, LAST));
@@ -311,7 +287,7 @@ if (existing.length > 0 && !keep && !args.includes('--replace')) {
   process.exit(1);
 }
 if (existing.length > 0 && !keep) {
-  await db.delete(journalDays).where(inRange); // entries go with their days (cascade)
+  await db.delete(journalDays).where(inRange);
   console.log(`  cleared ${existing.length} existing day(s) in the range`);
 }
 

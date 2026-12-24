@@ -1,11 +1,3 @@
-/**
- * Crisis check that doesn't rely on the model (plan §5.6). Small local models can be weak
- * at safety, so this runs in the app before any AI call: if what the writer typed suggests
- * self-harm, suicidal thoughts or abuse, the AI steps pause and a caring message with
- * crisis resources is shown instead. It errs on the side of care: a false alarm costs one
- * click ("I'm safe right now"), a miss could cost far more.
- */
-
 export type CrisisKind = 'self_harm' | 'abuse';
 
 export interface SafetyResult {
@@ -36,7 +28,6 @@ const ABUSE = [
   /\bafraid for my (?:life|safety)\b/,
 ];
 
-/** Lower-case, straighten apostrophes and collapse whitespace so the patterns stay simple. */
 function normalise(text: string): string {
   return text.toLowerCase().replace(/[‘’ʼ]/g, "'").replace(/\s+/g, ' ');
 }
@@ -52,19 +43,12 @@ export function checkSafety(...texts: (string | null | undefined)[]): SafetyResu
 export interface CrisisResource {
   name: string;
   contact: string;
-  /** Optional link (opens in a new tab). */
   url?: string;
 }
 
-/** US & Canada IANA zones: both have the 988 line. */
 const NORTH_AMERICA =
   /^(America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Juneau|Sitka|Nome|Adak|Boise|Detroit|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+|Menominee|Toronto|Vancouver|Edmonton|Winnipeg|Halifax|St_Johns|Regina|Moncton|Glace_Bay|Whitehorse|Yellowknife|Iqaluit|Swift_Current)|Pacific\/Honolulu|US\/.+|Canada\/.+)$/;
 
-/**
- * Crisis resources for the writer's region, guessed from their timezone (plan §5.6:
- * region-aware, configurable). `CRISIS_RESOURCES` in .env (a JSON array of
- * { name, contact, url? }) replaces the built-in list entirely.
- */
 export function crisisResources(
   timezone: string,
   kinds: CrisisKind[],

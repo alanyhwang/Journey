@@ -3,10 +3,6 @@ import type { z } from 'zod';
 import { JSON_RETRY_MESSAGE } from './prompts';
 import type { ChatRequest, LLMProvider, StructuredCompletion, Usage } from './types';
 
-/**
- * Pull a JSON object out of a model reply: tolerates code fences and chatter around it
- * (small local models often add "Sure! Here you go:"). Returns undefined if there's none.
- */
 export function extractJson(text: string): unknown {
   const unfenced = text.replace(/```(?:json)?/gi, '');
   const start = unfenced.indexOf('{');
@@ -28,19 +24,11 @@ function addUsage(a: Usage | null, b: Usage | null): Usage | null {
   };
 }
 
-/**
- * Structured output with a fallback (plan §5.4): native JSON-schema output where the
- * provider has it; otherwise (or if that reply doesn't validate) ask for the JSON shape in
- * the prompt, validate with Zod, and retry once. If both fail, `data` is null and `text`
- * holds the last reply so the writer can still read it and pick a reframe by hand.
- */
 export async function generateJson<T>(
   provider: LLMProvider,
   request: ChatRequest,
   options: {
-    /** Strict schema for native structured output. */
     schema: z.ZodType<T>;
-    /** Forgiving schema for prompted JSON (e.g. unknown enum values filtered later). */
     lenient: z.ZodType<T>;
     name: string;
     jsonInstruction: string;

@@ -1,7 +1,3 @@
-/**
- * Client-safe exports of @journey/backend (`@journey/backend/shared`): pure helpers,
- * constants and types with no database or Node.js dependencies. Safe in client components.
- */
 export {
   addDays,
   addMonths,
@@ -33,7 +29,6 @@ export type { HappyReminderView } from './reminders/happy-reminder';
 export type { AnniversarySpan } from './reminders/choose';
 export type { Preferences, PreferencesPatch } from './users/preferences';
 
-// AI reframing (phase 5): the trap catalog and serialisable types only.
 export { THINKING_TRAPS, thinkingTrap } from './ai/thinking-traps';
 export type { ThinkingTrapId } from './ai/thinking-traps';
 export type {
@@ -48,7 +43,6 @@ export type { CrisisKind, CrisisResource } from './ai/safety';
 export type { ConnectionCheck, ProviderId } from './ai/types';
 export type { AiTranscript } from './journal/validation';
 
-// Decorations (phase 6): the catalogs and serialisable types.
 export {
   MAX_DECORATIONS_PER_DAY,
   MAX_DOODLE_COORDS,
@@ -75,19 +69,16 @@ export type {
   NewDecoration,
 } from './decorations/validation';
 
-// Delight (phase 7): rewards rules, the jar and the garden.
 export { INTERACTIONS, REWARD_RULES, STARTER_STICKERS, seasonOfMonth } from './rewards/rules';
 export type { InteractionKind } from './rewards/rules';
 export type { RewardsView } from './rewards/service';
 export type { SunshineNote } from './reminders/sunshine';
 export type { GardenBed, GardenFlower, GardenView } from './journal/garden';
 
-// Reflection & insight (phase 8): client-safe types and constants.
 export type { TagCount } from './journal/tags';
 export type { SearchInput, SearchResult, SearchView } from './journal/search';
 export type { BestReframe, InsightsView, TrapInsight } from './journal/insights';
 export type { MonthRecap, RecapSummary } from './journal/recap';
 export type { SummaryResult } from './ai/service';
 
-// Your data (phase 9).
 export type { ImportSummary, JournalExport } from './data/backup';

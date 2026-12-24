@@ -13,9 +13,7 @@ import {
   type Usage,
 } from './types';
 
-/** Short, gentle replies: low effort keeps Haiku fast and cheap (plan §5.4). */
 const EFFORT = 'low' as const;
-/** Room for adaptive thinking plus a short reply; replies are kept short by the prompts. */
 const MAX_TOKENS = 8000;
 
 function usageOf(message: Anthropic.Message): Usage {
@@ -29,7 +27,6 @@ function textOf(message: Anthropic.Message): string {
     .join('');
 }
 
-/** SDK errors → gentle AiErrors (most specific first; never string-matched). */
 function toAiError(error: unknown, model: string): unknown {
   if (
     error instanceof Anthropic.AuthenticationError ||
@@ -52,11 +49,6 @@ function toAiError(error: unknown, model: string): unknown {
   return error;
 }
 
-/**
- * Anthropic adapter (plan §5.4): Claude via the official SDK. Default model
- * `claude-haiku-5-5` (fastest and cheapest Claude). Haiku has no server-side refusal
- * fallback, so a refusal comes back as `refused: true` and the panel shows a gentle note.
- */
 export class AnthropicProvider implements LLMProvider {
   readonly id = 'anthropic' as const;
   readonly isLocal = false;
@@ -126,8 +118,6 @@ export class AnthropicProvider implements LLMProvider {
         data: parsed?.success ? parsed.data : null,
       };
     } catch (error) {
-      // A reply the SDK couldn't parse isn't an API failure: report "no data" so the
-      // caller falls back to prompt-for-JSON with validation and one retry.
       if (!(error instanceof Anthropic.AnthropicError)) {
         return { text: '', refused: false, usage: null, data: null };
       }
@@ -135,7 +125,6 @@ export class AnthropicProvider implements LLMProvider {
     }
   }
 
-  /** Checks the key and model without spending tokens (Models API). */
   async testConnection(): Promise<ConnectionCheck> {
     try {
       const info = await this.client.models.retrieve(this.modelId);

@@ -22,27 +22,17 @@ import {
   type RewardStat,
 } from './rules';
 
-/**
- * Sticker rewards (plan §3.8). Milestones are checked whenever the desk loads (and before a
- * locked sticker is refused), so anything earned — by writing, the jar or the meadow — shows
- * up on the next refresh with a little celebration.
- */
-
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 type Executor = Db | Tx;
 
 export interface RewardsView {
-  /** Every sticker that can be used, in catalog order. */
   unlocked: StickerSlug[];
-  /** Locked stickers and how to meet them. */
   locked: { slug: StickerSlug; hint: string }[];
-  /** Newly unlocked, not yet celebrated. */
   fresh: { slug: StickerSlug; note: string }[];
 }
 
 const isSticker = (s: string): s is StickerSlug => s in STICKERS;
 
-/** The numbers the rules look at. */
 async function rewardStats(tx: Executor, owner: Owner) {
   const mine = eq(journalDays.userId, owner.id);
   const [[totals], [complete], seasonRows, [backfills], interactions, [user]] = await Promise.all([
@@ -66,7 +56,6 @@ async function rewardStats(tx: Executor, owner: Owner) {
       .from(journalDays)
       .innerJoin(entries, eq(entries.journalDayId, journalDays.id))
       .where(mine),
-    // Written on a later day than the page it's filed under (in the owner's timezone).
     tx
       .select({ n: count() })
       .from(entries)
@@ -99,7 +88,6 @@ async function rewardStats(tx: Executor, owner: Owner) {
   return stats;
 }
 
-/** Unlocks any stickers whose milestones are now met. Returns the newly unlocked slugs. */
 export async function checkRewards(owner: Owner, tx: Executor = getDb()): Promise<StickerSlug[]> {
   const met = metRules(await rewardStats(tx, owner));
   if (met.length === 0) return [];
@@ -111,7 +99,6 @@ export async function checkRewards(owner: Owner, tx: Executor = getDb()): Promis
   return added.map((a) => a.slug).filter(isSticker);
 }
 
-/** What's in the drawer, what's still to find, and what's new — after checking milestones. */
 export async function getRewards(owner: Owner): Promise<RewardsView> {
   const db = getDb();
   await checkRewards(owner, db);
@@ -136,7 +123,6 @@ export async function getRewards(owner: Owner): Promise<RewardsView> {
   };
 }
 
-/** The celebration was shown: don't show it again. */
 export async function markRewardsSeen(owner: Owner, slugs: string[]): Promise<void> {
   const known = slugs.filter(isSticker);
   if (known.length === 0) return;
@@ -152,7 +138,6 @@ export async function markRewardsSeen(owner: Owner, slugs: string[]): Promise<vo
     );
 }
 
-/** Can this sticker be stuck on a page? (Checks milestones first, in case one was just met.) */
 export async function isStickerUnlocked(
   owner: Owner,
   slug: StickerSlug,
@@ -172,7 +157,6 @@ export async function isStickerUnlocked(
   return has();
 }
 
-/** Counts one meadow (or jar) interaction toward sticker milestones. */
 export async function countInteraction(owner: Owner, kind: string): Promise<number> {
   if (!(INTERACTIONS as readonly string[]).includes(kind)) {
     throw new JournalError('invalid_input', 'Unknown interaction.');

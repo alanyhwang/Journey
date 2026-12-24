@@ -24,14 +24,6 @@ import { aiProviderSchema, aiTranscriptSchema, moodSchema } from '../journal/val
 import { INTERACTIONS } from '../rewards/rules';
 import { getPreferences } from '../users/preferences';
 
-/**
- * Your journal as one JSON file (plan §3.13, §8): every day, entry, tag, reframe (with its
- * AI help), decoration, unlocked sticker and month note. It's the in-app backup next to
- * `pnpm backup` (pg_dump). Importing merges it into the journal: anything already there
- * (same id) is left alone, so importing the same file twice changes nothing.
- * API keys are never in the database, so they're never in an export.
- */
-
 export const EXPORT_FORMAT = 'journey-export';
 export const EXPORT_VERSION = 1;
 
@@ -114,8 +106,6 @@ export const journalExportSchema = z.object({
     .default([]),
 });
 export type JournalExport = z.infer<typeof journalExportSchema>;
-
-// ── export ───────────────────────────────────────────────────────────────────
 
 export async function exportJournal(
   owner: Owner,
@@ -202,21 +192,16 @@ export async function exportJournal(
   };
 }
 
-// ── import ───────────────────────────────────────────────────────────────────
-
 export interface ImportSummary {
   days: number;
   entriesAdded: number;
-  /** Already in the journal (same id): left as they are. */
   entriesSkipped: number;
-  /** Dated after today in this journal's timezone: not imported. */
   futureSkipped: number;
   decorations: number;
 }
 
 const knownEmotions = new Set<string>(EMOTIONS);
 
-/** Merges an export into the owner's journal. Validates everything first; all or nothing. */
 export async function importJournal(owner: Owner, raw: unknown): Promise<ImportSummary> {
   if (
     typeof raw !== 'object' ||
@@ -318,7 +303,6 @@ export async function importJournal(owner: Owner, raw: unknown): Promise<ImportS
       summary.decorations += after.length - before.length;
     }
 
-    // A page whose entries were all skipped as someone else's ids would be empty: remove it.
     if (touched.length > 0) {
       await tx
         .delete(journalDays)

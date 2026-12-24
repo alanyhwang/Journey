@@ -1,8 +1,3 @@
-/**
- * Day mood (plan §3.4): the average of the day's rated entries.
- * Gratitude entries use their own rating; reframes use the "after" rating, falling back to
- * "before". Unrated entries are ignored. Returns null when nothing on the day is rated.
- */
 export interface MoodSource {
   type: 'gratitude' | 'reframe';
   moodRating: number | null;

@@ -14,7 +14,6 @@ export function isSecureLocal(base: string): boolean {
   return base === origin + '/v1' || base === origin + '/v1/';
 }
 
-// Do not fall back to the SDK's default transport for a mistyped LAN endpoint.
 export function reservedLocalAddress(base: string): boolean {
   try {
     const url = new URL(base);
@@ -25,7 +24,6 @@ export function reservedLocalAddress(base: string): boolean {
   }
 }
 
-// Only display known codes and fixed descriptions, never raw SDK errors or responses.
 const problems = new Map([
   ['LOCAL_CA', 'Check the public ca.crt and its SHA-256 fingerprint.'],
   ['LOCAL_TLS', 'Use a Node runtime with ML-DSA-65 and X25519MLKEM768 support.'],
@@ -63,7 +61,6 @@ function failure(code: string) {
 function tlsOptions() {
   let ca: X509Certificate;
   try {
-    // The dev container bind-mounts the repository at /app, without the host profile.
     const profile = join(homedir(), '.local-ai', 'ca.crt');
     const file =
       process.env.LOCAL_LLM_CA_FILE ||
@@ -76,7 +73,7 @@ function tlsOptions() {
     throw failure('LOCAL_CA');
   }
   const options = {
-    ca: ca.toString(), // Only trust the matched certificate, even with a PEM bundle.
+    ca: ca.toString(),
     minVersion: 'TLSv1.3',
     maxVersion: 'TLSv1.3',
     ecdhCurve: 'X25519MLKEM768',
@@ -94,7 +91,6 @@ function tlsOptions() {
   return options;
 }
 
-// OpenAI SDK fetch hook for this server's two JSON/SSE operations only. No redirects.
 export const secureLocalFetch: typeof fetch = async (input, init) => {
   const req = new Request(input, init);
   const url = new URL(req.url);
@@ -120,7 +116,6 @@ export const secureLocalFetch: typeof fetch = async (input, init) => {
         method: req.method,
         headers: Object.fromEntries(headers),
         signal: req.signal,
-        // A client-only address mapping. Host, SNI and verification retain the DNS name.
         family: 4,
         lookup: (_host, _options, done) => done(null, '192.168.1.88', 4),
       },
@@ -129,8 +124,6 @@ export const secureLocalFetch: typeof fetch = async (input, init) => {
         const type = res.headers['content-type'] || 'application/octet-stream';
         const empty = status === 204 || status === 205 || status === 304;
         if (empty) res.resume();
-        // IncomingMessage emits bytes. Node and the DOM declare the same Web stream
-        // with different BYOB reader overloads when the webapp type-checks this module.
         const responseBody = empty ? null : (Readable.toWeb(res) as ReadableStream<Uint8Array>);
         resolve(
           new Response(responseBody, {

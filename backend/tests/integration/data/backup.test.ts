@@ -56,7 +56,7 @@ async function fillJournal(owner: User) {
 describe('JSON export and import', () => {
   it('round-trips a whole journal into an empty one', async () => {
     const day = await fillJournal(user);
-    await getRewards(user); // unlock milestone stickers so they're exported too
+    await getRewards(user);
     const file = JSON.parse(JSON.stringify(await exportJournal(user)));
     expect(file).toMatchObject({ format: 'journey-export', version: 1 });
     expect(JSON.stringify(file)).not.toMatch(/api[_-]?key/i);
@@ -65,13 +65,12 @@ describe('JSON export and import', () => {
     const summary = await importJournal(fresh, file);
     expect(summary).toEqual({
       days: 0,
-      entriesAdded: 0, // same ids already exist (the original journal is in this database)
+      entriesAdded: 0,
       entriesSkipped: 2,
       futureSkipped: 0,
       decorations: 0,
     });
 
-    // Into a database without the original (as on a new machine): wipe and import.
     await resetDb();
     const restored = await createTestUser('UTC');
     expect(await importJournal(restored, file)).toEqual({
@@ -91,7 +90,7 @@ describe('JSON export and import', () => {
     expect(page.reframes[0]?.tags).toEqual(['commute']);
     expect(page.decorations.map((d) => d.kind).sort()).toEqual(['doodle', 'washi']);
     expect((await searchEntries(restored, { q: 'buses' })).results).toHaveLength(1);
-    expect((await getRewards(restored)).fresh).toEqual([]); // celebrated before; not again
+    expect((await getRewards(restored)).fresh).toEqual([]);
   });
 
   it('is safe to import twice', async () => {

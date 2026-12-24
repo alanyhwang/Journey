@@ -8,18 +8,12 @@ import type { ProviderId } from './types';
 
 type Owner = Pick<User, 'id'>;
 
-/** The user's AI choices (plan §3.13, §5.4). Keys never live here — only in .env. */
 export interface AiSettings {
-  /** The user's on/off switch. */
   enabled: boolean;
-  /** null = follow LLM_PROVIDER in .env. */
   provider: ProviderId | null;
-  /** null = the provider's default model from .env. */
   model: string | null;
-  /** Consent to send entry text to a cloud provider (plan §5.6), and for which one. */
   consentProvider: ProviderId | null;
   consentedAt: string | null;
-  /** Soft monthly cap on cloud tokens; null = no cap. */
   monthlyTokenCap: number | null;
 }
 
@@ -77,10 +71,6 @@ export async function getAiSettings(owner: Owner): Promise<AiSettings> {
   };
 }
 
-/**
- * Updates the AI choices. Switching provider forgets the old provider's model (models
- * don't carry over) unless a model is given in the same patch.
- */
 export async function updateAiSettings(owner: Owner, patch: unknown): Promise<AiSettings> {
   const parsed = aiSettingsPatchSchema.safeParse(patch);
   if (!parsed.success) throw JournalError.fromZod(parsed.error);
@@ -105,7 +95,6 @@ export async function updateAiSettings(owner: Owner, patch: unknown): Promise<Ai
   return getAiSettings(owner);
 }
 
-/** Records the writer's consent to send entry text to this cloud provider. */
 export async function recordCloudConsent(owner: Owner, provider: ProviderId): Promise<void> {
   const values = { cloudAiConsentProvider: provider, cloudAiConsentedAt: new Date() };
   await getDb()

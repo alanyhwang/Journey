@@ -15,7 +15,6 @@ import {
   type Usage,
 } from './types';
 
-/** How long a local server's model list is trusted before asking again. */
 const MODEL_LIST_TTL_MS = 60_000;
 
 export interface OpenAiCompatibleOptions {
@@ -23,18 +22,11 @@ export interface OpenAiCompatibleOptions {
   label: string;
   baseUrl: string;
   apiKey: string | null;
-  /** null for local servers = use the first model the server lists. */
   model: string | null;
   isLocal: boolean;
-  /** Native JSON-schema output (OpenAI yes; local servers vary, so prompt-for-JSON). */
   supportsJsonSchema: boolean;
 }
 
-/**
- * One code path for every OpenAI-compatible API (plan §5.4): local servers (Ollama,
- * LM Studio, llama.cpp, vLLM…) and OpenAI itself differ only in base URL, key and
- * capability flags.
- */
 export class OpenAiCompatibleProvider implements LLMProvider {
   readonly id: Extract<ProviderId, 'local' | 'openai'>;
   readonly isLocal: boolean;
@@ -51,9 +43,7 @@ export class OpenAiCompatibleProvider implements LLMProvider {
         ? { fetch: secureLocalFetch, logLevel: 'off' as const }
         : {}),
       baseURL: options.baseUrl,
-      // Local servers usually ignore the key, but the SDK wants one.
       apiKey: options.apiKey ?? 'not-needed',
-      // Small local models can be slow to answer; don't hammer them with retries.
       timeout: options.isLocal ? 180_000 : 60_000,
       maxRetries: options.isLocal ? 0 : 2,
     });
@@ -63,7 +53,6 @@ export class OpenAiCompatibleProvider implements LLMProvider {
     return this.isLocal ? 'your local AI server' : this.options.label;
   }
 
-  /** SDK errors → gentle AiErrors (most specific first). */
   private toAiError(error: unknown): unknown {
     if (this.id === 'local' && reservedLocalAddress(this.options.baseUrl)) {
       if (error instanceof OpenAI.APIConnectionError) {
@@ -139,7 +128,6 @@ export class OpenAiCompatibleProvider implements LLMProvider {
           model,
           messages: this.messages(request),
           stream: true,
-          // Usage only matters for cloud cost tracking; some local servers reject the option.
           ...(this.isLocal ? {} : { stream_options: { include_usage: true } }),
         },
         { signal: request.signal },

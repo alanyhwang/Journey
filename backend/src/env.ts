@@ -1,10 +1,5 @@
 import { z } from 'zod';
 
-/**
- * Server-side environment, validated once on first use.
- * Read lazily (not at import time) so `next build` and unit tests don't need a full .env.
- * API keys live ONLY here (from .env) — never in the database or the browser (plan §5.4).
- */
 const optional = z
   .string()
   .optional()
@@ -21,16 +16,13 @@ const envSchema = z.object({
   ANTHROPIC_MODEL: z.string().default('claude-haiku-5-5'),
   OPENAI_API_KEY: optional,
   OPENAI_MODEL: optional,
-  /** Optional: an OpenAI-compatible cloud endpoint other than api.openai.com. */
   OPENAI_BASE_URL: optional,
 
-  /** Optional JSON array of { name, contact, url? } replacing the built-in crisis lines. */
   CRISIS_RESOURCES: optional,
 });
 
 export type Env = z.infer<typeof envSchema>;
 
-/** Validates an environment object. Throws a readable error listing every problem. */
 export function parseEnv(source: Record<string, string | undefined>): Env {
   const parsed = envSchema.safeParse(source);
   if (!parsed.success) {
