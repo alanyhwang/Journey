@@ -1,6 +1,8 @@
-# Journey 🌼
+<h1 align="center"><img src="docs/images/logo.png" alt="Journey" width="288"></h1>
 
-**You can't always choose your day. You can practise how you meet it.**
+<p align="center"><b>You can't always choose your day. You can practise how you meet it.</b></p>
+
+![An open journal over a pixel-art spring meadow, with gratitude entries on the left page, a reframed worry on the right, and a calendar beside it](docs/images/journal.png)
 
 Life is stressful, and a stressed mind holds on to what went wrong. Journey was created to help you take an active part in what happens next. A positive mindset here doesn't mean pretending everything is fine. It's something you practise, a few lines at a time:
 
