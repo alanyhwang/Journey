@@ -1,4 +1,4 @@
-import { hexToRgb, type PixelBuffer, type Rgb } from './buffer';
+import { cachedRgb, type PixelBuffer } from './buffer';
 
 export type PropGrid = readonly string[];
 
@@ -75,16 +75,6 @@ export const TOYS: Record<ToyKind, { grid: PropGrid; colors: Record<string, stri
   },
 };
 
-const rgbCache = new Map<string, Rgb>();
-const rgb = (hex: string) => {
-  let c = rgbCache.get(hex);
-  if (!c) {
-    c = hexToRgb(hex);
-    rgbCache.set(hex, c);
-  }
-  return c;
-};
-
 export function drawProp(
   buf: PixelBuffer,
   grid: PropGrid,
@@ -101,7 +91,7 @@ export function drawProp(
       const ch = row[i] as string;
       if (ch === '.') continue;
       const hex = recolor?.(ch, i, j) ?? colors[ch];
-      if (hex) buf.set(left + i, top + j, rgb(hex));
+      if (hex) buf.set(left + i, top + j, cachedRgb(hex));
     }
   });
 }
@@ -109,6 +99,3 @@ export function drawProp(
 export function propSize(grid: PropGrid): { w: number; h: number } {
   return { w: Math.max(...grid.map((r) => r.length)), h: grid.length };
 }
-
-export const JAR_SPOT = { x: 338, y: 206 };
-export const BASKET_SPOT = { x: 40, y: 219 };

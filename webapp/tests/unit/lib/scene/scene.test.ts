@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { bayer, hash2, PixelBuffer } from '@/lib/pixel/buffer';
 import { PALETTE_KEYS, pixelSeasonAt } from '@/lib/pixel/palettes';
-import { createMasks, H, paintFrame, paintStatic, W } from '@/lib/pixel/scene';
+import { paintFrame } from '@/lib/pixel/atmosphere';
+import { createMasks, H, W } from '@/lib/pixel/geometry';
+import { paintStatic } from '@/lib/pixel/landscape';
 import { drawSprite, spriteSize, type SpriteName } from '@/lib/pixel/sprites';
 import { animalsForSeasons, ANIMALS, presence, visibleAnimals } from '@/lib/scene/animals';
 import { dominantSeason } from '@/lib/season';

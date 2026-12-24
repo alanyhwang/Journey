@@ -5,6 +5,17 @@ export function hexToRgb(hex: string): Rgb {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+const parsedHex = new Map<string, Rgb>();
+
+export function cachedRgb(hex: string): Rgb {
+  let color = parsedHex.get(hex);
+  if (!color) {
+    color = hexToRgb(hex);
+    parsedHex.set(hex, color);
+  }
+  return color;
+}
+
 export function mixRgb(a: Rgb, b: Rgb, t: number): Rgb {
   return [
     Math.round(a[0] + (b[0] - a[0]) * t),
@@ -13,10 +24,10 @@ export function mixRgb(a: Rgb, b: Rgb, t: number): Rgb {
   ];
 }
 
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+const BAYER_4X4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 
 export function bayer(x: number, y: number): number {
-  return BAYER[(y & 3) * 4 + (x & 3)] as number;
+  return BAYER_4X4[(y & 3) * 4 + (x & 3)] as number;
 }
 
 export class PixelBuffer {
@@ -55,19 +66,14 @@ export class PixelBuffer {
     this.set(x, y, amount > bayer(x, y) ? b : a);
   }
 
-  setIf(x: number, y: number, c: Rgb, presence: number): void {
-    if (presence > bayer(x, y)) this.set(x, y, c);
-  }
-
   copyFrom(other: PixelBuffer): void {
     this.data.set(other.data);
   }
 
-  rect(x: number, y: number, w: number, h: number, c: Rgb, presence = 1): void {
+  rect(x: number, y: number, w: number, h: number, c: Rgb): void {
     for (let j = Math.max(0, y | 0); j < Math.min(this.h, (y + h) | 0); j++) {
       for (let i = Math.max(0, x | 0); i < Math.min(this.w, (x + w) | 0); i++) {
-        if (presence >= 1) this.set(i, j, c);
-        else this.setIf(i, j, c, presence);
+        this.set(i, j, c);
       }
     }
   }

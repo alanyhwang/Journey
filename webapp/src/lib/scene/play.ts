@@ -1,7 +1,7 @@
 import type { InteractionKind } from '@journey/backend/shared';
 
 import type { ToyKind } from '@/lib/pixel/props';
-import { inPond, POND } from '@/lib/pixel/scene';
+import { inPond, POND } from '@/lib/pixel/geometry';
 import type { Season } from '@/lib/season';
 
 import type { AnimalEvent, AnimalKind, AnimalSpec } from './animals';
@@ -81,6 +81,14 @@ export function toysFor(cast: AnimalSpec[], season: Season): ToyKind[] {
   });
 }
 
+export const isBall = (toy: ToyKind): boolean => toy === 'ball' || toy === 'snowball';
+
+export function landingSpot(toy: ToyKind, released: Point, flungFrom: Point | null): Point {
+  if (!isBall(toy)) return released;
+  const momentum = flungFrom ? (released.x - flungFrom.x) * 0.8 : 0;
+  return { x: released.x + momentum, y: released.y + 8 };
+}
+
 export const GROUND = { minX: 24, maxX: 336, minY: 172, maxY: 220 };
 export function clampToGround(p: Point): Point {
   const x = Math.round(Math.min(GROUND.maxX, Math.max(GROUND.minX, p.x)));
@@ -89,10 +97,17 @@ export function clampToGround(p: Point): Point {
   return { x, y };
 }
 
-const WALK = 48;
+const WALK_PX_PER_S = 48;
 const ACT_S = 1.2;
 const FLIGHT_S = 0.6;
 const REST_S = 3;
+const POUNCE_EVERY_S = 1.1;
+const MOUTH_REACH = 6;
+
+export interface Happening {
+  animal: AnimalKind;
+  event: AnimalEvent;
+}
 
 type Phase = 'go' | 'act' | 'carry' | 'back';
 
@@ -150,13 +165,14 @@ export class MeadowPlay {
     this.toys.push(toy);
     const rules = TOY_RULES[kind];
     const pos = this.positionOf(animal, now) ?? { x: animal.x, y: animal.y };
+    const waitForLanding = from ? FLIGHT_S * 0.5 : 0;
     this.visits.set(animal.kind, {
       animal: animal.kind,
       home: { x: animal.x, y: animal.y },
       phase: 'go',
       from: pos,
-      to: { x: at.x - 6, y: at.y },
-      start: now + (from ? FLIGHT_S * 0.5 : 0),
+      to: { x: at.x - MOUTH_REACH, y: at.y },
+      start: now + waitForLanding,
       toy,
       returnTo: rules.fetch && from ? clampToGround(from) : null,
     });
@@ -190,10 +206,6 @@ export class MeadowPlay {
     this.feather = null;
   }
 
-  get featherAt(): Point | null {
-    return this.feather?.at ?? null;
-  }
-
   shake(now: number): void {
     this.shakeStart = now;
   }
@@ -218,71 +230,84 @@ export class MeadowPlay {
   private walkPosition(v: Visit, now: number): Point {
     if (v.phase === 'act') return v.to;
     const d = dist(v.from, v.to);
-    const t = d === 0 ? 1 : Math.min(1, Math.max(0, ((now - v.start) * WALK) / d));
+    const t = d === 0 ? 1 : Math.min(1, Math.max(0, ((now - v.start) * WALK_PX_PER_S) / d));
     return lerp(v.from, v.to, t);
   }
 
   private arrived(v: Visit, now: number) {
-    return now - v.start >= dist(v.from, v.to) / WALK;
+    return now - v.start >= dist(v.from, v.to) / WALK_PX_PER_S;
   }
 
-  update(now: number): { animal: AnimalKind; event: AnimalEvent }[] {
-    const happened: { animal: AnimalKind; event: AnimalEvent }[] = [];
+  update(now: number): Happening[] {
+    const chase = this.chaseFeather(now);
+    const steps = [...this.visits.values()]
+      .filter((v) => v.animal !== this.feather?.animal)
+      .map((v) => this.advance(v, now));
+    this.toys = this.toys.filter((t) => t.until === null || now < t.until);
+    return [chase, ...steps].filter((h) => h !== null);
+  }
 
-    if (this.feather) {
-      const v = this.visits.get(this.feather.animal);
-      if (v) {
-        const here = this.walkPosition(v, now);
-        const target = clampToGround({ x: this.feather.at.x - 5, y: this.feather.at.y + 10 });
-        if (dist(target, v.to) > 3) {
-          v.from = here;
-          v.to = target;
-          v.start = now;
-          v.phase = 'go';
-        }
-        if (dist(here, target) < 10 && now - this.feather.lastPounce > 1.1) {
-          this.feather.lastPounce = now;
-          happened.push({ animal: v.animal, event: 'pounce' });
-        }
-      }
+  private chaseFeather(now: number): Happening | null {
+    const feather = this.feather;
+    const v = feather && this.visits.get(feather.animal);
+    if (!v) return null;
+    const here = this.walkPosition(v, now);
+    const target = clampToGround({ x: feather.at.x - 5, y: feather.at.y + 10 });
+    if (dist(target, v.to) > 3) {
+      v.from = here;
+      v.to = target;
+      v.start = now;
+      v.phase = 'go';
     }
+    const withinPounce = dist(here, target) < 10;
+    if (!withinPounce || now - feather.lastPounce <= POUNCE_EVERY_S) return null;
+    feather.lastPounce = now;
+    return { animal: v.animal, event: 'pounce' };
+  }
 
-    for (const v of this.visits.values()) {
-      if (this.feather?.animal === v.animal) continue;
-      if (v.phase === 'go' && now >= v.start && this.arrived(v, now)) {
+  private advance(v: Visit, now: number): Happening | null {
+    switch (v.phase) {
+      case 'go':
+        if (now < v.start || !this.arrived(v, now)) return null;
         v.phase = 'act';
         v.start = now;
-        happened.push({ animal: v.animal, event: v.toy ? TOY_RULES[v.toy.kind].act : 'hop' });
-      } else if (v.phase === 'act' && now - v.start >= ACT_S) {
-        const toy = v.toy;
-        if (toy && TOY_RULES[toy.kind].eaten) {
-          this.toys = this.toys.filter((t) => t !== toy);
-          this.goHome(v, now);
-        } else if (toy && v.returnTo) {
-          toy.carriedBy = v.animal;
-          v.phase = 'carry';
-          v.from = v.to;
-          v.to = { x: v.returnTo.x - 6, y: v.returnTo.y };
-          v.start = now;
-        } else {
-          if (toy) toy.until = now + REST_S;
-          this.goHome(v, now);
-        }
-      } else if (v.phase === 'carry' && this.arrived(v, now)) {
-        const toy = v.toy;
-        if (toy) {
-          toy.carriedBy = null;
-          toy.at = clampToGround({ x: v.to.x + 6, y: v.to.y });
-          toy.until = now + REST_S;
-        }
-        happened.push({ animal: v.animal, event: 'wiggle' });
+        return { animal: v.animal, event: v.toy ? TOY_RULES[v.toy.kind].act : 'hop' };
+      case 'act':
+        if (now - v.start >= ACT_S) this.finishActing(v, now);
+        return null;
+      case 'carry':
+        if (!this.arrived(v, now)) return null;
+        this.putDownToy(v, now);
         this.goHome(v, now);
-      } else if (v.phase === 'back' && this.arrived(v, now)) {
-        this.visits.delete(v.animal);
-      }
+        return { animal: v.animal, event: 'wiggle' };
+      case 'back':
+        if (this.arrived(v, now)) this.visits.delete(v.animal);
+        return null;
     }
-    this.toys = this.toys.filter((t) => t.until === null || now < t.until);
-    return happened;
+  }
+
+  private finishActing(v: Visit, now: number) {
+    const toy = v.toy;
+    if (toy && TOY_RULES[toy.kind].eaten) {
+      this.toys = this.toys.filter((t) => t !== toy);
+      this.goHome(v, now);
+    } else if (toy && v.returnTo) {
+      toy.carriedBy = v.animal;
+      v.phase = 'carry';
+      v.from = v.to;
+      v.to = { x: v.returnTo.x - MOUTH_REACH, y: v.returnTo.y };
+      v.start = now;
+    } else {
+      if (toy) toy.until = now + REST_S;
+      this.goHome(v, now);
+    }
+  }
+
+  private putDownToy(v: Visit, now: number) {
+    if (!v.toy) return;
+    v.toy.carriedBy = null;
+    v.toy.at = clampToGround({ x: v.to.x + MOUTH_REACH, y: v.to.y });
+    v.toy.until = now + REST_S;
   }
 
   positionOf(animal: AnimalSpec, now: number): Point | null {

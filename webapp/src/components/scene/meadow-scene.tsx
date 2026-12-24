@@ -1,103 +1,46 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 
 import { usePreferences } from '@/components/providers/preferences-provider';
 import { animalsForSeasons } from '@/lib/scene/animals';
-import { getNatureSounds } from '@/lib/sound/nature';
-import { easeInOut, shortestArc, wrapMonth } from '@/lib/scene/palette';
-import {
-  dominantSeason,
-  seasonBlend,
-  SEASONS,
-  type Season,
-  type SeasonWeights,
-} from '@/lib/season';
+import { seasonBlend } from '@/lib/season';
 
 import { PixelMeadow } from './pixel-meadow';
 import { useScene } from './scene-provider';
-
-function weightVars(weights: SeasonWeights): Record<string, string> {
-  return Object.fromEntries(SEASONS.map((s) => [`--w-${s}`, weights[s].toFixed(3)]));
-}
-
-const present = (weights: SeasonWeights): Season[] => [dominantSeason(weights)];
+import { seasonWeightVars, useSeasonGlide } from './use-season-glide';
+import { useTabHidden } from './use-tab-hidden';
 
 export function MeadowScene() {
   const { focus, dim, rest, objects, jar, todayPosition, hemisphere } = useScene();
   const { reducedMotion, preferences } = usePreferences();
-  const root = useRef<HTMLDivElement>(null);
-  const position = useRef(todayPosition);
-  const [seasons, setSeasons] = useState<Season[]>(() =>
-    present(seasonBlend(todayPosition, hemisphere).weights),
-  );
-  const [hidden, setHidden] = useState(false);
-
-  const target = rest || focus === null ? todayPosition : focus;
-
-  const apply = useCallback(
-    (p: number) => {
-      const { weights } = seasonBlend(p, hemisphere);
-      const el = root.current;
-      if (el) for (const [k, v] of Object.entries(weightVars(weights))) el.style.setProperty(k, v);
-      getNatureSounds().setWeights(weights);
-      const now = present(weights);
-      setSeasons((prev) => (prev.join() === now.join() ? prev : now));
-    },
-    [hemisphere],
-  );
-
-  useEffect(() => {
-    const from = position.current;
-    const delta = shortestArc(from, target);
-    if (reducedMotion || Math.abs(delta) < 0.001) {
-      position.current = wrapMonth(target);
-      apply(position.current);
-      return;
-    }
-    const duration = Math.min(2500, 900 + 420 * Math.abs(delta));
-    const start = performance.now();
-    let raf = 0;
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
-      position.current = wrapMonth(from + delta * easeInOut(t));
-      apply(position.current);
-      if (t < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, reducedMotion, apply]);
-
-  useEffect(() => {
-    const sync = () => setHidden(document.visibilityState === 'hidden');
-    sync();
-    document.addEventListener('visibilitychange', sync);
-    return () => document.removeEventListener('visibilitychange', sync);
-  }, []);
-
-  const cast = preferences.hideAnimals ? [] : animalsForSeasons(seasons);
+  const hidden = useTabHidden();
+  const { rootRef, positionRef, season } = useSeasonGlide({
+    start: todayPosition,
+    target: rest ? todayPosition : (focus ?? todayPosition),
+    hemisphere,
+    instant: reducedMotion,
+  });
+  const cast = preferences.hideAnimals ? [] : animalsForSeasons([season]);
 
   return (
     <div
-      ref={root}
+      ref={rootRef}
       className={`meadow ${dim ? 'meadow-dim' : ''} ${rest ? 'meadow-rest' : ''} ${hidden ? 'meadow-paused' : ''}`}
-      style={weightVars(seasonBlend(todayPosition, hemisphere).weights) as CSSProperties}
+      style={seasonWeightVars(seasonBlend(todayPosition, hemisphere).weights) as CSSProperties}
       data-testid="meadow"
       aria-hidden={dim ? true : undefined}
       inert={dim}
     >
       <PixelMeadow
-        positionRef={position}
+        positionRef={positionRef}
         hemisphere={hemisphere}
         cast={cast}
-        season={seasons[0] ?? 'spring'}
+        season={season}
         interactive={!dim}
-        lively={!dim && !hidden && !reducedMotion}
         still={reducedMotion}
-        slow={dim}
         paused={hidden}
-        sun
-        objects={objects && !dim ? objects : null}
+        objects={dim ? null : objects}
         jar={jar}
       />
       <div className="meadow-scanlines" />

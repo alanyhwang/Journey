@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ANIMALS } from '@/lib/scene/animals';
-import { clampToGround, MeadowPlay, toysFor } from '@/lib/scene/play';
+import { clampToGround, landingSpot, MeadowPlay, toysFor } from '@/lib/scene/play';
 
 const cast = (...kinds: string[]) => ANIMALS.filter((a) => kinds.includes(a.kind));
 
@@ -23,6 +23,13 @@ describe('meadow play', () => {
 
   it('keeps toys on the meadow floor', () => {
     expect(clampToGround({ x: -50, y: 10 })).toEqual({ x: 24, y: 172 });
+  });
+
+  it('a flung ball keeps going the way it was thrown, other toys drop where they are', () => {
+    const released = { x: 150, y: 100 };
+    expect(landingSpot('ball', released, { x: 100, y: 100 })).toEqual({ x: 190, y: 108 });
+    expect(landingSpot('ball', released, null)).toEqual({ x: 150, y: 108 });
+    expect(landingSpot('acorn', released, { x: 100, y: 100 })).toEqual(released);
   });
 
   it('the squirrel walks to an acorn, eats it and goes home', () => {

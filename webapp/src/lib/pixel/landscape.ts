@@ -1,23 +1,11 @@
 import { dominantSeason, type SeasonWeights } from '@/lib/season';
 
-import { bayer, hash2, mixRgb, PixelBuffer, type Rgb } from './buffer';
+import { hash2, mixRgb, type PixelBuffer, type Rgb } from './buffer';
+import { BRANCH_TIP, CHIMNEY, H, HORIZON, inPond, POND, W, type SceneMasks } from './geometry';
 import type { Palette } from './palettes';
+import { paintSeasonalProps } from './seasonal-props';
 
-export const W = 360;
-export const H = 225;
-export const HORIZON = 138;
-
-export const POND = { cx: 238, cy: 188, rx: 80, ry: 22 };
-const CHIMNEY = { x: 52, y: 100 };
-
-export interface SceneMasks {
-  sky: Uint8Array;
-  pond: Uint8Array;
-}
-
-export function createMasks(): SceneMasks {
-  return { sky: new Uint8Array(W * H), pond: new Uint8Array(W * H) };
-}
+const SOLID_SKY_BAND = 0.78;
 
 export function paintStatic(
   buf: PixelBuffer,
@@ -32,13 +20,13 @@ export function paintStatic(
   farForest(buf, p, masks);
   ground(buf, p);
   deciduousGrove(buf, p);
-  for (const [x, base, h] of PINES_BACK) pine(buf, p, x, base, h);
+  for (const [x, base, h] of PINES_BEHIND_CABIN) pine(buf, p, x, base, h);
   path(buf, p);
   cabin(buf, p);
   pondBase(buf, p, masks);
-  for (const [x, base, h] of PINES_FRONT) pine(buf, p, x, base, h);
+  for (const [x, base, h] of PINES_BEFORE_POND) pine(buf, p, x, base, h);
   flowers(buf, p);
-  seasonalProps(buf, p, w);
+  paintSeasonalProps(buf, dominantSeason(w));
   fallenLog(buf, p);
   framingTrees(buf, p);
 }
@@ -49,38 +37,30 @@ function sky(buf: PixelBuffer, p: Palette, masks: SceneMasks) {
     const t = (y / HORIZON) * (bands.length - 1);
     const i = Math.min(bands.length - 2, Math.floor(t));
     for (let x = 0; x < W; x++) {
-      const d = t - i;
-      buf.setDither(x, y, bands[i] as Rgb, bands[i + 1] as Rgb, d < 0.78 ? 0 : (d - 0.78) / 0.22);
+      const intoBand = t - i;
+      const blend = Math.max(0, (intoBand - SOLID_SKY_BAND) / (1 - SOLID_SKY_BAND));
+      buf.setDither(x, y, bands[i] as Rgb, bands[i + 1] as Rgb, blend);
       masks.sky[y * W + x] = 1;
     }
   }
 }
 
-function sun(buf: PixelBuffer, p: Palette, masks: SceneMasks) {
-  buf.ellipse(266, 36, 17, 17, (x, y, nx, ny) => {
-    if (!masks.sky[y * W + x]) return null;
-    const d = Math.sqrt(nx * nx + ny * ny);
-    if (d < 0.62) return p.sun;
-    return (1 - d) * 2.4 > bayer(x, y) ? p.sunGlow : null;
-  });
-}
-
 function mountains(buf: PixelBuffer, p: Palette, masks: SceneMasks) {
-  const peaks: [number, number, number, number][] = [
-    [300, 64, 236, 372],
-    [228, 28, 112, 336],
+  const peaks = [
+    { px: 300, py: 64, leftFoot: 236, rightFoot: 372 },
+    { px: 228, py: 28, leftFoot: 112, rightFoot: 336 },
   ];
-  for (const [px, py, lx, rx] of peaks) {
+  for (const { px, py, leftFoot, rightFoot } of peaks) {
     buf.polygon(
       [
-        [lx, HORIZON + 2],
+        [leftFoot, HORIZON + 2],
         [px, py],
-        [rx, HORIZON + 2],
+        [rightFoot, HORIZON + 2],
       ],
       (x, y) => {
         masks.sky[y * W + x] = 0;
-        const zig = Math.abs(((x * 3) % 14) - 7) / 7;
-        const snowLine = py + (HORIZON - py) * 0.28 + zig * 5 + Math.sin(x * 0.21) * 2;
+        const jag = Math.abs(((x * 3) % 14) - 7) / 7;
+        const snowLine = py + (HORIZON - py) * 0.28 + jag * 5 + Math.sin(x * 0.21) * 2;
         const right = x > px + (y - py) * 0.18;
         if (y < snowLine) {
           return right ? mixRgb(p.snowcap, p.mountainShade, 0.25) : p.snowcap;
@@ -115,6 +95,10 @@ function ground(buf: PixelBuffer, p: Palette) {
       buf.set(x, y, n > 0.86 ? p.grassLight : n < 0.14 ? p.grassDark : p.grass);
     }
   }
+  grassTufts(buf, p);
+}
+
+function grassTufts(buf: PixelBuffer, p: Palette) {
   for (let i = 0; i < 160; i++) {
     const x = Math.floor(hash2(i, 1, 21) * W);
     const y = HORIZON + 6 + Math.floor(hash2(i, 2, 21) * (H - HORIZON - 8));
@@ -125,7 +109,7 @@ function ground(buf: PixelBuffer, p: Palette) {
   }
 }
 
-const PINES_BACK: [number, number, number][] = [
+const PINES_BEHIND_CABIN: [number, number, number][] = [
   [18, 146, 70],
   [40, 142, 58],
   [128, 146, 64],
@@ -135,7 +119,7 @@ const PINES_BACK: [number, number, number][] = [
   [306, 146, 72],
   [330, 150, 58],
 ];
-const PINES_FRONT: [number, number, number][] = [
+const PINES_BEFORE_POND: [number, number, number][] = [
   [140, 162, 54],
   [338, 168, 66],
 ];
@@ -209,6 +193,14 @@ function path(buf: PixelBuffer, p: Palette) {
 }
 
 function cabin(buf: PixelBuffer, p: Palette) {
+  logWalls(buf, p);
+  litWindows(buf, p);
+  door(buf, p);
+  chimney(buf, p);
+  shingleRoof(buf, p);
+}
+
+function logWalls(buf: PixelBuffer, p: Palette) {
   buf.rect(32, 164, 84, 6, p.rock);
   for (let x = 32; x < 116; x += 5) buf.rect(x, 165, 1, 4, p.rockDark);
   for (let y = 134; y < 164; y++) {
@@ -220,17 +212,29 @@ function cabin(buf: PixelBuffer, p: Palette) {
           : p.wall;
     buf.rect(32, y, 84, 1, c);
   }
+}
+
+function litWindows(buf: PixelBuffer, p: Palette) {
   for (const wx of [40, 96]) {
     buf.rect(wx - 1, 141, 11, 11, p.wallDark);
     buf.rect(wx, 142, 9, 9, p.window);
     buf.rect(wx + 4, 142, 1, 9, p.wallDark);
     buf.rect(wx, 146, 9, 1, p.wallDark);
   }
+}
+
+function door(buf: PixelBuffer, p: Palette) {
   buf.rect(70, 146, 14, 18, p.wallDark);
   buf.rect(71, 147, 12, 17, p.trunk);
   buf.rect(80, 155, 2, 2, p.window);
+}
+
+function chimney(buf: PixelBuffer, p: Palette) {
   buf.rect(CHIMNEY.x - 4, CHIMNEY.y, 9, 18, p.rockDark);
   buf.rect(CHIMNEY.x - 3, CHIMNEY.y + 1, 7, 16, p.rock);
+}
+
+function shingleRoof(buf: PixelBuffer, p: Palette) {
   buf.polygon(
     [
       [24, 136],
@@ -256,6 +260,11 @@ function pondBase(buf: PixelBuffer, p: Palette, masks: SceneMasks) {
     masks.pond[y * W + x] = 1;
     return p.water;
   });
+  shoreStones(buf, p);
+}
+
+function shoreStones(buf: PixelBuffer, p: Palette) {
+  const { cx, cy, rx, ry } = POND;
   for (let i = 0; i < 26; i++) {
     const a = Math.PI * (1.05 + (i / 25) * 0.9);
     const sx = cx + Math.cos(a) * (rx + 2);
@@ -285,13 +294,6 @@ function flowers(buf: PixelBuffer, p: Palette) {
     buf.set(x + 1, y, c);
     buf.set(x, y + 1, p.grassDark);
   }
-}
-
-export function inPond(x: number, y: number) {
-  const { cx, cy, rx, ry } = POND;
-  const nx = (x - cx) / (rx + 6);
-  const ny = (y - cy) / (ry + 5);
-  return nx * nx + ny * ny < 1;
 }
 
 function onPath(x: number, y: number) {
@@ -332,6 +334,10 @@ function framingTrees(buf: PixelBuffer, p: Palette) {
       });
     }
   }
+  calendarBranch(buf, p);
+}
+
+function calendarBranch(buf: PixelBuffer, p: Palette) {
   for (let i = 0; i < 40; i++) {
     const x = W - 10 - i;
     const y = Math.round(94 - i * 0.38);
@@ -342,191 +348,3 @@ function framingTrees(buf: PixelBuffer, p: Palette) {
     -ny - nx * 0.3 + hash2(x, y, 72) * 0.5 > 0.5 ? p.leafLight : p.leaf,
   );
 }
-
-function seasonalProps(buf: PixelBuffer, p: Palette, weights: SeasonWeights) {
-  const on = dominantSeason(weights);
-  const w: SeasonWeights = {
-    winter: on === 'winter' ? 1 : 0,
-    spring: on === 'spring' ? 1 : 0,
-    summer: on === 'summer' ? 1 : 0,
-    autumn: on === 'autumn' ? 1 : 0,
-  };
-  for (const [x, c] of [
-    [120, [244, 143, 177]],
-    [126, [246, 199, 68]],
-    [132, [244, 143, 177]],
-  ] as const) {
-    buf.rect(x, 170, 1, 6, [78, 154, 62], w.spring);
-    buf.rect(x - 1, 167, 3, 3, c, w.spring);
-  }
-  for (const [x, h] of [
-    [122, 16],
-    [130, 12],
-  ] as const) {
-    buf.rect(x, 176 - h, 1, h, [62, 138, 52], w.summer);
-    buf.rect(x - 2, 172 - h, 5, 5, [246, 199, 68], w.summer);
-    buf.rect(x - 1, 173 - h, 3, 3, [138, 90, 43], w.summer);
-  }
-  for (const [x, r] of [
-    [96, 4],
-    [104, 3],
-  ] as const) {
-    buf.ellipse(x, 174 - r, r + 1, r, (bx, by, nx) =>
-      w.autumn > bayer(bx, by) ? (nx < -0.2 ? [255, 160, 70] : [232, 112, 40]) : null,
-    );
-    buf.rect(x, 173 - 2 * r, 1, 2, [78, 120, 50], w.autumn);
-  }
-  const snow: Rgb = [255, 255, 255];
-  const snowShade: Rgb = [214, 228, 240];
-  buf.ellipse(150, 196, 8, 7, (x, y, nx) =>
-    w.winter > bayer(x, y) ? (nx > 0.4 ? snowShade : snow) : null,
-  );
-  buf.ellipse(150, 185, 6, 5, (x, y, nx) =>
-    w.winter > bayer(x, y) ? (nx > 0.4 ? snowShade : snow) : null,
-  );
-  buf.rect(146, 177, 9, 2, [74, 53, 39], w.winter);
-  buf.rect(148, 172, 5, 5, [74, 53, 39], w.winter);
-  buf.rect(147, 184, 1, 1, [74, 53, 39], w.winter);
-  buf.rect(152, 184, 1, 1, [74, 53, 39], w.winter);
-  buf.rect(150, 186, 3, 1, [255, 154, 60], w.winter);
-  buf.rect(144, 189, 13, 2, [224, 72, 72], w.winter);
-}
-
-export interface FrameOptions {
-  t: number;
-  particles: boolean;
-  sun: boolean;
-}
-
-export function paintFrame(
-  out: PixelBuffer,
-  base: PixelBuffer,
-  p: Palette,
-  w: SeasonWeights,
-  masks: SceneMasks,
-  { t, particles, sun: showSun }: FrameOptions,
-): void {
-  out.copyFrom(base);
-  if (showSun) sun(out, p, masks);
-  clouds(out, p, masks, t);
-  pondSurface(out, base, p, masks, t);
-  smoke(out, p, t);
-  if (particles) seasonParticles(out, w, t);
-}
-
-function clouds(buf: PixelBuffer, p: Palette, masks: SceneMasks, t: number) {
-  const list: [number, number, number, number][] = [
-    [40, 22, 1.2, 1.6],
-    [150, 12, 0.9, 1.1],
-    [300, 46, 1, 1.35],
-    [210, 60, 0.7, 0.9],
-  ];
-  for (const [x0, y0, s, v] of list) {
-    const span = W + 80;
-    const cx = ((((x0 + t * v) % span) + span) % span) - 40;
-    const puffs: [number, number, number][] = [
-      [-14, 2, 8],
-      [-4, -3, 10],
-      [8, -1, 9],
-      [17, 3, 6],
-      [0, 4, 9],
-    ];
-    for (const [dx, dy, r] of puffs) {
-      buf.ellipse(cx + dx * s, y0 + dy * s, r * s, r * s * 0.75, (x, y, _nx, ny) => {
-        if (!masks.sky[y * W + x]) return null;
-        return ny > 0.35 ? p.cloudShade : p.cloud;
-      });
-    }
-  }
-}
-
-function pondSurface(
-  out: PixelBuffer,
-  base: PixelBuffer,
-  p: Palette,
-  masks: SceneMasks,
-  t: number,
-) {
-  const top = POND.cy - POND.ry;
-  for (let y = top; y <= POND.cy + POND.ry; y++) {
-    const ripple = Math.round(Math.sin(t * 1.6 + y * 0.9) * 1.2);
-    const srcY = Math.max(0, top - Math.round((y - top) * 3.2) - 4);
-    for (let x = POND.cx - POND.rx; x <= POND.cx + POND.rx; x++) {
-      if (!out.inBounds(x, y) || !masks.pond[y * W + x]) continue;
-      const reflected = base.get(x + ripple, srcY);
-      let c = mixRgb(reflected, p.water, 0.5);
-      if ((y + Math.floor(t * 3)) % 7 === 0 && hash2(x >> 2, y, 13) > 0.6)
-        c = mixRgb(c, p.waterDark, 0.4);
-      out.set(x, y, c);
-      const sparkle = hash2(x >> 1, y, Math.floor(t * 2.5));
-      if (sparkle > 0.985) out.set(x, y, p.waterLight);
-    }
-  }
-}
-
-function smoke(buf: PixelBuffer, p: Palette, t: number) {
-  for (let i = 0; i < 5; i++) {
-    const age = (t * 5 + i * 9) % 45;
-    const y = CHIMNEY.y - 2 - age;
-    const x = CHIMNEY.x + Math.sin((t + i) * 0.8) * 2 + age * 0.35;
-    const r = 1.5 + age / 14;
-    const fade = 1 - age / 45;
-    buf.ellipse(x, y, r, r, (px, py) =>
-      fade > bayer(px, py) ? mixRgb(p.cloud, p.cloudShade, 0.5) : null,
-    );
-  }
-}
-
-function seasonParticles(buf: PixelBuffer, w: SeasonWeights, t: number) {
-  const fall = (
-    count: number,
-    seed: number,
-    speed: number,
-    draw: (x: number, y: number, i: number) => void,
-  ) => {
-    for (let i = 0; i < count; i++) {
-      const vx = (hash2(i, 1, seed) - 0.5) * 6;
-      const vy = speed * (0.6 + hash2(i, 2, seed) * 0.8);
-      const y = (hash2(i, 3, seed) * H + t * vy) % (H + 10);
-      const x = (((hash2(i, 4, seed) * W + t * vx + Math.sin(t * 1.3 + i) * 4) % W) + W) % W;
-      draw(Math.round(x), Math.round(y) - 5, i);
-    }
-  };
-  const snow: Rgb = [255, 255, 255];
-  fall(Math.round(70 * w.winter), 101, 14, (x, y, i) => {
-    buf.set(x, y, snow);
-    if (i % 3 === 0) buf.set(x + 1, y, snow);
-  });
-  const petals: Rgb[] = [
-    [249, 198, 211],
-    [244, 163, 187],
-    [255, 255, 255],
-  ];
-  fall(Math.round(40 * w.spring), 202, 9, (x, y, i) => {
-    const c = petals[i % 3] as Rgb;
-    buf.set(x, y, c);
-    buf.set(x + 1, y, c);
-  });
-  const leaves: Rgb[] = [
-    [255, 154, 60],
-    [255, 201, 60],
-    [140, 193, 82],
-    [255, 122, 69],
-  ];
-  fall(Math.round(36 * w.autumn), 303, 8, (x, y, i) => {
-    const c = leaves[i % 4] as Rgb;
-    buf.set(x, y, c);
-    buf.set(x + (Math.floor(t * 2 + i) % 2 ? 1 : -1), y + 1, c);
-  });
-  const glow: Rgb = [255, 243, 160];
-  for (let i = 0; i < Math.round(18 * w.summer); i++) {
-    const on = Math.sin(t * 2.2 + i * 1.7) > 0.2;
-    if (!on) continue;
-    const x = Math.round(hash2(i, 5, 404) * W + Math.sin(t * 0.7 + i) * 6);
-    const y = Math.round(150 + hash2(i, 6, 404) * 60 + Math.cos(t * 0.9 + i) * 4);
-    buf.set(x, y, glow);
-  }
-}
-
-export const BRANCH_TIP = { x: 314, y: 82 };
-export const BLANKET = { x: 128, y: 216 };
