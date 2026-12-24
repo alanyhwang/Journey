@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+import { MOCK_CLOUD_HOST } from '../backend/tests/support/mock-cloud-host.mjs';
+
 const PORT = 3100;
 const MOCK_LLM_PORT = 3199;
 const TEST_DATABASE_URL =
@@ -41,12 +43,14 @@ export default defineConfig({
       env: {
         DATABASE_URL: TEST_DATABASE_URL,
         NEXT_TELEMETRY_DISABLED: '1',
+        NODE_OPTIONS: '--import ../backend/tests/support/mock-cloud-host.mjs',
         LLM_PROVIDER: 'local',
         LOCAL_LLM_BASE_URL: `http://127.0.0.1:${MOCK_LLM_PORT}/v1`,
         LOCAL_LLM_MODEL: '',
         ANTHROPIC_API_KEY: '',
-        OPENAI_API_KEY: '',
-        OPENAI_MODEL: '',
+        OPENAI_API_KEY: 'test-key',
+        OPENAI_MODEL: 'mock-cloud',
+        OPENAI_BASE_URL: `http://${MOCK_CLOUD_HOST}:${MOCK_LLM_PORT}/v1`,
         CRISIS_RESOURCES: '',
       },
     },

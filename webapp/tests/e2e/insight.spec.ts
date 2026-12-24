@@ -122,3 +122,38 @@ test('the month in review: from the calendar, the book, and an AI note on reques
   await page.getByRole('link', { name: /so far…/ }).click();
   await expect(page).toHaveURL(`/recap/${month}`);
 });
+
+test('a cloud month note asks before sending gratitude, every time', async ({ page }) => {
+  await page.goto('/settings');
+  await dismissCelebration(page);
+  const settings = page.getByRole('region', { name: 'Settings' });
+  await expect(settings.getByText(/never reads gratitude/)).toHaveCount(0);
+  await settings.getByRole('radio', { name: /^OpenAI/ }).check();
+  await expect(settings.getByText(/asks you first if they include gratitude/)).toBeVisible();
+  await settings.getByRole('button', { name: 'I agree, use OpenAI' }).click();
+  await expect(settings.getByText('✓ Ready.')).toBeVisible();
+
+  await page.goto(`/recap/${month}`);
+  const note = page.getByRole('region', { name: 'A note from Journey' });
+  const consent = note.getByRole('group', { name: 'Send gratitude entries to OpenAI?' });
+  await expect(note.getByText(/^Written by/)).toHaveText('Written by mock-journey');
+
+  await note.getByRole('button', { name: 'Write it again' }).click();
+  await expect(consent).toContainText('including 1 gratitude entry');
+  await expect(consent.getByRole('button', { name: 'Send and write' })).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(consent).toBeFocused();
+  await shot(page, 'insight-gratitude-consent');
+  await consent.getByRole('button', { name: 'Not now' }).click();
+  await expect(consent).toBeHidden();
+  await expect(note.getByText(/^Written by/)).toHaveText('Written by mock-journey');
+
+  await note.getByRole('button', { name: 'Write it again' }).click();
+  await consent.getByRole('button', { name: 'Send and write' }).click();
+  await expect(consent).toBeHidden();
+  await expect(note.getByText(/^Written by/)).toHaveText('Written by mock-cloud');
+
+  await note.getByRole('button', { name: 'Write it again' }).click();
+  await expect(consent).toBeVisible();
+});

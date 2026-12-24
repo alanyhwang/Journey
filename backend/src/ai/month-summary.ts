@@ -1,6 +1,8 @@
 import { todayIn } from '../dates';
+import { getEnv } from '../env';
 import { assertRecapMonth, monthEntries, saveRecapSummary } from '../journal/recap';
 import type { Owner } from '../users/owner';
+import { providerConfigs } from './config';
 import { toAiFailure } from './failure';
 import { SUMMARY_SYSTEM_PROMPT, summaryMessages } from './prompts';
 import type { ProviderId } from './provider-id';
@@ -9,9 +11,16 @@ import type { AiErrorCode } from './types';
 
 const MAX_SUMMARY_LENGTH = 2000;
 
+export interface GratitudeConsentRequest {
+  provider: ProviderId;
+  providerLabel: string;
+  gratitudeCount: number;
+}
+
 export type SummaryResult =
   | { status: 'ok'; text: string; provider: ProviderId; model: string }
   | { status: 'empty' }
+  | ({ status: 'needs_gratitude_consent' } & GratitudeConsentRequest)
   | { status: 'refused'; message: string }
   | { status: 'error'; code: AiErrorCode | 'invalid'; message: string };
 
@@ -19,6 +28,7 @@ export async function summarizeMonth(
   owner: Owner,
   month: string,
   monthTitle: string,
+  gratitudeConsentProvider: ProviderId | null = null,
 ): Promise<SummaryResult> {
   try {
     assertRecapMonth(month, todayIn(owner.timezone));
@@ -31,6 +41,17 @@ export async function summarizeMonth(
     if (written.length === 0) return { status: 'empty' };
 
     const provider = await requireReadyProvider(owner);
+    const gratitudeCount = written.filter((entry) => entry.type === 'gratitude').length;
+    const sendsGratitudeToCloud = !provider.isLocal && gratitudeCount > 0;
+    if (sendsGratitudeToCloud && gratitudeConsentProvider !== provider.id) {
+      return {
+        status: 'needs_gratitude_consent',
+        provider: provider.id,
+        providerLabel: providerConfigs(getEnv())[provider.id].label,
+        gratitudeCount,
+      };
+    }
+
     const model = await provider.model();
     const reply = await provider.streamChat(
       { system: SUMMARY_SYSTEM_PROMPT, messages: summaryMessages(monthTitle, written) },

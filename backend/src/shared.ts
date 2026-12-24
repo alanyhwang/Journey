@@ -76,7 +76,7 @@ export type { TagCount } from './journal/tags';
 export type { SearchInput, SearchResult, SearchView } from './journal/search';
 export type { BestReframe, InsightsView, TrapInsight } from './journal/insights';
 export type { MonthRecap, RecapSummary } from './journal/recap';
-export type { SummaryResult } from './ai/month-summary';
+export type { GratitudeConsentRequest, SummaryResult } from './ai/month-summary';
 
 export type { ImportSummary } from './data/import-journal';
 export type { JournalExport } from './data/export-format';

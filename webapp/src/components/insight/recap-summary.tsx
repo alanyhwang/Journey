@@ -2,12 +2,13 @@
 
 import type { RecapSummary as Summary } from '@journey/backend/shared';
 import Link from 'next/link';
-import { useState, useTransition } from 'react';
 
-import { summarizeMonthAction } from '@/app/actions/insight';
 import { ProviderBadge } from '@/components/journal/ai/provider-badge';
 import { useAiStatus } from '@/components/providers/ai-status';
 import { SparkleIcon } from '@/components/ui/icons';
+
+import { GratitudeConsentPrompt } from './gratitude-consent-prompt';
+import { useMonthNote } from './use-month-note';
 
 export function RecapSummary({
   month,
@@ -19,16 +20,7 @@ export function RecapSummary({
   hasEntries: boolean;
 }) {
   const status = useAiStatus();
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-
-  const write = () => {
-    setError(null);
-    startTransition(async () => {
-      const result = await summarizeMonthAction(month);
-      if (result.status === 'error' || result.status === 'refused') setError(result.message);
-    });
-  };
+  const { state, pending, write, allowGratitude, decline } = useMonthNote(month);
 
   const ready = Boolean(status?.ready);
   const badge =
@@ -47,7 +39,7 @@ export function RecapSummary({
           <p className="font-hand text-xl leading-snug whitespace-pre-wrap">{summary.text}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
             <span>Written by {summary.model}</span>
-            {ready ? (
+            {ready && state.phase !== 'asking' ? (
               <button
                 type="button"
                 data-sound="tick"
@@ -68,18 +60,21 @@ export function RecapSummary({
       ) : ready ? (
         <div className="flex flex-col items-start gap-1.5">
           <p className="font-hand text-lg leading-tight text-ink-soft">
-            A short, warm paragraph about this month’s themes. It reads this month’s entries.
+            A short, warm paragraph about this month’s themes. It reads this month’s entries,
+            including gratitude.
           </p>
           {badge}
-          <button
-            type="button"
-            data-sound="wood"
-            disabled={pending}
-            onClick={write}
-            className="px-frame px-frame-sm px-wood m-1 px-3 py-1 font-display text-sm font-bold"
-          >
-            {pending ? 'Writing…' : '✨ Write a note about this month'}
-          </button>
+          {state.phase === 'asking' ? null : (
+            <button
+              type="button"
+              data-sound="wood"
+              disabled={pending}
+              onClick={write}
+              className="px-frame px-frame-sm px-wood m-1 px-3 py-1 font-display text-sm font-bold"
+            >
+              {pending ? 'Writing…' : '✨ Write a note about this month'}
+            </button>
+          )}
         </div>
       ) : (
         <p className="font-hand text-lg leading-tight text-ink-soft">
@@ -89,9 +84,17 @@ export function RecapSummary({
           </Link>
         </p>
       )}
-      {error ? (
+      {state.phase === 'asking' ? (
+        <GratitudeConsentPrompt
+          request={state.request}
+          pending={pending}
+          onAllow={allowGratitude}
+          onDecline={decline}
+        />
+      ) : null}
+      {state.phase === 'failed' ? (
         <p role="alert" className="mt-1 text-sm font-bold text-[#a3402c]">
-          {error}
+          {state.message}
         </p>
       ) : null}
     </section>
