@@ -4,7 +4,6 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { resetTestDatabase } from './support/test-db';
 
-/** Phase 9: your data — JSON backup and import, and the printable journal (PDF). */
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(() => resetTestDatabase());
 
@@ -42,12 +41,10 @@ test('downloads a JSON backup and imports it again safely', async ({ page }, inf
   expect(json.days).toHaveLength(2);
   expect(json.days[0].entries[0]).toMatchObject({ body: 'Warm socks #cozy', tags: ['cozy'] });
 
-  // Importing your own backup changes nothing.
   await data.getByLabel('Import a backup').setInputFiles(file);
   await expect(data.getByRole('status')).toContainText('Imported 0 entries');
   await expect(data.getByRole('status')).toContainText('2 you already had');
 
-  // A backup with a new day adds it.
   json.days.push({
     date: daysAgo(5),
     entries: [
@@ -71,7 +68,6 @@ test('downloads a JSON backup and imports it again safely', async ({ page }, inf
   await page.goto(`/journal/${daysAgo(5)}`);
   await expect(page.getByText('Imported: snow on the roofs')).toBeVisible();
 
-  // Not a Journey file: a friendly refusal.
   const junk = info.outputPath('junk.json');
   await writeFile(junk, JSON.stringify({ hello: 'world' }));
   await page.goto('/settings');
@@ -98,12 +94,10 @@ test('the printable journal lays out every day and prints to PDF', async ({ page
   await expect(page.getByText('Warm socks #cozy')).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/print-screen.png`, fullPage: true });
 
-  // Only a range.
   await page.getByLabel('From').fill(daysAgo(2));
   await page.getByRole('button', { name: 'Show' }).click();
   await expect(page.getByText('2 days · 2 entries')).toBeVisible();
 
-  // On paper the meadow and the controls are gone.
   await page.emulateMedia({ media: 'print' });
   await expect(page.getByTestId('meadow')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Print / Save as PDF' })).toBeHidden();

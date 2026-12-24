@@ -13,15 +13,15 @@ import {
 describe('seasonBlend', () => {
   it('shows each calendar season in full for all of its months', () => {
     const months: [number, Season][] = [
-      [11.5, 'winter'], // mid-December
+      [11.5, 'winter'],
       [0.5, 'winter'],
-      [1.5, 'winter'], // February: no spring mixed in
+      [1.5, 'winter'],
       [2.5, 'spring'],
       [4.5, 'spring'],
       [5.5, 'summer'],
       [7.5, 'summer'],
       [8.5, 'autumn'],
-      [10.5, 'autumn'], // November: no winter mixed in
+      [10.5, 'autumn'],
     ];
     for (const [position, season] of months) {
       expect(seasonBlend(position).weights[season], `position ${position}`).toBe(1);
@@ -35,7 +35,7 @@ describe('seasonBlend', () => {
     expect(seasonBlend(2 - BLEND_HALF_WIDTH - 0.01).weights.winter).toBe(1);
     expect(seasonBlend(2 + BLEND_HALF_WIDTH + 0.01).weights.spring).toBe(1);
     const { from, to } = seasonBlend(11);
-    expect([from, to]).toEqual(['autumn', 'winter']); // Dec 1
+    expect([from, to]).toEqual(['autumn', 'winter']);
   });
 
   it('is continuous and always sums to 1', () => {
@@ -49,13 +49,13 @@ describe('seasonBlend', () => {
   });
 
   it('flips seasons for the southern hemisphere', () => {
-    expect(seasonBlend(6.5, 'southern').weights.winter).toBe(1); // July
-    expect(seasonBlend(0.5, 'southern').weights.summer).toBe(1); // January
+    expect(seasonBlend(6.5, 'southern').weights.winter).toBe(1);
+    expect(seasonBlend(0.5, 'southern').weights.summer).toBe(1);
   });
 
   it('wraps out-of-range positions', () => {
     expect(seasonBlend(12.5).weights).toEqual(seasonBlend(0.5).weights);
-    expect(seasonBlend(-0.5).weights.winter).toBe(1); // mid-December
+    expect(seasonBlend(-0.5).weights.winter).toBe(1);
   });
 
   it('names the season in charge', () => {

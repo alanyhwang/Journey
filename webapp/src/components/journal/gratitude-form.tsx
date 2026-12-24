@@ -1,18 +1,14 @@
 'use client';
 
 import { MAX_TEXT, type EntryView } from '@journey/backend/shared';
-import { useActionState, useEffect, useMemo } from 'react';
 
-import { saveGratitudeAction, type ActionState, type EntryTarget } from '@/app/actions/journal';
-import { useSunshine } from '@/components/delight/sunshine-jar';
+import { saveGratitudeAction, type EntryTarget } from '@/app/actions/journal';
 import { FlowerRating } from '@/components/ui/flower-rating';
 import { WoodenButton } from '@/components/ui/wooden-button';
 
 import { TagInput } from './tags';
+import { useEntryForm } from './use-entry-form';
 
-const initial: ActionState = { ok: false };
-
-/** Add or edit a gratitude entry: text + optional felted-flower mood. */
 export function GratitudeForm({
   target,
   entry,
@@ -22,21 +18,7 @@ export function GratitudeForm({
   entry?: EntryView;
   onDone: () => void;
 }) {
-  // Bind by primitive values so a re-created target object doesn't re-create the action.
-  const entryId = 'entryId' in target ? target.entryId : null;
-  const date = 'date' in target ? target.date : '';
-  const action = useMemo(
-    () => saveGratitudeAction.bind(null, entryId ? { entryId } : { date }),
-    [entryId, date],
-  );
-  const [state, formAction, pending] = useActionState(action, initial);
-  const sunshine = useSunshine();
-
-  useEffect(() => {
-    if (!state.ok) return;
-    if (state.lowMood) sunshine?.offer();
-    onDone();
-  }, [state, onDone, sunshine]);
+  const { state, formAction, pending } = useEntryForm(saveGratitudeAction, target, onDone);
 
   return (
     <form

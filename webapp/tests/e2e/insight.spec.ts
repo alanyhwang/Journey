@@ -2,7 +2,6 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { resetTestDatabase } from './support/test-db';
 
-/** Phase 8: tags, search, thinking-trap insights and the monthly recap. */
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(() => resetTestDatabase());
 
@@ -14,7 +13,6 @@ const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
 };
 
-/** Put away any "new friend" celebration so it can't cover what we click. */
 async function dismissCelebration(page: Page) {
   const pop = page.getByRole('dialog', { name: /new friends? wandered/ });
   if (await pop.isVisible()) await pop.getByRole('button', { name: 'Lovely!' }).click();
@@ -107,22 +105,19 @@ test('the month in review: from the calendar, the book, and an AI note on reques
 }) => {
   await page.goto(`/journal/${firstOfMonth}`);
   await dismissCelebration(page);
-  // The last written day of the month turns to its review.
   await page.getByRole('link', { name: / in review$/ }).click();
   await expect(page).toHaveURL(`/recap/${month}`);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('so far…');
   await expect(page.getByText('days written')).toBeVisible();
   await expect(
     page.getByRole('region', { name: 'What stood out' }).getByText(/pancakes/),
-  ).toBeVisible(); // a gratitude theme
+  ).toBeVisible();
 
-  // Written only when asked: here by the mock local model of the test run.
   const note = page.getByRole('region', { name: 'A note from Journey' });
   await note.getByRole('button', { name: /Write a note about this month/ }).click();
   await expect(note.getByText(/You spent this month noticing/)).toBeVisible();
   await shot(page, 'insight-recap');
 
-  // And from the calendar.
   await page.goto('/');
   await page.getByRole('link', { name: /so far…/ }).click();
   await expect(page).toHaveURL(`/recap/${month}`);

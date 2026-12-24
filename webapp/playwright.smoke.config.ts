@@ -1,10 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
 
-/**
- * Read-only smoke test against an already running Journey (e.g. the production container):
- *   BASE_URL=http://127.0.0.1:3000 pnpm test:smoke
- * It only opens pages and checks they work — it never writes to the journal.
- */
 export default defineConfig({
   testDir: './tests/smoke',
   workers: 1,

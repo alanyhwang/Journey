@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
 
-/** Every main page of a running Journey opens without errors (read-only). */
 const PAGES: [string, RegExp | string][] = [
   ['/', 'Gratitude'],
   ['/garden', 'Mood garden'],

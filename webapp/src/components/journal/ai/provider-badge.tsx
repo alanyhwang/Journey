@@ -8,10 +8,6 @@ const NAMES: Record<ProviderId, string> = {
   openai: 'OpenAI',
 };
 
-/**
- * Where entry text goes (plan §5.4 "Visibility"), always shown in the reframe panel:
- * 🏠 Local (model) — stays on this machine — or ☁️ Sending to Anthropic / OpenAI.
- */
 export function ProviderBadge({
   provider,
   model,

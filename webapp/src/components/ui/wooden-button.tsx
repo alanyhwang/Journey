@@ -1,11 +1,6 @@
 import Link from 'next/link';
 import type { ButtonHTMLAttributes, ComponentProps } from 'react';
 
-/**
- * Chunky pixel-wood button (ASSETS.md §1): planked oak, notched ink frame, bevel and a
- * blocky drop that disappears as it presses down. For adding entries and other primary,
- * "physical" actions.
- */
 type Shape = 'round' | 'pill';
 type Size = 'sm' | 'md' | 'lg';
 

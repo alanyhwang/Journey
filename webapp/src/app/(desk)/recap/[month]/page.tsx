@@ -13,7 +13,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: isIsoMonth(month) ? `${formatMonthTitle(month)} · Journey` : 'Journey' };
 }
 
-/** The "Month in review" spread (plan §3.9). Future months bounce to this month. */
 export default async function RecapPage({ params }: Props) {
   const { month } = await params;
   await connection();

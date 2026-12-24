@@ -3,31 +3,20 @@ import type { StickerSlug, WashiSlug } from '@journey/backend/shared';
 import { PixelArt } from '@/components/ui/pixel-art';
 import { STICKER_ART } from '@/data/stickers';
 import { WASHI_ART } from '@/data/washi';
-import { gridSize } from '@/lib/decor/art';
+import { DIE_CUT, gridSize } from '@/lib/decor/art';
 
-/*
- * How big things are on a page, in container-query units of the page width (cqw), so a
- * decoration keeps its size relative to the page at any window size.
- */
-
-/** One sticker art pixel at scale 1. */
-export const STICKER_PIXEL_CQW = 1.15;
-/** Washi tape thickness. */
+const STICKER_PIXEL_CQW = 1.15;
 export const WASHI_THICKNESS_CQW = 6.5;
 
-/** Sticker width in cqw (percent of the page width), at a given scale. */
 export function stickerWidthCqw(slug: StickerSlug, scale: number): number {
   return gridSize(STICKER_ART[slug].grid).w * STICKER_PIXEL_CQW * scale;
 }
 
-/** Every colour of a sticker's art in one soft tone, without the white border. */
-const silhouetteOf = (colors: Record<string, string>) =>
-  Object.fromEntries(Object.keys(colors).map((k) => [k, k === '@' ? '' : '#CDBFA4']));
+const SILHOUETTE_COLOR = '#CDBFA4';
 
-/**
- * A die-cut pixel sticker; it fills the width of its box. `silhouette`: a locked sticker,
- * drawn as its soft shape only.
- */
+const silhouetteOf = (colors: Record<string, string>) =>
+  Object.fromEntries(Object.keys(colors).map((k) => [k, k === DIE_CUT ? '' : SILHOUETTE_COLOR]));
+
 export function StickerImage({
   slug,
   className = '',
@@ -48,23 +37,23 @@ export function StickerImage({
   );
 }
 
-/** Torn ends: a zigzag clip along both short edges of the tape. */
-const TEETH = 5;
-const TORN = (() => {
-  const depth = '4px';
-  const pts: string[] = [];
-  for (let i = 0; i <= TEETH * 2; i++) {
-    const y = `${(i / (TEETH * 2)) * 100}%`;
-    pts.push(`${i % 2 ? depth : '0'} ${y}`);
-  }
-  for (let i = TEETH * 2; i >= 0; i--) {
-    const y = `${(i / (TEETH * 2)) * 100}%`;
-    pts.push(`${i % 2 ? `calc(100% - ${depth})` : '100%'} ${y}`);
-  }
-  return `polygon(${pts.join(', ')})`;
-})();
+const TORN_TEETH = 5;
+const TORN_DEPTH = '4px';
 
-/** A strip of washi tape: a repeating pixel pattern, a little see-through, torn at the ends. */
+function tornEnds(): string {
+  const steps = Array.from({ length: TORN_TEETH * 2 + 1 }, (_, i) => ({
+    y: `${(i / (TORN_TEETH * 2)) * 100}%`,
+    isNotch: i % 2 === 1,
+  }));
+  const left = steps.map(({ y, isNotch }) => `${isNotch ? TORN_DEPTH : '0'} ${y}`);
+  const right = steps
+    .map(({ y, isNotch }) => `${isNotch ? `calc(100% - ${TORN_DEPTH})` : '100%'} ${y}`)
+    .reverse();
+  return `polygon(${[...left, ...right].join(', ')})`;
+}
+
+const TORN_ENDS = tornEnds();
+
 export function WashiStrip({
   slug,
   className = '',
@@ -83,7 +72,7 @@ export function WashiStrip({
         backgroundSize: 'auto 100%',
         backgroundRepeat: 'repeat-x',
         backgroundColor: art.swatch,
-        clipPath: TORN,
+        clipPath: TORN_ENDS,
         ...style,
       }}
     />

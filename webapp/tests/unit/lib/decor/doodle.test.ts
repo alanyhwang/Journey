@@ -14,16 +14,14 @@ describe('doodle strokes', () => {
   });
 
   it('fills in points so neighbours are at most one doodle pixel apart', () => {
-    // 0% → 10% of 300 px is 30 px: ten 3 px steps.
     const points = extend([0, 0], 10, 0, box);
     expect(points.length / 2).toBe(11);
     expect(points.slice(-2)).toEqual([10, 0]);
-    // No movement adds nothing.
     expect(extend(points, 10, 0, box)).toBe(points);
   });
 
   it('erases only what the eraser touches, splitting the stroke in two', () => {
-    const stroke = line(extend([0, 50], 100, 50, box)); // a line across the page
+    const stroke = line(extend([0, 50], 100, 50, box));
     const result = erase([stroke], 50, 50, box, 9);
     expect(result).toHaveLength(2);
     const [left, right] = result;
@@ -42,7 +40,7 @@ describe('doodle strokes', () => {
   });
 
   it('joins points with unbroken pixel lines', () => {
-    const cells = strokeCells(line([0, 0, 10, 10]), box); // 30 px diagonal = 10 cells
+    const cells = strokeCells(line([0, 0, 10, 10]), box);
     expect(cells[0]).toEqual([0, 0]);
     expect(cells.at(-1)).toEqual([30 / DOODLE_CELL, 30 / DOODLE_CELL]);
     for (let i = 1; i < cells.length; i++) {

@@ -8,25 +8,15 @@ import { FeltFlower, FlowerRow } from '@/components/ui/felt-flower';
 import { CloseIcon } from '@/components/ui/icons';
 import { reminderHeadline } from '@/lib/welcome';
 
-/**
- * The happy reminder (plan §3.8, D25): a past gratitude entry on a taped pixel note in the
- * sidebar. Only one note shows at a time: without a reminder (or once it's dismissed) the
- * `fallback` (the welcome note) takes its place. The reminder is picked when the app opens
- * and stays the same until it's dismissed or the app is opened again (later refreshes of
- * the desk don't swap it). Clicking through opens that day in the journal.
- */
 export function HappyReminderNote({
   reminder: picked,
   today,
   fallback = null,
 }: {
-  /** null when there is nothing to remind of. */
   reminder: HappyReminderView | null;
   today: IsoDate;
-  /** Shown instead when there is no reminder or it was dismissed (the welcome note). */
   fallback?: React.ReactNode;
 }) {
-  // Whatever was picked at app open (including nothing) stays for this visit.
   const [reminder] = useState(picked);
   const [dismissed, setDismissed] = useState(false);
   if (!reminder || dismissed) return fallback;

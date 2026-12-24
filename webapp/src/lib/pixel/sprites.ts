@@ -1,12 +1,5 @@
-import { bayer, hexToRgb, type PixelBuffer, type Rgb } from './buffer';
+import { bayer, cachedRgb, type PixelBuffer } from './buffer';
 
-/**
- * Pixel sprites for the meadow animals (plan §4.3), written as character grids:
- *   .  transparent   k  outline      a  main fur     b  belly / light fur
- *   c  accent (nose, inner ear, beak)  e  eye   w  white   d  dark fur / spines
- * Each animal picks colours for those letters, so one shape can be recoloured
- * (the Siamese and the fox are recoloured cats).
- */
 export type SpriteName =
   'cat' | 'catNap' | 'dog' | 'bunny' | 'bird' | 'frog' | 'squirrel' | 'hedgehog' | 'fawn';
 
@@ -129,7 +122,6 @@ export interface SpriteSize {
   h: number;
 }
 
-/** The character grid of a sprite (stickers reuse the meadow animals). */
 export function spriteGrid(name: SpriteName): readonly string[] {
   return SHAPES[name];
 }
@@ -140,21 +132,6 @@ export function spriteSize(name: SpriteName): SpriteSize {
 }
 
 const INK = '#3A2A1E';
-const cache = new Map<string, Rgb>();
-const rgb = (hex: string) => {
-  let c = cache.get(hex);
-  if (!c) {
-    c = hexToRgb(hex);
-    cache.set(hex, c);
-  }
-  return c;
-};
-
-/**
- * Draws a sprite with its feet at (x, bottom), horizontally centred on x.
- * `blink` closes the eyes for a frame; `flip` mirrors it; `presence` < 1 dithers it
- * see-through (animals dissolve in and out with their season).
- */
 export function drawSprite(
   buf: PixelBuffer,
   name: SpriteName,
@@ -186,23 +163,20 @@ export function drawSprite(
       const px = flip ? left + w - 1 - i : left + i;
       const py = top + j;
       if (presence < 1 && presence <= bayer(px, py)) continue;
-      buf.set(px, py, rgb(hex));
+      buf.set(px, py, cachedRgb(hex));
     }
   });
 }
 
-// ── scene-mode objects ───────────────────────────────────────────────────────
-
-/** Little wall calendar hanging by two strings from (x, y). */
 export function drawHangingCalendar(buf: PixelBuffer, x: number, y: number, sway: number): void {
-  const ink = rgb(INK);
-  const paper = rgb('#FFFBF0');
-  const band = rgb('#E58C8A');
-  const cell = rgb('#CDBD9C');
+  const ink = cachedRgb(INK);
+  const paper = cachedRgb('#FFFBF0');
+  const band = cachedRgb('#E58C8A');
+  const cell = cachedRgb('#CDBD9C');
   const ox = Math.round(x + sway);
   for (let i = 0; i < 6; i++) {
-    buf.set(x - 2 + Math.round((sway * i) / 6) - Math.floor(i / 2), y + i, rgb('#8E5427'));
-    buf.set(x + 2 + Math.round((sway * i) / 6) + Math.floor(i / 2), y + i, rgb('#8E5427'));
+    buf.set(x - 2 + Math.round((sway * i) / 6) - Math.floor(i / 2), y + i, cachedRgb('#8E5427'));
+    buf.set(x + 2 + Math.round((sway * i) / 6) + Math.floor(i / 2), y + i, cachedRgb('#8E5427'));
   }
   const top = y + 6;
   buf.rect(ox - 7, top, 15, 15, ink);
@@ -210,14 +184,13 @@ export function drawHangingCalendar(buf: PixelBuffer, x: number, y: number, sway
   buf.rect(ox - 6, top + 1, 13, 3, band);
   for (let r = 0; r < 3; r++)
     for (let c = 0; c < 4; c++) buf.rect(ox - 5 + c * 3, top + 6 + r * 3, 2, 2, cell);
-  buf.set(ox + 4, top + 12, rgb('#F6C744'));
+  buf.set(ox + 4, top + 12, cachedRgb('#F6C744'));
 }
 
-/** Gingham picnic blanket with the journal on it. */
 export function drawBlanketAndBook(buf: PixelBuffer, x: number, y: number): void {
-  const red = rgb('#E58C8A');
-  const pale = rgb('#F7D6D4');
-  const white = rgb('#FFFFFF');
+  const red = cachedRgb('#E58C8A');
+  const pale = cachedRgb('#F7D6D4');
+  const white = cachedRgb('#FFFFFF');
   for (let j = 0; j < 12; j++) {
     for (let i = 0; i < 34; i++) {
       const px = x - 17 + i + Math.round(j * 0.4);
@@ -226,11 +199,11 @@ export function drawBlanketAndBook(buf: PixelBuffer, x: number, y: number): void
       buf.set(px, y - 6 + j, stripe ? red : checker ? pale : white);
     }
   }
-  const ink = rgb(INK);
+  const ink = cachedRgb(INK);
   buf.rect(x - 7, y - 9, 14, 9, ink);
-  buf.rect(x - 6, y - 8, 12, 7, rgb('#3F7D3A'));
-  buf.rect(x - 5, y - 7, 10, 5, rgb('#6FAE5B'));
-  buf.rect(x + 2, y - 9, 2, 12, rgb('#E58C8A'));
-  buf.set(x - 2, y - 5, rgb('#F6C744'));
-  buf.set(x - 3, y - 5, rgb('#F6C744'));
+  buf.rect(x - 6, y - 8, 12, 7, cachedRgb('#3F7D3A'));
+  buf.rect(x - 5, y - 7, 10, 5, cachedRgb('#6FAE5B'));
+  buf.rect(x + 2, y - 9, 2, 12, cachedRgb('#E58C8A'));
+  buf.set(x - 2, y - 5, cachedRgb('#F6C744'));
+  buf.set(x - 3, y - 5, cachedRgb('#F6C744'));
 }

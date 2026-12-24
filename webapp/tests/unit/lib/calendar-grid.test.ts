@@ -4,7 +4,6 @@ import { buildMonthGrid, formatMonthTitle, moodColor, moodSize } from '@/lib/cal
 
 describe('buildMonthGrid', () => {
   it('lays a month out in six Sunday-first weeks', () => {
-    // December 2026 starts on a Tuesday and has 31 days.
     const grid = buildMonthGrid('2026-12');
     expect(grid).toHaveLength(6);
     expect(grid.every((week) => week.length === 7)).toBe(true);
@@ -22,7 +21,7 @@ describe('buildMonthGrid', () => {
   });
 
   it('handles a month that starts on Sunday and a leap February', () => {
-    expect(buildMonthGrid('2026-02')[0]?.[0]).toBe('2026-02-01'); // Feb 1 2026 is a Sunday
+    expect(buildMonthGrid('2026-02')[0]?.[0]).toBe('2026-02-01');
     expect(buildMonthGrid('2028-02').flat().filter(Boolean)).toHaveLength(29);
   });
 });

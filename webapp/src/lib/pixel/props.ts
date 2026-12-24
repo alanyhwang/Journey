@@ -1,13 +1,7 @@
-import { hexToRgb, type PixelBuffer, type Rgb } from './buffer';
-
-/**
- * Small meadow props for phase 7 (plan §3.8, §4.3): the sunshine jar, the toy basket and the
- * toys, as character grids like the animal sprites. `.` is transparent.
- */
+import { cachedRgb, type PixelBuffer } from './buffer';
 
 export type PropGrid = readonly string[];
 
-/** A mason jar of fireflies: k outline, d/l lid, g glass glow, y fireflies, w shine, b shade. */
 export const JAR: PropGrid = [
   '...kkkkkkk...',
   '...kdldldk...',
@@ -33,7 +27,6 @@ export const JAR_COLORS: Record<string, string> = {
   b: '#E8D79A',
 };
 
-/** A woven basket with a ball peeking out. */
 export const BASKET: PropGrid = [
   '....rrr.......',
   '...rrwrr..kk..',
@@ -82,20 +75,6 @@ export const TOYS: Record<ToyKind, { grid: PropGrid; colors: Record<string, stri
   },
 };
 
-const rgbCache = new Map<string, Rgb>();
-const rgb = (hex: string) => {
-  let c = rgbCache.get(hex);
-  if (!c) {
-    c = hexToRgb(hex);
-    rgbCache.set(hex, c);
-  }
-  return c;
-};
-
-/**
- * Draws a prop with its bottom at (x, bottom), centred on x. `recolor` can swap a pixel's
- * colour (e.g. make the jar's fireflies blink).
- */
 export function drawProp(
   buf: PixelBuffer,
   grid: PropGrid,
@@ -112,7 +91,7 @@ export function drawProp(
       const ch = row[i] as string;
       if (ch === '.') continue;
       const hex = recolor?.(ch, i, j) ?? colors[ch];
-      if (hex) buf.set(left + i, top + j, rgb(hex));
+      if (hex) buf.set(left + i, top + j, cachedRgb(hex));
     }
   });
 }
@@ -120,7 +99,3 @@ export function drawProp(
 export function propSize(grid: PropGrid): { w: number; h: number } {
   return { w: Math.max(...grid.map((r) => r.length)), h: grid.length };
 }
-
-/** Where the jar and the basket sit in the 360×225 scene. */
-export const JAR_SPOT = { x: 338, y: 206 }; // on the fallen log
-export const BASKET_SPOT = { x: 40, y: 219 }; // bottom-left corner (scene mode)

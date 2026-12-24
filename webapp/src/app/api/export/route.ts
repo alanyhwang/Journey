@@ -2,7 +2,6 @@ import { exportJournal, getCurrentUser, todayIn } from '@journey/backend';
 
 import { isCrossSite } from '@/lib/same-origin';
 
-/** Downloads the whole journal as one JSON file (plan §3.13): the in-app backup. */
 export async function GET(request: Request): Promise<Response> {
   if (isCrossSite(request)) return new Response('Forbidden', { status: 403 });
   const user = await getCurrentUser();

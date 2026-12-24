@@ -2,7 +2,6 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { resetTestDatabase } from './support/test-db';
 
-/** Phase 6: stickers, washi tape and pixel-pencil doodles on journal pages. */
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(() => resetTestDatabase());
 
@@ -27,7 +26,6 @@ async function centre(locator: Locator) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2, box };
 }
 
-/** Coloured (non-transparent) pixels in a page's doodle canvas. */
 async function inkedPixels(page: Page, side: 'left' | 'right'): Promise<number> {
   return layer(page, side)
     .locator('canvas[data-decoration="doodle"]')
@@ -62,16 +60,13 @@ test('sticks a sticker on, moves it to the other page and keeps it', async ({ pa
   await page.goto(`/journal/${day}`);
 
   await page.getByRole('button', { name: 'Decorate' }).click();
-  // The drawer takes the calendar's place.
   await expect(drawer(page)).toBeVisible();
   await expect(page.getByRole('grid')).toBeHidden();
 
-  // Click a sticker: it goes on the left page.
   await drawer(page).getByRole('button', { name: 'Add Orange cat sticker' }).click();
   const cat = layer(page, 'left').getByRole('button', { name: 'Orange cat sticker' });
   await expect(cat).toBeVisible();
 
-  // Drag one from the drawer onto the right page.
   await drawer(page).getByRole('radio', { name: 'Woodland' }).click();
   const owl = drawer(page).getByRole('button', { name: 'Add Owl sticker' });
   const from = await centre(owl);
@@ -83,7 +78,6 @@ test('sticks a sticker on, moves it to the other page and keeps it', async ({ pa
   await page.mouse.up();
   await expect(layer(page, 'right').getByRole('button', { name: 'Owl sticker' })).toBeVisible();
 
-  // Drag the cat across the spine onto the right page.
   const c = await centre(cat);
   await page.mouse.move(c.x, c.y);
   await page.mouse.down();
@@ -94,7 +88,6 @@ test('sticks a sticker on, moves it to the other page and keeps it', async ({ pa
   ).toBeVisible();
   await shot(page, 'decor-stickers');
 
-  // Keyboard: bigger and turned.
   const moved = layer(page, 'right').getByRole('button', { name: 'Orange cat sticker' });
   await moved.focus();
   await page.keyboard.press('=');
@@ -108,7 +101,6 @@ test('sticks a sticker on, moves it to the other page and keeps it', async ({ pa
   ).toBeVisible();
   await expect(layer(page, 'right').getByRole('button', { name: 'Owl sticker' })).toBeVisible();
 
-  // Remove the owl from the drawer's tools.
   await layer(page, 'right').getByRole('button', { name: 'Owl sticker' }).click();
   await drawer(page).getByRole('button', { name: 'Remove' }).click();
   await expect(layer(page, 'right').getByRole('button', { name: 'Owl sticker' })).toHaveCount(0);
@@ -148,7 +140,6 @@ test('doodles with the pixel pencil, undoes, erases and keeps the drawing', asyn
   await drawer(page).getByRole('button', { name: 'Redo' }).click();
   await expect.poll(() => inkedPixels(page, 'left')).toBe(drawn);
 
-  // Rub out the middle: the line splits, the rest stays.
   await drawer(page).getByRole('radio', { name: 'Eraser' }).click();
   const mid = box.x + box.width / 2;
   await page.mouse.move(mid, y - 10);
@@ -160,7 +151,6 @@ test('doodles with the pixel pencil, undoes, erases and keeps the drawing', asyn
   expect(erased).toBeGreaterThan(drawn / 2);
   await shot(page, 'decor-pencil');
 
-  // Saved shortly after drawing.
   await page.waitForTimeout(1200);
   await page.reload();
   await expect.poll(() => inkedPixels(page, 'left')).toBe(erased);
@@ -172,7 +162,6 @@ test('outside decorate mode the page works through the decorations', async ({ pa
   await expect(layer(page, 'right').locator('[data-decoration="sticker"]')).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Orange cat sticker' })).toHaveCount(0);
   await shot(page, 'decor-done');
-  // A sticker over the "+" button doesn't block it.
   await page
     .getByRole('region', { name: 'Gratitude' })
     .getByRole('button', { name: 'Add gratitude' })

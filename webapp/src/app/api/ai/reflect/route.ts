@@ -2,14 +2,6 @@ import { getCurrentUser, reflectOnMoment, type ReflectEvent } from '@journey/bac
 
 import { isCrossSite } from '@/lib/same-origin';
 
-/**
- * Step 4 of reframing (plan §5.2): streams Journey's reflection as newline-delimited JSON
- * events (`start`, `text`…, `done` — or `crisis` / `error`). A route handler rather than a
- * server action because it streams.
- *
- * There's no login (the app listens on localhost only), so guard against other websites
- * POSTing here from the user's browser: same-origin requests with a JSON body only.
- */
 export async function POST(request: Request): Promise<Response> {
   if (isCrossSite(request)) return new Response('Forbidden', { status: 403 });
   if (!request.headers.get('content-type')?.includes('application/json')) {
@@ -27,7 +19,6 @@ export async function POST(request: Request): Promise<Response> {
 
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
-      // The panel may close mid-stream (request aborted): stop writing quietly then.
       let open = true;
       const emit = (event: ReflectEvent) => {
         if (!open) return;

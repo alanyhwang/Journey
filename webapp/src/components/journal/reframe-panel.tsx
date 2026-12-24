@@ -1,66 +1,52 @@
 'use client';
 
-import { EMOTIONS, MAX_TEXT, THINKING_TRAPS, type EntryView } from '@journey/backend/shared';
-import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
+import { MAX_TEXT, type EntryView } from '@journey/backend/shared';
 
-import { saveReframeAction, type ActionState } from '@/app/actions/journal';
-import { useSunshine } from '@/components/delight/sunshine-jar';
+import { saveReframeAction } from '@/app/actions/journal';
 import { FlowerRating } from '@/components/ui/flower-rating';
 import { CloseIcon, CloudToSunIcon } from '@/components/ui/icons';
+import { EYEBROW } from '@/components/ui/text-styles';
 import { WoodenButton } from '@/components/ui/wooden-button';
+import { useModalDialog } from '@/hooks/use-modal-dialog';
 
 import { ReframeAssistant } from './ai/reframe-assistant';
+import { EmotionPicker } from './emotion-picker';
 import { TagInput } from './tags';
+import { TrapPicker } from './trap-picker';
+import { useEntryForm } from './use-entry-form';
+import { useReframeDraft } from './use-reframe-draft';
 
-const initial: ActionState = { ok: false };
-
-const field =
+const FIELD =
   'px-field w-full resize-none px-3 py-2 font-hand text-2xl leading-[24px] [field-sizing:content] placeholder:text-ink-soft/70';
 
-/**
- * Pop-out reframing panel (plan §5.1–5.2). Phase 1: a guided form without AI —
- * situation → feelings → thought → reframe → how it feels now. Phase 5 adds the AI steps.
- */
 export function ReframePanel({
-  open,
-  onClose,
   date,
   entry,
+  onClose,
 }: {
-  open: boolean;
-  onClose: () => void;
   date: string;
   entry?: EntryView;
+  onClose: () => void;
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const entryId = entry?.id;
-  const action = useMemo(
-    () => saveReframeAction.bind(null, entryId ? { entryId } : { date }),
-    [date, entryId],
+  const dialogRef = useModalDialog();
+  const { state, formAction, pending } = useEntryForm(
+    saveReframeAction,
+    entry ? { entryId: entry.id } : { date },
+    onClose,
   );
-  const [state, formAction, pending] = useActionState(action, initial);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
-
-  const sunshine = useSunshine();
-  useEffect(() => {
-    if (!state.ok) return;
-    if (state.lowMood) sunshine?.offer();
-    onClose();
-  }, [state, onClose, sunshine]);
-
-  const r = entry?.reframe;
-  const formRef = useRef<HTMLFormElement>(null);
-  // Controlled so a suggestion from Journey can be dropped in (then edited freely).
-  const [finalReframe, setFinalReframe] = useState(r?.finalReframe ?? '');
-  const finalRef = useRef<HTMLTextAreaElement>(null);
-  const [traps, setTraps] = useState<string[]>(r?.thinkingTraps ?? []);
-  const titleId = `reframe-title-${entryId ?? 'new'}`;
+  const saved = entry?.reframe;
+  const {
+    formRef,
+    finalReframeRef,
+    finalReframe,
+    setFinalReframe,
+    traps,
+    readMoment,
+    applySuggestion,
+    addTraps,
+    toggleTrap,
+  } = useReframeDraft(saved);
+  const titleId = `reframe-title-${entry?.id ?? 'new'}`;
 
   return (
     <dialog
@@ -93,9 +79,7 @@ export function ReframePanel({
         </header>
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold tracking-[0.12em] text-ink-soft uppercase">
-            1 · What happened?
-          </span>
+          <span className={EYEBROW}>1 · What happened?</span>
           <textarea
             name="situation"
             required
@@ -103,107 +87,53 @@ export function ReframePanel({
             defaultValue={entry?.body ?? ''}
             placeholder="Just the facts, like a camera would see it…"
             aria-invalid={Boolean(state.fieldErrors?.situation)}
-            className={`${field} min-h-[70px]`}
+            className={`${FIELD} min-h-[70px]`}
           />
         </label>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1.5 text-xs font-bold tracking-[0.12em] text-ink-soft uppercase">
-            2 · How did you feel?
-          </legend>
-          <div className="flex flex-wrap gap-1.5">
-            {EMOTIONS.map((emotion) => (
-              <label
-                data-sound="tick"
-                key={emotion}
-                className="px-frame px-frame-sm px-flat m-1 cursor-pointer bg-page px-3 py-0.5 font-bold capitalize select-none hover:bg-[#fff2cf] has-checked:bg-[#cfe0ef] has-checked:text-[#2f4a66] has-checked:[--ink:#3d6e9e] has-focus-visible:outline-3 has-focus-visible:outline-meadow"
-              >
-                <input
-                  type="checkbox"
-                  name="emotions"
-                  value={emotion}
-                  defaultChecked={r?.emotions.includes(emotion)}
-                  className="sr-only"
-                />
-                {emotion}
-              </label>
-            ))}
-          </div>
+          <legend className={`mb-1.5 ${EYEBROW}`}>2 · How did you feel?</legend>
+          <EmotionPicker defaultSelected={saved?.emotions ?? []} />
           <FlowerRating
             label="Mood right then"
             name="moodBefore"
-            defaultValue={r?.moodBefore ?? null}
+            defaultValue={saved?.moodBefore ?? null}
             size={32}
           />
         </fieldset>
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold tracking-[0.12em] text-ink-soft uppercase">
-            3 · What went through your mind?
-          </span>
+          <span className={EYEBROW}>3 · What went through your mind?</span>
           <textarea
             name="automaticThought"
             maxLength={MAX_TEXT}
-            defaultValue={r?.automaticThought ?? ''}
+            defaultValue={saved?.automaticThought ?? ''}
             placeholder="The thought that showed up, word for word…"
-            className={`${field} min-h-[60px]`}
+            className={`${FIELD} min-h-[60px]`}
           />
         </label>
 
         <ReframeAssistant
-          formRef={formRef}
-          saved={r}
-          onUseReframe={(text) => {
-            setFinalReframe(text);
-            finalRef.current?.focus();
-          }}
-          onTraps={(found) => setTraps((current) => [...new Set([...current, ...found])])}
+          saved={saved}
+          readMoment={readMoment}
+          onUseReframe={applySuggestion}
+          onTrapsFound={addTraps}
         />
 
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1 text-xs font-bold tracking-[0.12em] text-ink-soft uppercase">
-            Thinking traps you noticed <span className="font-normal normal-case">(optional)</span>
-          </legend>
-          <div className="flex flex-wrap gap-1">
-            {THINKING_TRAPS.map((trap) => (
-              <label
-                data-sound="tick"
-                key={trap.id}
-                title={trap.hint}
-                className="px-frame px-frame-sm px-flat m-1 cursor-pointer bg-page px-2 py-0.5 text-sm font-bold select-none hover:bg-[#fff2cf] has-checked:bg-[#efe3c8] has-focus-visible:outline-3 has-focus-visible:outline-meadow"
-              >
-                <input
-                  type="checkbox"
-                  name="thinkingTraps"
-                  value={trap.id}
-                  checked={traps.includes(trap.id)}
-                  onChange={(e) =>
-                    setTraps((current) =>
-                      e.target.checked
-                        ? [...current, trap.id]
-                        : current.filter((t) => t !== trap.id),
-                    )
-                  }
-                  className="sr-only"
-                />
-                {trap.name}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <TrapPicker selected={traps} onToggle={toggleTrap} />
 
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-bold tracking-[0.12em] text-meadow uppercase">
             4 · A kinder, more balanced way to see it
           </span>
           <textarea
-            ref={finalRef}
+            ref={finalReframeRef}
             name="finalReframe"
             maxLength={MAX_TEXT}
             value={finalReframe}
             onChange={(e) => setFinalReframe(e.target.value)}
             placeholder="What would you tell a friend in this situation?"
-            className={`${field} min-h-[70px]`}
+            className={`${FIELD} min-h-[70px]`}
           />
           <span className="text-sm text-ink-soft">
             Not ready yet? Leave this empty and it saves as a draft.
@@ -213,7 +143,7 @@ export function ReframePanel({
         <FlowerRating
           label="5 · How do you feel now?"
           name="moodAfter"
-          defaultValue={r?.moodAfter ?? null}
+          defaultValue={saved?.moodAfter ?? null}
           size={32}
         />
 

@@ -2,7 +2,6 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { resetTestDatabase } from './support/test-db';
 
-/** Phase 1 journal flows, end to end (plan §10 phase 1). Runs serially on one test database. */
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(() => resetTestDatabase());
 
@@ -27,7 +26,6 @@ test('adds, edits, deletes and undoes a gratitude entry', async ({ page }) => {
   await page.goto(`/journal/${todayUtc()}`);
   const left = gratitudePage(page);
 
-  // Add with a 4-flower mood.
   await left.getByRole('button', { name: 'Add gratitude' }).click();
   await left
     .getByPlaceholder('Something small that made you smile…')
@@ -37,17 +35,14 @@ test('adds, edits, deletes and undoes a gratitude entry', async ({ page }) => {
   await expect(left.getByText('Warm soup on a rainy day')).toBeVisible();
   await expect(left.getByRole('img', { name: 'Mood 4 of 5 flowers' })).toBeVisible();
 
-  // Edit.
   await left.getByRole('button', { name: 'Edit gratitude' }).click();
   await left.locator('textarea[name="body"]').fill('Warm tomato soup on a rainy day');
   await left.getByRole('button', { name: 'Save' }).click();
   await expect(left.getByText('Warm tomato soup on a rainy day')).toBeVisible();
 
-  // Delete → undo brings it back.
   await left.getByRole('button', { name: 'Delete gratitude' }).click();
   await left.getByRole('button', { name: 'Yes' }).click();
   await expect(left.getByText('Warm tomato soup on a rainy day')).toHaveCount(0);
-  // The undo toast (filtered by text: Next's dev indicator is a status element too).
   await expect(page.getByRole('status').filter({ hasText: 'Gratitude deleted.' })).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(left.getByText('Warm tomato soup on a rainy day')).toBeVisible();
@@ -59,7 +54,6 @@ test('shows validation errors instead of saving an empty entry', async ({ page }
   await left.getByRole('button', { name: 'Add gratitude' }).click();
   const box = left.getByPlaceholder('Something small that made you smile…');
   await box.fill('   ');
-  // Bypass the browser's `required` check to exercise server-side validation.
   await box.evaluate((el) => el.removeAttribute('required'));
   await left.getByRole('button', { name: 'Save' }).click();
   await expect(left.getByRole('alert')).toContainText('can’t be empty');
@@ -89,7 +83,6 @@ test('saves a reframe as a draft, then completes it', async ({ page }) => {
   await expect(right.getByText('Draft')).toBeVisible();
   await expect(right.getByText('My presentation got cut short')).toBeVisible();
 
-  // Re-open and finish it.
   await right.getByRole('button', { name: /Open reframe: My presentation/ }).click();
   const edit = page.getByRole('dialog', { name: 'Your reframe' });
   await expect(edit.locator('textarea[name="situation"]')).toHaveValue(
@@ -123,13 +116,11 @@ test('backfills a past date and flips between written days', async ({ page }) =>
   await left.getByRole('button', { name: 'Save' }).click();
   await expect(left.getByText('A long phone call with Mum')).toBeVisible();
 
-  // From today, "previous written day" leads back to the backfilled page.
   await page.goto(`/journal/${todayUtc()}`);
   await page.getByRole('link', { name: /Previous written day/ }).click();
   await expect(page).toHaveURL(`/journal/${past}`);
   await expect(gratitudePage(page).getByText('A long phone call with Mum')).toBeVisible();
 
-  // …and "Today" brings us back.
   await page.getByRole('link', { name: 'Today', exact: true }).click();
   await expect(page).toHaveURL(`/journal/${todayUtc()}`);
 });

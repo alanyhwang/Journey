@@ -1,22 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, type KeyboardEvent } from 'react';
 
 import { CloseIcon } from '@/components/ui/icons';
+import { EYEBROW } from '@/components/ui/text-styles';
 
-/**
- * Tags (plan §3.10): chips on entries that open a search for the tag, and a chip input for
- * the entry forms. `#hashtags` typed in the text become tags too (on the server).
- */
-
-const MAX_TAGS = 12;
-
-/** Same rule as the server: lowercase, no #, letters/digits/_/- only, up to 30. */
-export function normaliseTag(raw: string): string | null {
-  const name = raw.trim().replace(/^#+/, '').toLowerCase();
-  return name && name.length <= 30 && /^[\p{L}\p{N}_-]+$/u.test(name) ? name : null;
-}
+import { useTagInput } from './use-tag-input';
 
 export function TagChips({ tags, className = '' }: { tags: string[]; className?: string }) {
   if (tags.length === 0) return null;
@@ -38,7 +28,6 @@ export function TagChips({ tags, className = '' }: { tags: string[]; className?:
   );
 }
 
-/** Chips with an input: Enter, comma or space adds a tag; Backspace on empty removes one. */
 export function TagInput({
   name = 'tags',
   defaultValue = [],
@@ -46,32 +35,25 @@ export function TagInput({
   name?: string;
   defaultValue?: string[];
 }) {
-  const [tags, setTags] = useState(defaultValue);
-  const [draft, setDraft] = useState('');
+  const { tags, draft, setDraft, addDraft, removeTag, removeLastTag } = useTagInput(defaultValue);
   const id = useId();
 
-  const add = (raw: string) => {
-    const tag = normaliseTag(raw);
-    if (tag && !tags.includes(tag) && tags.length < MAX_TAGS) setTags([...tags, tag]);
-    setDraft('');
-  };
-
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' || e.key === ',' || e.key === ' ') {
-      if (draft.trim()) {
-        e.preventDefault();
-        add(draft);
-      } else if (e.key === 'Enter') {
-        e.preventDefault(); // don't submit the form from an empty tag box
-      }
-    } else if (e.key === 'Backspace' && !draft && tags.length > 0) {
-      setTags(tags.slice(0, -1));
+    const hasDraft = draft.trim() !== '';
+    const separates = e.key === 'Enter' || e.key === ',' || e.key === ' ';
+    if (separates && hasDraft) {
+      e.preventDefault();
+      addDraft();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+    } else if (e.key === 'Backspace' && !draft) {
+      removeLastTag();
     }
   };
 
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-xs font-bold tracking-[0.12em] text-ink-soft uppercase">
+      <label htmlFor={id} className={EYEBROW}>
         Tags <span className="font-normal normal-case">(or type #tag in your entry)</span>
       </label>
       <div className="px-field flex flex-wrap items-center gap-1 px-2 py-1">
@@ -85,7 +67,7 @@ export function TagInput({
               type="button"
               data-sound="tick"
               aria-label={`Remove tag ${tag}`}
-              onClick={() => setTags(tags.filter((t) => t !== tag))}
+              onClick={() => removeTag(tag)}
               className="cursor-pointer p-0.5 hover:bg-[#c9e0b5]"
             >
               <CloseIcon scale={1} />
@@ -98,7 +80,7 @@ export function TagInput({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKeyDown}
-          onBlur={() => draft.trim() && add(draft)}
+          onBlur={addDraft}
           placeholder={tags.length === 0 ? 'family, walks…' : ''}
           maxLength={31}
           className="min-w-24 flex-1 bg-transparent py-0.5 font-hand text-xl outline-none placeholder:text-ink-soft/60"
