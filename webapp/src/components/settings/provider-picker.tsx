@@ -29,7 +29,7 @@ export function ProviderPicker({
 }) {
   return (
     <fieldset disabled={disabled} className="flex flex-col gap-2 disabled:opacity-60">
-      <legend className={`${EYEBROW} mb-1`}>Where your reframes are sent</legend>
+      <legend className={`${EYEBROW} mb-1`}>Where your writing is sent</legend>
       <ProviderChoice
         id="env"
         checked={selection === 'env'}
