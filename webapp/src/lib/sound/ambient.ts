@@ -1,263 +1,102 @@
-import { getSoundEngine } from './engine';
+import { createReverbImpulse, playBass, playMusicBox, playPad } from './ambient-instruments';
+import {
+  BEATS_PER_CHORD,
+  chordAt,
+  MELODY_SCALE,
+  melodyDensity,
+  melodyIndexInChord,
+  nextMelodyIndex,
+} from './ambient-score';
+import { BackgroundSound } from './background-sound';
 
 const BPM = 66;
-const BEAT = 60 / BPM;
-const BEATS_PER_CHORD = 8;
+const BEAT_S = 60 / BPM;
 const LOOKAHEAD_S = 0.6;
-const TICK_MS = 120;
+const HALF_CHORD_BEAT = BEATS_PER_CHORD / 2;
+const FIFTH_SEMITONES = 7;
+const OFFBEAT_LIKELIHOOD = 0.55;
+const HUMAN_TIMING_SPREAD_S = 0.02;
+const SPARKLE_LIKELIHOOD = 0.035;
+const SPARKLE_NOTE_COUNT = 3;
 
-export const PROGRESSION: { name: string; pad: number[]; bass: number }[] = [
-  { name: 'Fmaj7', pad: [53, 57, 60, 64], bass: 41 },
-  { name: 'Em7', pad: [52, 55, 59, 62], bass: 40 },
-  { name: 'Dm7', pad: [50, 57, 60, 65], bass: 38 },
-  { name: 'Cmaj7', pad: [48, 55, 59, 64], bass: 36 },
-  { name: 'Am7', pad: [52, 55, 57, 60], bass: 45 },
-  { name: 'Dm7', pad: [50, 57, 60, 65], bass: 38 },
-  { name: 'G7sus4', pad: [55, 60, 62, 65], bass: 43 },
-  { name: 'Cmaj7', pad: [48, 55, 59, 64], bass: 36 },
-];
-
-export const MELODY_SCALE = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96];
-
-export const midiToFreq = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
-
-export function chordAt(beat: number) {
-  const index = Math.floor(beat / BEATS_PER_CHORD) % PROGRESSION.length;
-  return PROGRESSION[index]!;
-}
-
-export function nextMelodyIndex(previous: number, random: () => number): number {
-  const steps = [-2, -1, -1, 1, 1, 2, 0];
-  let next = previous + steps[Math.floor(random() * steps.length)]!;
-  if (next < 1) next = 2;
-  if (next > MELODY_SCALE.length - 3) next = MELODY_SCALE.length - 4;
-  return next;
-}
-
-export function melodyDensity(beat: number): number {
-  return 0.35 + 0.25 * Math.sin((beat / 48) * Math.PI * 2);
-}
-
-class AmbientMusic {
-  private ctx: AudioContext | null = null;
-  private output: GainNode | null = null;
-  private bus: GainNode | null = null;
-  private timer: ReturnType<typeof setInterval> | null = null;
+class AmbientMusic extends BackgroundSound {
+  private instruments: GainNode | null = null;
   private nextBeatTime = 0;
   private beat = 0;
-  private melody = 4;
-  private volume = 0.5;
-  private enabled = false;
-  private hidden = false;
+  private melodyIndex = 4;
 
   constructor() {
-    if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', () => {
-        this.hidden = document.visibilityState === 'hidden';
-        this.refresh();
-      });
-    }
+    super({ marker: 'ambient', loudness: 0.3, fadeInS: 3, fadeOutS: 1.5 });
   }
 
-  setEnabled(on: boolean): void {
-    this.enabled = on;
-    this.refresh();
-  }
-
-  setVolume(volume: number): void {
-    this.volume = Math.max(0, Math.min(1, volume));
-    if (this.ctx && this.output && this.timer) {
-      this.output.gain.setTargetAtTime(this.level(), this.ctx.currentTime, 0.3);
-    }
-  }
-
-  get playing(): boolean {
-    return this.timer !== null;
-  }
-
-  private level() {
-    return this.volume * 0.3;
-  }
-
-  private refresh() {
-    if (this.enabled && !this.hidden) this.start();
-    else this.stop();
-  }
-
-  private build(ctx: AudioContext) {
-    const output = ctx.createGain();
-    output.gain.value = 0;
-    output.connect(ctx.destination);
-
-    const bus = ctx.createGain();
-    const tone = ctx.createBiquadFilter();
-    tone.type = 'lowpass';
-    tone.frequency.value = 3200;
-    bus.connect(tone);
+  protected build(ctx: AudioContext, output: GainNode): void {
+    const instruments = ctx.createGain();
+    const mellowTone = ctx.createBiquadFilter();
+    mellowTone.type = 'lowpass';
+    mellowTone.frequency.value = 3200;
+    instruments.connect(mellowTone);
 
     const dry = ctx.createGain();
     dry.gain.value = 0.75;
     const wet = ctx.createGain();
     wet.gain.value = 0.45;
     const reverb = ctx.createConvolver();
-    reverb.buffer = impulse(ctx, 3.2);
-    tone.connect(dry).connect(output);
-    tone.connect(reverb).connect(wet).connect(output);
+    reverb.buffer = createReverbImpulse(ctx, 3.2);
+    mellowTone.connect(dry).connect(output);
+    mellowTone.connect(reverb).connect(wet).connect(output);
 
-    this.output = output;
-    this.bus = bus;
+    this.instruments = instruments;
   }
 
-  private start() {
-    if (this.timer) return;
-    const ctx = getSoundEngine().context();
-    if (!ctx) return;
-    if (this.ctx !== ctx) {
-      this.ctx = ctx;
-      this.build(ctx);
-    }
-    const output = this.output!;
-    const now = ctx.currentTime;
-    output.gain.cancelScheduledValues(now);
-    output.gain.setValueAtTime(output.gain.value, now);
-    output.gain.linearRampToValueAtTime(this.level(), now + 3);
-    this.beat = Math.ceil(this.beat / BEATS_PER_CHORD) * BEATS_PER_CHORD;
+  protected resetSchedule(now: number): void {
+    const nextChordStart = Math.ceil(this.beat / BEATS_PER_CHORD) * BEATS_PER_CHORD;
+    this.beat = nextChordStart;
     this.nextBeatTime = now + 0.1;
-    this.timer = setInterval(() => this.schedule(), TICK_MS);
-    this.schedule();
   }
 
-  private stop() {
-    if (!this.timer || !this.ctx || !this.output) return;
-    clearInterval(this.timer);
-    this.timer = null;
-    mark('off');
-    const now = this.ctx.currentTime;
-    this.output.gain.cancelScheduledValues(now);
-    this.output.gain.setValueAtTime(this.output.gain.value, now);
-    this.output.gain.linearRampToValueAtTime(0, now + 1.5);
-  }
-
-  private schedule() {
-    const ctx = this.ctx;
-    if (!ctx || ctx.state !== 'running') return;
-    mark('playing');
+  protected scheduleAhead(ctx: AudioContext): void {
+    if (!this.instruments) return;
     if (this.nextBeatTime < ctx.currentTime) this.nextBeatTime = ctx.currentTime + 0.05;
     while (this.nextBeatTime < ctx.currentTime + LOOKAHEAD_S) {
-      this.playBeat(this.beat, this.nextBeatTime);
+      this.playHarmony(ctx, this.instruments, this.beat, this.nextBeatTime);
+      this.playMelody(ctx, this.instruments, this.beat, this.nextBeatTime);
       this.beat++;
-      this.nextBeatTime += BEAT;
+      this.nextBeatTime += BEAT_S;
     }
   }
 
-  private playBeat(beat: number, t: number) {
-    const ctx = this.ctx!;
-    const bus = this.bus!;
+  private playHarmony(ctx: AudioContext, out: AudioNode, beat: number, t: number): void {
     const chord = chordAt(beat);
-    const inChord = beat % BEATS_PER_CHORD;
-
-    if (inChord === 0) {
-      pad(ctx, bus, t, chord.pad, BEAT * BEATS_PER_CHORD);
-      bassNote(ctx, bus, t, chord.bass, 0.16);
-    } else if (inChord === 4 && Math.random() < 0.6) {
-      bassNote(ctx, bus, t, chord.bass + 7, 0.08);
+    const beatInChord = beat % BEATS_PER_CHORD;
+    if (beatInChord === 0) {
+      playPad(ctx, out, t, chord.pad, BEAT_S * BEATS_PER_CHORD);
+      playBass(ctx, out, t, chord.bass, 0.16);
+    } else if (beatInChord === HALF_CHORD_BEAT && Math.random() < 0.6) {
+      playBass(ctx, out, t, chord.bass + FIFTH_SEMITONES, 0.08);
     }
+  }
 
+  private playMelody(ctx: AudioContext, out: AudioNode, beat: number, t: number): void {
     const density = melodyDensity(beat);
-    for (const half of [0, 0.5]) {
-      if (Math.random() > density * (half ? 0.55 : 1)) continue;
-      if (inChord === 0 && half === 0) {
-        const tones = MELODY_SCALE.map((m, i) => [m, i] as const).filter(([m]) =>
-          chord.pad.some((p) => (m - p) % 12 === 0),
-        );
-        const pick = tones[Math.floor(Math.random() * tones.length)];
-        if (pick) this.melody = pick[1];
-      } else {
-        this.melody = nextMelodyIndex(this.melody, Math.random);
-      }
-      const when = t + half * BEAT + (Math.random() - 0.5) * 0.02;
-      musicBox(ctx, bus, when, MELODY_SCALE[this.melody]!, 0.05 + Math.random() * 0.035);
+    const startsChord = beat % BEATS_PER_CHORD === 0;
+    for (const eighth of [0, 0.5]) {
+      const likelihood = eighth === 0 ? density : density * OFFBEAT_LIKELIHOOD;
+      if (Math.random() > likelihood) continue;
+      this.melodyIndex =
+        startsChord && eighth === 0
+          ? (melodyIndexInChord(chordAt(beat).pad, Math.random) ?? this.melodyIndex)
+          : nextMelodyIndex(this.melodyIndex, Math.random);
+      const humanized = t + eighth * BEAT_S + (Math.random() - 0.5) * HUMAN_TIMING_SPREAD_S;
+      const level = 0.05 + Math.random() * 0.035;
+      playMusicBox(ctx, out, humanized, MELODY_SCALE[this.melodyIndex]!, level);
     }
 
-    if (Math.random() < 0.035) {
-      const sparkle = MELODY_SCALE[MELODY_SCALE.length - 1 - Math.floor(Math.random() * 3)]!;
-      musicBox(ctx, bus, t + BEAT * 0.75, sparkle, 0.025);
+    if (Math.random() < SPARKLE_LIKELIHOOD) {
+      const fromTop = 1 + Math.floor(Math.random() * SPARKLE_NOTE_COUNT);
+      const sparkle = MELODY_SCALE[MELODY_SCALE.length - fromTop]!;
+      playMusicBox(ctx, out, t + BEAT_S * 0.75, sparkle, 0.025);
     }
   }
-}
-
-function mark(state: 'playing' | 'off') {
-  if (typeof document !== 'undefined') document.documentElement.dataset.ambient = state;
-}
-
-function pad(ctx: AudioContext, out: AudioNode, t: number, notes: number[], length: number) {
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.value = 900;
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0, t);
-  gain.gain.linearRampToValueAtTime(0.045, t + 2);
-  gain.gain.setValueAtTime(0.045, t + length - 0.5);
-  gain.gain.linearRampToValueAtTime(0, t + length + 2.5);
-  filter.connect(gain).connect(out);
-  for (const midi of notes) {
-    for (const detune of [-6, 6]) {
-      const osc = ctx.createOscillator();
-      osc.type = 'triangle';
-      osc.frequency.value = midiToFreq(midi);
-      osc.detune.value = detune;
-      osc.connect(filter);
-      osc.start(t);
-      osc.stop(t + length + 2.6);
-    }
-  }
-}
-
-function bassNote(ctx: AudioContext, out: AudioNode, t: number, midi: number, level: number) {
-  const osc = ctx.createOscillator();
-  osc.type = 'sine';
-  osc.frequency.value = midiToFreq(midi);
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.exponentialRampToValueAtTime(level, t + 0.06);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t + 3.5);
-  osc.connect(gain).connect(out);
-  osc.start(t);
-  osc.stop(t + 3.6);
-}
-
-function musicBox(ctx: AudioContext, out: AudioNode, t: number, midi: number, level: number) {
-  const freq = midiToFreq(midi);
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.exponentialRampToValueAtTime(level, t + 0.006);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
-  gain.connect(out);
-  for (const [ratio, amount] of [
-    [1, 1],
-    [4.01, 0.12],
-  ] as const) {
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.value = freq * ratio;
-    const partial = ctx.createGain();
-    partial.gain.value = amount;
-    osc.connect(partial).connect(gain);
-    osc.start(t);
-    osc.stop(t + 1.9);
-  }
-}
-
-function impulse(ctx: AudioContext, seconds: number): AudioBuffer {
-  const length = Math.floor(ctx.sampleRate * seconds);
-  const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
-  for (let channel = 0; channel < 2; channel++) {
-    const data = buffer.getChannelData(channel);
-    for (let i = 0; i < length; i++) {
-      data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 2.6;
-    }
-  }
-  return buffer;
 }
 
 let music: AmbientMusic | null = null;

@@ -4,10 +4,11 @@ import {
   chordAt,
   MELODY_SCALE,
   melodyDensity,
+  melodyIndexInChord,
   midiToFreq,
   nextMelodyIndex,
   PROGRESSION,
-} from '@/lib/sound/ambient';
+} from '@/lib/sound/ambient-score';
 
 describe('ambient music', () => {
   it('tunes to concert pitch', () => {
@@ -38,6 +39,15 @@ describe('ambient music', () => {
       expect(next).toBeLessThanOrEqual(MELODY_SCALE.length - 3);
       index = next;
     }
+  });
+
+  it('leans on a note of the new chord when the chord changes', () => {
+    const cMajor = [48, 52, 55];
+    for (const roll of [0, 0.3, 0.6, 0.99]) {
+      const index = melodyIndexInChord(cMajor, () => roll);
+      expect([0, 4, 7]).toContain(MELODY_SCALE[index!]! % 12);
+    }
+    expect(melodyIndexInChord([], () => 0)).toBeNull();
   });
 
   it('breathes between quiet and busier passages', () => {
