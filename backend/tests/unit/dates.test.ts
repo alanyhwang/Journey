@@ -52,7 +52,7 @@ describe('addDays / addMonths', () => {
 describe('isIsoDate', () => {
   it('accepts real calendar dates', () => {
     expect(isIsoDate('2026-12-07')).toBe(true);
-    expect(isIsoDate('2024-02-29')).toBe(true); // leap year
+    expect(isIsoDate('2024-02-29')).toBe(true);
   });
 
   it('rejects malformed or impossible dates', () => {
@@ -71,7 +71,6 @@ describe('isIsoDate', () => {
 });
 
 describe('todayIn', () => {
-  // 2026-12-07 03:30 UTC — still Dec 6 in Los Angeles, already Dec 7 in Tokyo.
   const instant = new Date('2026-12-07T03:30:00Z');
 
   it('uses the timezone’s calendar date', () => {

@@ -4,30 +4,23 @@ import { isIsoMonth, monthBounds, monthOf, todayIn, type IsoDate, type IsoMonth 
 import { getDb } from '../db';
 import { entries, entryTags, journalDays, monthlyRecaps, reframeDetails, tags } from '../db/schema';
 import { thinkingTrap } from '../ai/thinking-traps';
-import { JournalError } from './errors';
+import { JournalError } from '../errors';
 import { gardenFlowers, type GardenFlower } from './garden';
-import type { Owner } from './service';
+import type { Owner } from '../users/owner';
+import { averageToOneDecimal, moodLift } from './mood';
 import type { TagCount } from './tags';
-
-/**
- * The monthly recap (plan §3.9): "December so far…" while the month is on, "November in
- * review" after. Every number is computed on request — only the optional AI summary is
- * cached (monthly_recaps), with the entry count it covered so a refresh can be offered.
- */
 
 export interface RecapSummary {
   text: string;
   provider: string;
   model: string;
   generatedAt: string;
-  /** New entries were written since it was generated. */
   stale: boolean;
 }
 
 export interface MonthRecap {
   month: IsoMonth;
   today: IsoDate;
-  /** The month is still going (a live "so far" recap). */
   current: boolean;
   daysInMonth: number;
   daysWritten: number;
@@ -36,20 +29,20 @@ export interface MonthRecap {
   completeReframes: number;
   entryCount: number;
   averageMood: number | null;
-  /** Day-of-month → day mood, for the mood line. */
   moodLine: { day: number; mood: number }[];
   flowers: GardenFlower[];
   topTags: TagCount[];
-  /** Words that keep coming up in gratitude entries. */
   themes: string[];
   averageLift: number | null;
   topTraps: { id: string; name: string; count: number }[];
   summary: RecapSummary | null;
-  /** The month's first and last written days, and the next written day after it. */
   firstDate: IsoDate | null;
   lastDate: IsoDate | null;
   nextDate: IsoDate | null;
 }
+
+const MAX_TOP_TAGS = 6;
+const MAX_TOP_TRAPS = 3;
 
 const STOPWORDS = new Set(
   `a about above after again all also am an and any are as at be because been before being
@@ -65,23 +58,32 @@ const STOPWORDS = new Set(
     .filter(Boolean),
 );
 
-/** Words that come up in more than one gratitude entry (or the most common ones, if few). */
-export function gratitudeThemes(texts: string[], limit = 6): string[] {
-  const counts = new Map<string, number>();
-  for (const text of texts) {
-    const words = new Set(
-      (text.toLowerCase().match(/[\p{L}']+/gu) ?? [])
-        .map((w) => w.replace(/'s$|’s$/, '').replace(/^'+|'+$/g, ''))
-        .filter((w) => w.length >= 3 && !STOPWORDS.has(w)),
-    );
-    for (const w of words) counts.set(w, (counts.get(w) ?? 0) + 1);
-  }
-  const ranked = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  const repeated = ranked.filter(([, n]) => n >= 2);
-  return (repeated.length >= 3 ? repeated : ranked).slice(0, limit).map(([w]) => w);
+const MIN_THEME_LENGTH = 3;
+const MIN_REPEATED_THEMES = 3;
+
+function meaningfulWords(text: string): Set<string> {
+  const words = text.toLowerCase().match(/[\p{L}']+/gu) ?? [];
+  const bareWords = words.map((word) => word.replace(/'s$|’s$/, '').replace(/^'+|'+$/g, ''));
+  return new Set(
+    bareWords.filter((word) => word.length >= MIN_THEME_LENGTH && !STOPWORDS.has(word)),
+  );
 }
 
-const round1 = (n: number) => Math.round(n * 10) / 10;
+function countOccurrences<T>(values: Iterable<T>): Map<T, number> {
+  const counts = new Map<T, number>();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return counts;
+}
+
+export function gratitudeThemes(texts: string[], limit = 6): string[] {
+  const entriesMentioning = countOccurrences(texts.flatMap((text) => [...meaningfulWords(text)]));
+  const ranked = [...entriesMentioning].sort(
+    ([wordA, countA], [wordB, countB]) => countB - countA || wordA.localeCompare(wordB),
+  );
+  const repeated = ranked.filter(([, mentions]) => mentions >= 2);
+  const themes = repeated.length >= MIN_REPEATED_THEMES ? repeated : ranked;
+  return themes.slice(0, limit).map(([word]) => word);
+}
 
 export function assertRecapMonth(month: string, today: IsoDate): asserts month is IsoMonth {
   if (!isIsoMonth(month)) throw new JournalError('invalid_date', 'That isn’t a valid month.');
@@ -90,7 +92,6 @@ export function assertRecapMonth(month: string, today: IsoDate): asserts month i
   }
 }
 
-/** Everything written in a month, for the recap and its AI summary. */
 export async function monthEntries(owner: Owner, month: IsoMonth) {
   const { first, last } = monthBounds(month);
   return getDb()
@@ -120,101 +121,117 @@ export async function monthEntries(owner: Owner, month: IsoMonth) {
     .orderBy(asc(journalDays.date), asc(entries.type), asc(entries.position));
 }
 
+async function findTopTags(owner: Owner, month: IsoMonth): Promise<TagCount[]> {
+  const { first, last } = monthBounds(month);
+  return getDb()
+    .select({ name: tags.name, count: count() })
+    .from(entryTags)
+    .innerJoin(tags, eq(tags.id, entryTags.tagId))
+    .innerJoin(entries, eq(entries.id, entryTags.entryId))
+    .innerJoin(journalDays, eq(journalDays.id, entries.journalDayId))
+    .where(
+      and(
+        eq(journalDays.userId, owner.id),
+        gte(journalDays.date, first),
+        lte(journalDays.date, last),
+      ),
+    )
+    .groupBy(tags.name)
+    .orderBy(sql`count(*) desc`, asc(tags.name))
+    .limit(MAX_TOP_TAGS);
+}
+
+async function findNextWrittenDate(
+  owner: Owner,
+  after: IsoDate,
+  today: IsoDate,
+): Promise<IsoDate | null> {
+  const [next] = await getDb()
+    .select({ date: min(journalDays.date) })
+    .from(journalDays)
+    .where(
+      and(
+        eq(journalDays.userId, owner.id),
+        gt(journalDays.date, after),
+        lte(journalDays.date, today),
+      ),
+    );
+  return next?.date ?? null;
+}
+
+async function findCachedSummary(owner: Owner, month: IsoMonth) {
+  const [cached] = await getDb()
+    .select()
+    .from(monthlyRecaps)
+    .where(and(eq(monthlyRecaps.userId, owner.id), eq(monthlyRecaps.yearMonth, month)));
+  return cached ?? null;
+}
+
+function rankTraps(trapIds: string[]): MonthRecap['topTraps'] {
+  return [...countOccurrences(trapIds)]
+    .sort(([, countA], [, countB]) => countB - countA)
+    .slice(0, MAX_TOP_TRAPS)
+    .map(([id, trapCount]) => ({ id, name: thinkingTrap(id)?.name ?? id, count: trapCount }));
+}
+
+const dayOfMonth = (date: IsoDate) => Number(date.slice(8, 10));
+
 export async function getMonthRecap(owner: Owner, month: string): Promise<MonthRecap> {
   const today = todayIn(owner.timezone);
   assertRecapMonth(month, today);
   const { first, last } = monthBounds(month);
-  const db = getDb();
 
-  const [rows, flowers, tagRows, [next], [cached]] = await Promise.all([
+  const [written, flowers, topTags, nextDate, cachedSummary] = await Promise.all([
     monthEntries(owner, month),
     gardenFlowers(owner, { from: first, to: last }),
-    db
-      .select({ name: tags.name, count: count() })
-      .from(entryTags)
-      .innerJoin(tags, eq(tags.id, entryTags.tagId))
-      .innerJoin(entries, eq(entries.id, entryTags.entryId))
-      .innerJoin(journalDays, eq(journalDays.id, entries.journalDayId))
-      .where(
-        and(
-          eq(journalDays.userId, owner.id),
-          gte(journalDays.date, first),
-          lte(journalDays.date, last),
-        ),
-      )
-      .groupBy(tags.name)
-      .orderBy(sql`count(*) desc`, asc(tags.name))
-      .limit(6),
-    db
-      .select({ date: min(journalDays.date) })
-      .from(journalDays)
-      .where(
-        and(
-          eq(journalDays.userId, owner.id),
-          gt(journalDays.date, last),
-          lte(journalDays.date, today),
-        ),
-      ),
-    db
-      .select()
-      .from(monthlyRecaps)
-      .where(and(eq(monthlyRecaps.userId, owner.id), eq(monthlyRecaps.yearMonth, month))),
+    findTopTags(owner, month),
+    findNextWrittenDate(owner, last, today),
+    findCachedSummary(owner, month),
   ]);
 
-  const gratitude = rows.filter((r) => r.type === 'gratitude');
-  const reframes = rows.filter((r) => r.type === 'reframe');
-  const lifts = reframes
-    .filter((r) => r.moodBefore !== null && r.moodAfter !== null)
-    .map((r) => r.moodAfter! - r.moodBefore!);
-  const moods = flowers.filter((f) => f.mood !== null).map((f) => f.mood!);
-  const trapCounts = new Map<string, number>();
-  for (const r of reframes)
-    for (const t of r.traps ?? []) trapCounts.set(t, (trapCounts.get(t) ?? 0) + 1);
+  const gratitudes = written.filter((entry) => entry.type === 'gratitude');
+  const reframes = written.filter((entry) => entry.type === 'reframe');
+  const lifts = reframes.map(moodLift).filter((lift) => lift !== null);
+  const moodLine = flowers.flatMap(({ date, mood }) =>
+    mood === null ? [] : [{ day: dayOfMonth(date), mood }],
+  );
 
   return {
     month,
     today,
     current: month === monthOf(today),
-    daysInMonth: Number(last.slice(8, 10)),
+    daysInMonth: dayOfMonth(last),
     daysWritten: flowers.length,
-    gratitudeCount: gratitude.length,
+    gratitudeCount: gratitudes.length,
     reframeCount: reframes.length,
-    completeReframes: reframes.filter((r) => r.status === 'complete').length,
-    entryCount: rows.length,
-    averageMood: moods.length ? round1(moods.reduce((a, b) => a + b, 0) / moods.length) : null,
-    moodLine: flowers
-      .filter((f) => f.mood !== null)
-      .map((f) => ({ day: Number(f.date.slice(8, 10)), mood: f.mood! })),
+    completeReframes: reframes.filter((entry) => entry.status === 'complete').length,
+    entryCount: written.length,
+    averageMood: averageToOneDecimal(moodLine.map(({ mood }) => mood)),
+    moodLine,
     flowers,
-    topTags: tagRows.map((t) => ({ name: t.name, count: Number(t.count) })),
-    themes: gratitudeThemes(gratitude.map((g) => g.body)),
-    averageLift: lifts.length ? round1(lifts.reduce((a, b) => a + b, 0) / lifts.length) : null,
-    topTraps: [...trapCounts]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([id, n]) => ({ id, name: thinkingTrap(id)?.name ?? id, count: n })),
-    summary: cached
-      ? {
-          text: cached.aiSummary,
-          provider: cached.aiProvider,
-          model: cached.aiModel,
-          generatedAt: cached.generatedAt.toISOString(),
-          stale: rows.length > cached.entryCountAtGeneration,
-        }
-      : null,
+    topTags,
+    themes: gratitudeThemes(gratitudes.map((entry) => entry.body)),
+    averageLift: averageToOneDecimal(lifts),
+    topTraps: rankTraps(reframes.flatMap((entry) => entry.traps ?? [])),
+    summary: cachedSummary && {
+      text: cachedSummary.aiSummary,
+      provider: cachedSummary.aiProvider,
+      model: cachedSummary.aiModel,
+      generatedAt: cachedSummary.generatedAt.toISOString(),
+      stale: written.length > cachedSummary.entryCountAtGeneration,
+    },
     firstDate: flowers[0]?.date ?? null,
     lastDate: flowers.at(-1)?.date ?? null,
-    nextDate: next?.date ?? null,
+    nextDate,
   };
 }
 
-/** Keeps a freshly written AI summary for the month. */
 export async function saveRecapSummary(
   owner: Owner,
   month: IsoMonth,
   summary: { text: string; provider: string; model: string; entryCount: number },
 ): Promise<void> {
-  const values = {
+  const recap = {
     userId: owner.id,
     yearMonth: month,
     aiSummary: summary.text,
@@ -225,6 +242,6 @@ export async function saveRecapSummary(
   };
   await getDb()
     .insert(monthlyRecaps)
-    .values(values)
-    .onConflictDoUpdate({ target: [monthlyRecaps.userId, monthlyRecaps.yearMonth], set: values });
+    .values(recap)
+    .onConflictDoUpdate({ target: [monthlyRecaps.userId, monthlyRecaps.yearMonth], set: recap });
 }

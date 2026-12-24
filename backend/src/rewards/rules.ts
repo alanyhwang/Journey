@@ -1,11 +1,5 @@
 import type { StickerSlug } from '../decorations/catalog';
 
-/**
- * Sticker rewards (plan §3.8): gentle, never-revoked milestones, as data so they're easy to
- * tune. Each rule unlocks one sticker once a stat reaches `atLeast`. Client-safe.
- */
-
-/** Meadow and jar interactions that are counted (plan §4.3). */
 export const INTERACTIONS = [
   'pet_cat',
   'throw_ball',
@@ -18,9 +12,12 @@ export const INTERACTIONS = [
 ] as const;
 export type InteractionKind = (typeof INTERACTIONS)[number];
 
+export function isInteractionKind(kind: string): kind is InteractionKind {
+  return (INTERACTIONS as readonly string[]).includes(kind);
+}
+
 export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
 
-/** What the rules can look at. */
 export type RewardStat =
   | 'entries'
   | 'gratitude'
@@ -34,13 +31,10 @@ export interface RewardRule {
   id: string;
   sticker: StickerSlug;
   when: { stat: RewardStat; atLeast: number };
-  /** Shown under the locked sticker's silhouette in the drawer. */
   hint: string;
-  /** Shown when it unlocks. */
   note: string;
 }
 
-/** In the drawer from the very start. */
 export const STARTER_STICKERS: readonly StickerSlug[] = [
   'cat-tabby',
   'dog-shiba',
@@ -192,16 +186,14 @@ export const REWARD_RULES: readonly RewardRule[] = [
   },
 ];
 
-/** Meteorological season of a month (1–12), flipped for the southern hemisphere. */
 export function seasonOfMonth(month: number, hemisphere: 'northern' | 'southern'): Season {
-  const m = hemisphere === 'southern' ? ((month + 5) % 12) + 1 : month;
-  if (m === 12 || m <= 2) return 'winter';
-  if (m <= 5) return 'spring';
-  if (m <= 8) return 'summer';
+  const northernMonth = hemisphere === 'southern' ? ((month + 5) % 12) + 1 : month;
+  if (northernMonth === 12 || northernMonth <= 2) return 'winter';
+  if (northernMonth <= 5) return 'spring';
+  if (northernMonth <= 8) return 'summer';
   return 'autumn';
 }
 
-/** Which rules are met by these stats. */
 export function metRules(stats: Partial<Record<RewardStat, number>>): RewardRule[] {
-  return REWARD_RULES.filter((r) => (stats[r.when.stat] ?? 0) >= r.when.atLeast);
+  return REWARD_RULES.filter(({ when }) => (stats[when.stat] ?? 0) >= when.atLeast);
 }

@@ -1,19 +1,12 @@
 import type { z } from 'zod';
 
 export type JournalErrorCode =
-  | 'invalid_date'
-  | 'future_date'
-  | 'not_found'
-  | 'invalid_input'
-  /** Decorating a page that has no entries yet (phase 6). */
-  | 'blank_page';
+  'invalid_date' | 'future_date' | 'not_found' | 'invalid_input' | 'blank_page';
 
-/** An expected, user-facing failure. Anything else thrown by the journal service is a bug. */
 export class JournalError extends Error {
   constructor(
     readonly code: JournalErrorCode,
     message: string,
-    /** Per-field messages for form validation errors. */
     readonly fieldErrors: Record<string, string> = {},
   ) {
     super(message);

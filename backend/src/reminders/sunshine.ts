@@ -3,21 +3,15 @@ import { and, eq, gt, lt, or } from 'drizzle-orm';
 import { todayIn, type IsoDate } from '../dates';
 import { getDb } from '../db';
 import { entries, journalDays, reframeDetails, resurfaced } from '../db/schema';
-import type { Owner } from '../journal/service';
+import type { Owner } from '../users/owner';
+import { entryMood } from '../journal/mood';
 import { countInteraction } from '../rewards/service';
-
-/**
- * The sunshine jar (plan §3.8): pulls out a past gratitude entry or finished reframe as a
- * folded note. Happier entries come up more often; notes shown recently are skipped.
- */
 
 export interface SunshineNote {
   entryId: string;
   date: IsoDate;
   type: 'gratitude' | 'reframe';
-  /** The gratitude, or the reframe's situation. */
   text: string;
-  /** For reframes: the thought and the kinder way of seeing it. */
   reframe: { thought: string; reframe: string } | null;
   mood: number | null;
 }
@@ -27,51 +21,34 @@ export interface SunshineCandidate {
   mood: number | null;
 }
 
-/** Notes shown from the jar within this window aren't drawn again (if there's anything else). */
+const MIDDLING_MOOD = 2.5;
 const REPEAT_AFTER_MS = 14 * 24 * 60 * 60 * 1000;
 
-/** How likely a note is to come out: gently favours happier days; unrated counts as middling. */
 export function sunshineWeight(mood: number | null): number {
-  return (Math.min(5, Math.max(0, mood ?? 2.5)) + 1) ** 1.5;
+  const clampedMood = Math.min(5, Math.max(0, mood ?? MIDDLING_MOOD));
+  return (clampedMood + 1) ** 1.5;
 }
 
-/**
- * Picks a candidate, weighted by mood, skipping recently shown ones unless they're all that's
- * left. `random` is injectable for tests.
- */
 export function chooseSunshine<T extends SunshineCandidate>(
   candidates: T[],
   recentlyShown: ReadonlySet<string>,
   random: () => number = Math.random,
 ): T | null {
-  const fresh = candidates.filter((c) => !recentlyShown.has(c.entryId));
+  const fresh = candidates.filter(({ entryId }) => !recentlyShown.has(entryId));
   const pool = fresh.length > 0 ? fresh : candidates;
   if (pool.length === 0) return null;
-  const total = pool.reduce((sum, c) => sum + sunshineWeight(c.mood), 0);
-  let r = random() * total;
-  for (const c of pool) {
-    r -= sunshineWeight(c.mood);
-    if (r < 0) return c;
+  const totalWeight = pool.reduce((sum, candidate) => sum + sunshineWeight(candidate.mood), 0);
+  let remaining = random() * totalWeight;
+  for (const candidate of pool) {
+    remaining -= sunshineWeight(candidate.mood);
+    if (remaining < 0) return candidate;
   }
   return pool.at(-1) ?? null;
 }
 
-/** Opens the jar: picks, records and returns a note — or null for a journal with no past yet. */
-export async function openSunshineJar(owner: Owner): Promise<SunshineNote | null> {
-  const db = getDb();
-  const today = todayIn(owner.timezone);
-  const rows = await db
-    .select({
-      entryId: entries.id,
-      date: journalDays.date,
-      type: entries.type,
-      text: entries.body,
-      moodRating: entries.moodRating,
-      thought: reframeDetails.automaticThought,
-      reframe: reframeDetails.finalReframe,
-      moodAfter: reframeDetails.moodAfter,
-      moodBefore: reframeDetails.moodBefore,
-    })
+async function findPastNotes(owner: Owner, today: IsoDate): Promise<SunshineNote[]> {
+  const rows = await getDb()
+    .select({ date: journalDays.date, entry: entries, reframe: reframeDetails })
     .from(entries)
     .innerJoin(journalDays, eq(journalDays.id, entries.journalDayId))
     .leftJoin(reframeDetails, eq(reframeDetails.entryId, entries.id))
@@ -82,8 +59,21 @@ export async function openSunshineJar(owner: Owner): Promise<SunshineNote | null
         or(eq(entries.type, 'gratitude'), eq(reframeDetails.status, 'complete')),
       ),
     );
+  return rows.map(({ date, entry, reframe }) => ({
+    entryId: entry.id,
+    date,
+    type: entry.type,
+    text: entry.body,
+    reframe:
+      entry.type === 'reframe'
+        ? { thought: reframe?.automaticThought ?? '', reframe: reframe?.finalReframe ?? '' }
+        : null,
+    mood: entryMood({ type: entry.type, moodRating: entry.moodRating, reframe }),
+  }));
+}
 
-  const shown = await db
+async function findRecentlyDrawnIds(owner: Owner): Promise<Set<string>> {
+  const drawn = await getDb()
     .select({ entryId: resurfaced.entryId })
     .from(resurfaced)
     .where(
@@ -93,23 +83,17 @@ export async function openSunshineJar(owner: Owner): Promise<SunshineNote | null
         gt(resurfaced.shownAt, new Date(Date.now() - REPEAT_AFTER_MS)),
       ),
     );
+  return new Set(drawn.map(({ entryId }) => entryId));
+}
 
-  const candidates = rows.map((r) => ({
-    ...r,
-    mood: r.type === 'gratitude' ? r.moodRating : (r.moodAfter ?? r.moodBefore),
-  }));
-  const pick = chooseSunshine(candidates, new Set(shown.map((s) => s.entryId)));
+export async function openSunshineJar(owner: Owner): Promise<SunshineNote | null> {
+  const notes = await findPastNotes(owner, todayIn(owner.timezone));
+  const note = chooseSunshine(notes, await findRecentlyDrawnIds(owner));
   await countInteraction(owner, 'sunshine_jar');
-  if (!pick) return null;
+  if (!note) return null;
 
-  await db.insert(resurfaced).values({ userId: owner.id, entryId: pick.entryId, source: 'jar' });
-  return {
-    entryId: pick.entryId,
-    date: pick.date,
-    type: pick.type,
-    text: pick.text,
-    reframe:
-      pick.type === 'reframe' ? { thought: pick.thought ?? '', reframe: pick.reframe ?? '' } : null,
-    mood: pick.mood,
-  };
+  await getDb()
+    .insert(resurfaced)
+    .values({ userId: owner.id, entryId: note.entryId, source: 'jar' });
+  return note;
 }

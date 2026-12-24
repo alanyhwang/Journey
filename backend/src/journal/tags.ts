@@ -1,37 +1,29 @@
 import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { getDb, type Db } from '../db';
+import { getDb, type DbExecutor } from '../db';
 import { entries, entryTags, journalDays, tags } from '../db/schema';
-import type { Owner } from './service';
-
-/**
- * Tags (plan §3.10): typing `#family` in an entry tags it, and tags can also be added as
- * chips. Names are lowercased, so `#Family` and `#family` are one tag.
- */
-
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
-type Executor = Db | Tx;
+import type { Owner } from '../users/owner';
 
 export const MAX_TAG_LENGTH = 30;
 export const MAX_TAGS_PER_ENTRY = 12;
 
-const TAG_CHARS = /^[\p{L}\p{N}_-]+$/u;
+const TAG_CHARACTERS = /^[\p{L}\p{N}_-]+$/u;
 
-/** "#Family " → "family"; null when nothing usable is left. */
 export function normaliseTag(raw: string): string | null {
   const name = raw.trim().replace(/^#+/, '').toLowerCase();
-  if (!name || name.length > MAX_TAG_LENGTH || !TAG_CHARS.test(name)) return null;
+  if (!name || name.length > MAX_TAG_LENGTH || !TAG_CHARACTERS.test(name)) return null;
   return name;
 }
 
-/** `#hashtags` in a piece of writing (not inside words, e.g. not "C#" or URLs' #anchors). */
+const HASHTAG_NOT_INSIDE_WORD_OR_URL = /(^|[^\p{L}\p{N}_/&#])#([\p{L}\p{N}_-]{1,30})/gu;
+const CONTAINS_LETTER = /\p{L}/u;
+
 export function extractHashtags(text: string): string[] {
   const found: string[] = [];
-  for (const match of text.matchAll(/(^|[^\p{L}\p{N}_/&#])#([\p{L}\p{N}_-]{1,30})/gu)) {
+  for (const match of text.matchAll(HASHTAG_NOT_INSIDE_WORD_OR_URL)) {
     const name = normaliseTag(match[2] ?? '');
-    // A tag needs at least one letter, so "#1" (a ranking) isn't a tag.
-    if (name && /\p{L}/u.test(name)) found.push(name);
+    if (name && CONTAINS_LETTER.test(name)) found.push(name);
   }
   return found;
 }
@@ -41,7 +33,6 @@ export const tagListSchema = z
   .max(MAX_TAGS_PER_ENTRY * 2)
   .default([]);
 
-/** Chips plus hashtags from the entry's text, de-duplicated and capped. */
 export function tagsFor(chips: string[], ...texts: string[]): string[] {
   const all = [...chips.map(normaliseTag), ...texts.flatMap((t) => extractHashtags(t))].filter(
     (t): t is string => t !== null,
@@ -49,9 +40,8 @@ export function tagsFor(chips: string[], ...texts: string[]): string[] {
   return [...new Set(all)].slice(0, MAX_TAGS_PER_ENTRY);
 }
 
-/** Replaces an entry's tags (creating any new tag names for the owner). */
 export async function setEntryTags(
-  tx: Executor,
+  tx: DbExecutor,
   owner: Owner,
   entryId: string,
   names: string[],
@@ -72,21 +62,26 @@ export async function setEntryTags(
     .onConflictDoNothing();
 }
 
-/** Tag names per entry, alphabetical. */
 export async function tagsOfEntries(
-  tx: Executor,
+  tx: DbExecutor,
   entryIds: string[],
 ): Promise<Map<string, string[]>> {
-  const map = new Map<string, string[]>();
-  if (entryIds.length === 0) return map;
+  const namesByEntry = new Map<string, string[]>();
+  if (entryIds.length === 0) return namesByEntry;
   const rows = await tx
     .select({ entryId: entryTags.entryId, name: tags.name })
     .from(entryTags)
     .innerJoin(tags, eq(tags.id, entryTags.tagId))
     .where(inArray(entryTags.entryId, entryIds))
     .orderBy(asc(tags.name));
-  for (const r of rows) map.set(r.entryId, [...(map.get(r.entryId) ?? []), r.name]);
-  return map;
+  for (const { entryId, name } of rows) {
+    namesByEntry.set(entryId, [...(namesByEntry.get(entryId) ?? []), name]);
+  }
+  return namesByEntry;
+}
+
+export async function tagsOfEntry(tx: DbExecutor, entryId: string): Promise<string[]> {
+  return (await tagsOfEntries(tx, [entryId])).get(entryId) ?? [];
 }
 
 export interface TagCount {
@@ -94,7 +89,6 @@ export interface TagCount {
   count: number;
 }
 
-/** The owner's tags that are in use, most used first. */
 export async function listTags(owner: Owner): Promise<TagCount[]> {
   const rows = await getDb()
     .select({ name: tags.name, count: count(entryTags.entryId) })

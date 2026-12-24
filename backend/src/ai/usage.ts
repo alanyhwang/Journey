@@ -2,10 +2,10 @@ import { and, eq, sql } from 'drizzle-orm';
 
 import { monthOf, todayIn } from '../dates';
 import { getDb } from '../db';
-import { aiUsage, type User } from '../db/schema';
-import type { ProviderId, Usage } from './types';
-
-type Owner = Pick<User, 'id' | 'timezone'>;
+import { aiUsage } from '../db/schema';
+import type { Owner } from '../users/owner';
+import type { ProviderId } from './provider-id';
+import type { Usage } from './types';
 
 export interface MonthUsage {
   yearMonth: string;
@@ -16,7 +16,6 @@ export interface MonthUsage {
 
 const thisMonth = (owner: Owner) => monthOf(todayIn(owner.timezone));
 
-/** Adds one cloud request's tokens to this month's counter (plan §5.4 cost awareness). */
 export async function recordUsage(owner: Owner, provider: ProviderId, usage: Usage): Promise<void> {
   await getDb()
     .insert(aiUsage)
@@ -38,7 +37,6 @@ export async function recordUsage(owner: Owner, provider: ProviderId, usage: Usa
     });
 }
 
-/** Cloud tokens used this month (all cloud providers together). */
 export async function getMonthUsage(owner: Owner): Promise<MonthUsage> {
   const yearMonth = thisMonth(owner);
   const [row] = await getDb()

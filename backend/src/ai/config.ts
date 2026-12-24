@@ -1,33 +1,36 @@
 import type { Env } from '../env';
 import { isLocalUrl } from './local-url';
-import { isSecureLocal, reservedLocalAddress } from './secure-local';
-import type { ProviderId } from './types';
+import { isSecureLocal, isReservedForSecureLocal } from './secure-local';
+import type { ProviderId } from './provider-id';
 
-/** What .env says about one provider. API keys stay server-side, in memory only. */
 export interface ProviderConfig {
   id: ProviderId;
   label: string;
-  /** Has everything it needs in .env (it may still be unreachable). */
   configured: boolean;
-  /** Why it isn't configured, for the settings page. */
   missing: string | null;
   baseUrl: string | null;
   apiKey: string | null;
-  /** Default model from .env (local: blank = whatever the server serves first). */
   model: string | null;
   isLocal: boolean;
 }
 
-export const PROVIDER_IDS: readonly ProviderId[] = ['local', 'anthropic', 'openai'];
+function missingLocalSetting(env: Env): string | null {
+  const url = env.LOCAL_LLM_BASE_URL;
+  if (!url) return 'Set LOCAL_LLM_BASE_URL in .env';
+  if (!isReservedForSecureLocal(url)) return null;
+  if (!isSecureLocal(url)) return 'Use https://local.llm.home:8444/v1 for Secure Local AI.';
+  return env.LOCAL_LLM_API_KEY ? null : 'Set LOCAL_LLM_API_KEY in .env';
+}
+
+function missingOpenAiSetting(env: Env): string | null {
+  if (!env.OPENAI_API_KEY) return 'Add OPENAI_API_KEY to .env';
+  return env.OPENAI_MODEL ? null : 'Set OPENAI_MODEL in .env (a small, fast model)';
+}
 
 export function providerConfigs(env: Env): Record<ProviderId, ProviderConfig> {
   const localUrl = env.LOCAL_LLM_BASE_URL;
-  let localMissing: string | null = localUrl ? null : 'Set LOCAL_LLM_BASE_URL in .env';
-  if (reservedLocalAddress(localUrl)) {
-    if (!isSecureLocal(localUrl))
-      localMissing = 'Use https://local.llm.home:8444/v1 for Secure Local AI.';
-    else if (!env.LOCAL_LLM_API_KEY) localMissing = 'Set LOCAL_LLM_API_KEY in .env';
-  }
+  const localMissing = missingLocalSetting(env);
+  const openaiMissing = missingOpenAiSetting(env);
   const openaiUrl = env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1';
   return {
     local: {
@@ -53,12 +56,8 @@ export function providerConfigs(env: Env): Record<ProviderId, ProviderConfig> {
     openai: {
       id: 'openai',
       label: 'OpenAI',
-      configured: Boolean(env.OPENAI_API_KEY && env.OPENAI_MODEL),
-      missing: !env.OPENAI_API_KEY
-        ? 'Add OPENAI_API_KEY to .env'
-        : !env.OPENAI_MODEL
-          ? 'Set OPENAI_MODEL in .env (a small, fast model)'
-          : null,
+      configured: openaiMissing === null,
+      missing: openaiMissing,
       baseUrl: openaiUrl,
       apiKey: env.OPENAI_API_KEY ?? null,
       model: env.OPENAI_MODEL ?? null,

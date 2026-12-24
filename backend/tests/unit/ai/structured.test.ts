@@ -21,7 +21,6 @@ describe('extractJson', () => {
   });
 });
 
-/** A scripted provider: replies in order; records what it was asked. */
 function fakeProvider(replies: string[], supportsJsonSchema = false) {
   const asked: ChatRequest[] = [];
   const provider: LLMProvider = {
@@ -80,7 +79,7 @@ describe('generateJson (structured output with fallback, plan §5.4)', () => {
     const result = await generateJson(provider, request, options);
     expect(result.data).toEqual({ reframes: ['From the fallback'] });
     expect(asked).toHaveLength(1);
-    expect(result.usage).toEqual({ inputTokens: 6, outputTokens: 7 }); // native + prompted
+    expect(result.usage).toEqual({ inputTokens: 6, outputTokens: 7 });
   });
 });
 

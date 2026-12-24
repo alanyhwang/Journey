@@ -3,34 +3,34 @@ import type { ProviderConfig } from './config';
 import { OpenAiCompatibleProvider } from './openai-compatible';
 import type { LLMProvider } from './types';
 
-/** Providers are reused between requests (local servers' model lists are cached on them). */
-const cache = new Map<string, LLMProvider>();
+const DEFAULT_ANTHROPIC_MODEL = 'claude-haiku-5-5';
+const MAX_CACHED_PROVIDERS = 20;
 
-/** The adapter for a configured provider (plan §5.4), with an optional model override. */
-export function createProvider(config: ProviderConfig, model: string | null): LLMProvider {
-  const key = [config.id, config.baseUrl, config.apiKey, model ?? config.model].join('|');
-  const cached = cache.get(key);
+const providerCache = new Map<string, LLMProvider>();
+
+function buildProvider(config: ProviderConfig, model: string | null): LLMProvider {
+  if (config.id === 'anthropic') {
+    return new AnthropicProvider(config.apiKey ?? '', model ?? DEFAULT_ANTHROPIC_MODEL);
+  }
+  return new OpenAiCompatibleProvider({
+    id: config.id,
+    label: config.label,
+    baseUrl: config.baseUrl ?? '',
+    apiKey: config.apiKey,
+    model,
+    isLocal: config.isLocal,
+    supportsJsonSchema: config.id === 'openai',
+  });
+}
+
+export function createProvider(config: ProviderConfig, modelOverride: string | null): LLMProvider {
+  const model = modelOverride ?? config.model;
+  const cacheKey = [config.id, config.baseUrl, config.apiKey, model].join('|');
+  const cached = providerCache.get(cacheKey);
   if (cached) return cached;
 
-  let provider: LLMProvider;
-  if (config.id === 'anthropic') {
-    provider = new AnthropicProvider(
-      config.apiKey ?? '',
-      model ?? config.model ?? 'claude-haiku-5-5',
-    );
-  } else {
-    provider = new OpenAiCompatibleProvider({
-      id: config.id,
-      label: config.label,
-      baseUrl: config.baseUrl ?? '',
-      apiKey: config.apiKey,
-      model: model ?? config.model,
-      isLocal: config.isLocal,
-      // OpenAI has JSON-schema output; local servers vary, so they get prompt-for-JSON.
-      supportsJsonSchema: config.id === 'openai',
-    });
-  }
-  if (cache.size > 20) cache.clear();
-  cache.set(key, provider);
+  const provider = buildProvider(config, model);
+  if (providerCache.size > MAX_CACHED_PROVIDERS) providerCache.clear();
+  providerCache.set(cacheKey, provider);
   return provider;
 }

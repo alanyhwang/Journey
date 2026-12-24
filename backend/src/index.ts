@@ -1,8 +1,3 @@
-/**
- * Public API of @journey/backend — the server entry point the webapp imports.
- * Keep the database client and raw queries behind this boundary; expose services instead.
- * Client components must use `@journey/backend/shared` instead (pure helpers + types).
- */
 import 'server-only';
 
 export { getCurrentUser } from './auth/current-user';
@@ -12,13 +7,12 @@ export type { Settings, User } from './db/schema';
 export {
   createGratitudeEntry,
   createReframeEntry,
-  deleteEntry,
-  getJournalDay,
-  restoreEntry,
   updateGratitudeEntry,
   updateReframeEntry,
-} from './journal/service';
-export type { Owner } from './journal/service';
+} from './journal/entries';
+export { deleteEntry, restoreEntry } from './journal/deleted-entries';
+export { getJournalDay } from './journal/journal-day';
+export type { Owner } from './users/owner';
 export {
   addDecoration,
   removeDecoration,
@@ -26,8 +20,8 @@ export {
   updateDecoration,
 } from './decorations/service';
 export { getLastWritten, getMonthSummary } from './journal/calendar';
-export { JournalError, isJournalError } from './journal/errors';
-export type { JournalErrorCode } from './journal/errors';
+export { JournalError, isJournalError } from './errors';
+export type { JournalErrorCode } from './errors';
 
 export { pickHappyReminder } from './reminders/happy-reminder';
 export { openSunshineJar } from './reminders/sunshine';
@@ -36,24 +30,18 @@ export { checkRewards, countInteraction, getRewards, markRewardsSeen } from './r
 export { DEFAULT_PREFERENCES, getPreferences, updatePreferences } from './users/preferences';
 export { syncBrowserTimezone } from './users/timezone';
 
-// AI reframing (phase 5)
-export {
-  getAiStatus,
-  getCrisisResources,
-  reflectOnMoment,
-  suggestReframes,
-  summarizeMonth,
-  testAiConnection,
-} from './ai/service';
+export { getAiStatus, testAiConnection } from './ai/status';
+export { getCrisisResources } from './ai/crisis';
+export { reflectOnMoment, suggestReframes } from './ai/reframing';
+export { summarizeMonth } from './ai/month-summary';
 
-// Reflection & insight (phase 8)
 export { listTags } from './journal/tags';
 export { searchEntries } from './journal/search';
 export { getInsights } from './journal/insights';
 export { getMonthRecap } from './journal/recap';
 
-// Your data (phase 9)
-export { exportJournal, importJournal } from './data/backup';
+export { exportJournal } from './data/export-journal';
+export { importJournal } from './data/import-journal';
 export { getAiSettings, recordCloudConsent, updateAiSettings } from './ai/settings';
 export { isAiError } from './ai/types';
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { User } from '../../../src/db/schema';
-import { JournalError } from '../../../src/journal/errors';
+import { JournalError } from '../../../src/errors';
 import {
   DEFAULT_PREFERENCES,
   getPreferences,

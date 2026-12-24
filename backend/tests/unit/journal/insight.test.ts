@@ -98,7 +98,6 @@ describe('insights', () => {
       ],
       '2026-12-07',
     );
-    // Equal counts keep the catalog's order.
     expect(view.noticed.map((t) => [t.id, t.count])).toEqual([
       ['mind-reading', 3],
       ['catastrophising', 3],

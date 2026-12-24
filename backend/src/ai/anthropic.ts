@@ -13,10 +13,8 @@ import {
   type Usage,
 } from './types';
 
-/** Short, gentle replies: low effort keeps Haiku fast and cheap (plan §5.4). */
-const EFFORT = 'low' as const;
-/** Room for adaptive thinking plus a short reply; replies are kept short by the prompts. */
-const MAX_TOKENS = 8000;
+const REPLY_EFFORT = 'low' as const;
+const MAX_TOKENS_INCLUDING_THINKING = 8000;
 
 function usageOf(message: Anthropic.Message): Usage {
   return { inputTokens: message.usage.input_tokens, outputTokens: message.usage.output_tokens };
@@ -24,12 +22,11 @@ function usageOf(message: Anthropic.Message): Usage {
 
 function textOf(message: Anthropic.Message): string {
   return message.content
-    .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-    .map((b) => b.text)
+    .filter((block): block is Anthropic.TextBlock => block.type === 'text')
+    .map((block) => block.text)
     .join('');
 }
 
-/** SDK errors → gentle AiErrors (most specific first; never string-matched). */
 function toAiError(error: unknown, model: string): unknown {
   if (
     error instanceof Anthropic.AuthenticationError ||
@@ -52,11 +49,6 @@ function toAiError(error: unknown, model: string): unknown {
   return error;
 }
 
-/**
- * Anthropic adapter (plan §5.4): Claude via the official SDK. Default model
- * `claude-haiku-5-5` (fastest and cheapest Claude). Haiku has no server-side refusal
- * fallback, so a refusal comes back as `refused: true` and the panel shows a gentle note.
- */
 export class AnthropicProvider implements LLMProvider {
   readonly id = 'anthropic' as const;
   readonly isLocal = false;
@@ -79,10 +71,10 @@ export class AnthropicProvider implements LLMProvider {
       const stream = this.client.messages.stream(
         {
           model: this.modelId,
-          max_tokens: MAX_TOKENS,
+          max_tokens: MAX_TOKENS_INCLUDING_THINKING,
           system: request.system,
           messages: request.messages,
-          output_config: { effort: EFFORT },
+          output_config: { effort: REPLY_EFFORT },
         },
         { signal: request.signal },
       );
@@ -110,10 +102,10 @@ export class AnthropicProvider implements LLMProvider {
       const message = await this.client.messages.parse(
         {
           model: this.modelId,
-          max_tokens: MAX_TOKENS,
+          max_tokens: MAX_TOKENS_INCLUDING_THINKING,
           system: request.system,
           messages: request.messages,
-          output_config: { effort: EFFORT, format: zodOutputFormat(schema) },
+          output_config: { effort: REPLY_EFFORT, format: zodOutputFormat(schema) },
         },
         { signal: request.signal },
       );
@@ -126,16 +118,14 @@ export class AnthropicProvider implements LLMProvider {
         data: parsed?.success ? parsed.data : null,
       };
     } catch (error) {
-      // A reply the SDK couldn't parse isn't an API failure: report "no data" so the
-      // caller falls back to prompt-for-JSON with validation and one retry.
-      if (!(error instanceof Anthropic.AnthropicError)) {
+      const replyWasUnparseable = !(error instanceof Anthropic.AnthropicError);
+      if (replyWasUnparseable) {
         return { text: '', refused: false, usage: null, data: null };
       }
       throw toAiError(error, this.modelId);
     }
   }
 
-  /** Checks the key and model without spending tokens (Models API). */
   async testConnection(): Promise<ConnectionCheck> {
     try {
       const info = await this.client.models.retrieve(this.modelId);

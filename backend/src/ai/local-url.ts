@@ -1,33 +1,51 @@
-/**
- * Does this base URL point at the user's own machine or private network (plan §5.4)?
- * Local = localhost, host.docker.internal, loopback, private-network or Tailscale addresses; any
- * other URL counts as cloud: it shows the ☁️ badge and needs consent.
- */
-export function isLocalUrl(raw: string): boolean {
-  let host: string;
+const LOCAL_HOSTNAMES = new Set([
+  'localhost',
+  'host.docker.internal',
+  'gateway.docker.internal',
+  '::1',
+  '0.0.0.0',
+]);
+
+const LOOPBACK_SUFFIX = '.localhost';
+const MDNS_SUFFIX = '.local';
+const TAILSCALE_SUFFIX = '.ts.net';
+
+const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+const IPV6_UNIQUE_LOCAL = /^f[cd][0-9a-f]{2}:/;
+const IPV6_LINK_LOCAL_PREFIX = 'fe80:';
+
+function hostnameOf(url: string): string | null {
   try {
-    host = new URL(raw).hostname.toLowerCase();
+    const hostname = new URL(url).hostname.toLowerCase();
+    const withoutIpv6Brackets = hostname.replace(/^\[|\]$/g, '');
+    return withoutIpv6Brackets;
   } catch {
-    return false;
+    return null;
   }
-  host = host.replace(/^\[|\]$/g, ''); // IPv6 brackets
+}
 
-  if (host === 'localhost' || host.endsWith('.localhost')) return true;
-  if (host === 'host.docker.internal' || host === 'gateway.docker.internal') return true;
-  if (host.endsWith('.local')) return true; // mDNS on the LAN
-  if (host.endsWith('.ts.net')) return true; // Tailscale MagicDNS: your own devices
-  if (host === '::1' || host === '0.0.0.0') return true;
-  if (/^f[cd][0-9a-f]{2}:/.test(host) || host.startsWith('fe80:')) return true; // IPv6 ULA / link-local
+function isPrivateIpv4(host: string): boolean {
+  const octets = IPV4.exec(host);
+  if (!octets) return false;
+  const [first, second] = [Number(octets[1]), Number(octets[2])];
+  const isLoopback = first === 127;
+  const isPrivateNetwork =
+    first === 10 ||
+    (first === 192 && second === 168) ||
+    (first === 172 && second >= 16 && second <= 31);
+  const isLinkLocal = first === 169 && second === 254;
+  const isCarrierGradeNatUsedByTailscale = first === 100 && second >= 64 && second <= 127;
+  return isLoopback || isPrivateNetwork || isLinkLocal || isCarrierGradeNatUsedByTailscale;
+}
 
-  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
-  if (!v4) return false;
-  const [a, b] = [Number(v4[1]), Number(v4[2])];
+export function isLocalUrl(url: string): boolean {
+  const host = hostnameOf(url);
+  if (host === null) return false;
   return (
-    a === 127 ||
-    a === 10 ||
-    (a === 192 && b === 168) ||
-    (a === 172 && b >= 16 && b <= 31) ||
-    (a === 169 && b === 254) ||
-    (a === 100 && b >= 64 && b <= 127) // CGNAT, e.g. Tailscale
+    LOCAL_HOSTNAMES.has(host) ||
+    [LOOPBACK_SUFFIX, MDNS_SUFFIX, TAILSCALE_SUFFIX].some((suffix) => host.endsWith(suffix)) ||
+    IPV6_UNIQUE_LOCAL.test(host) ||
+    host.startsWith(IPV6_LINK_LOCAL_PREFIX) ||
+    isPrivateIpv4(host)
   );
 }

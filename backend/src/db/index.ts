@@ -5,18 +5,17 @@ import { getEnv } from '../env';
 import * as schema from './schema';
 
 export type Db = PostgresJsDatabase<typeof schema>;
+type Transaction = Parameters<Parameters<Db['transaction']>[0]>[0];
+export type DbExecutor = Db | Transaction;
 
-// Keep one pool across hot reloads in dev (each reload would otherwise open a new pool).
-const globalForDb = globalThis as unknown as { journeySql?: postgres.Sql; journeyDb?: Db };
+const globalReusedAcrossHotReloads = globalThis as unknown as { journeyDb?: Db };
 
-/** Lazily-created Drizzle client. Lazy so importing this module never needs DATABASE_URL. */
 export function getDb(): Db {
-  if (!globalForDb.journeyDb) {
+  if (!globalReusedAcrossHotReloads.journeyDb) {
     const sql = postgres(getEnv().DATABASE_URL, { max: 10 });
-    globalForDb.journeySql = sql;
-    globalForDb.journeyDb = drizzle(sql, { schema });
+    globalReusedAcrossHotReloads.journeyDb = drizzle(sql, { schema });
   }
-  return globalForDb.journeyDb;
+  return globalReusedAcrossHotReloads.journeyDb;
 }
 
 export { schema };

@@ -11,7 +11,7 @@ tests/
 
 - Name every test file `*.test.ts`. The folder decides which runner picks it up:
   `vitest.config.ts` covers `unit/`, `vitest.int.config.ts` covers `integration/`.
-- Import the code under test with relative paths into `src/` (e.g. `../../../src/journal/service`).
+- Import the code under test with relative paths into `src/` (e.g. `../../../src/journal/entries`).
 - Integration tests must only touch `journey_test`: use `resetDb()` / `createTestUser()` from
   `support/db.ts`. They refuse to run against a database without "test" in its name.
 - `support/prepare-test-db.ts` is shared with the webapp's e2e setup.

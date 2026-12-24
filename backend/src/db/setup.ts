@@ -4,12 +4,6 @@ import postgres from 'postgres';
 
 import { settings, users } from './schema';
 
-/**
- * Database start-up steps shared by the dev scripts (`pnpm db:migrate`, `pnpm db:seed`) and
- * the production image's start-up (prod-start.ts): apply migrations, then make sure the
- * single journal owner exists.
- */
-
 export async function applyMigrations(url: string, migrationsFolder: string): Promise<void> {
   const sql = postgres(url, { max: 1, onnotice: () => {} });
   try {
@@ -22,11 +16,9 @@ export async function applyMigrations(url: string, migrationsFolder: string): Pr
 function resolveTimezone(): string {
   const fromEnv = process.env.SEED_TIMEZONE?.trim();
   if (fromEnv) return fromEnv;
-  // Inside Docker this is usually UTC; the app follows the browser's timezone anyway.
   return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 }
 
-/** Creates the journal owner + settings if missing. Returns a line saying what happened. */
 export async function seedOwner(url: string): Promise<string> {
   const sql = postgres(url, { max: 1, onnotice: () => {} });
   const db = drizzle(sql);

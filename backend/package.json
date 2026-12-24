@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Journey server-side code: database, auth, services (and later the AI providers).",
+  "description": "Journey server-side code: database, auth, services and AI providers.",
   "exports": {
     ".": "./src/index.ts",
     "./shared": "./src/shared.ts"

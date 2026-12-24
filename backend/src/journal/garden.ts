@@ -3,23 +3,15 @@ import { and, asc, eq, gte, lte } from 'drizzle-orm';
 import { addMonthsToMonth, monthOf, todayIn, type IsoDate, type IsoMonth } from '../dates';
 import { getDb } from '../db';
 import { entries, journalDays, reframeDetails } from '../db/schema';
-import { dayMood, type MoodSource } from './mood';
-import type { Owner } from './service';
-
-/**
- * The mood garden (plan §3.7): every written day plants a flower, one bed per month. It only
- * ever grows — nothing wilts, and empty months simply rest.
- */
+import { dayMood } from './mood';
+import type { Owner } from '../users/owner';
 
 export interface GardenFlower {
   date: IsoDate;
-  /** Day mood 0–5, or null when nothing was rated. */
   mood: number | null;
-  /** Gratitude days grow sunflowers and daisies; reframe days a sprout that blooms once reframed. */
   kind: 'sunflower' | 'daisy' | 'sprout' | 'bloom';
   gratitudeCount: number;
   reframeCount: number;
-  /** The start of the day's first entry, for the hover note. */
   firstLine: string;
 }
 
@@ -31,32 +23,58 @@ export interface GardenBed {
 export interface GardenView {
   today: IsoDate;
   totalFlowers: number;
-  /** From the first written month to this month, newest first. */
   beds: GardenBed[];
 }
 
-const FIRST_LINE = 80;
+const MAX_FIRST_LINE_LENGTH = 80;
+const SUNFLOWER_MOOD = 4;
 
 function firstLine(text: string): string {
   const line = text.split('\n')[0]?.trim() ?? '';
-  return line.length > FIRST_LINE ? `${line.slice(0, FIRST_LINE - 1).trimEnd()}…` : line;
+  if (line.length <= MAX_FIRST_LINE_LENGTH) return line;
+  return `${line.slice(0, MAX_FIRST_LINE_LENGTH - 1).trimEnd()}…`;
 }
 
-/** Which flower a day grows. */
 export function flowerKind(
   day: { gratitude: number; reframes: number; completeReframes: number },
   mood: number | null,
 ): GardenFlower['kind'] {
   if (day.reframes > day.gratitude) return day.completeReframes > 0 ? 'bloom' : 'sprout';
-  return mood !== null && mood >= 4 ? 'sunflower' : 'daisy';
+  return mood !== null && mood >= SUNFLOWER_MOOD ? 'sunflower' : 'daisy';
 }
 
-/** One flower per written day, in date order (optionally only between two dates). */
+interface WrittenEntry {
+  type: 'gratitude' | 'reframe';
+  body: string;
+  moodRating: number | null;
+  moodBefore: number | null;
+  moodAfter: number | null;
+  status: 'draft' | 'complete' | null;
+}
+
+function growFlower(date: IsoDate, written: WrittenEntry[]): GardenFlower {
+  const reframes = written.filter((entry) => entry.type === 'reframe');
+  const counts = {
+    gratitude: written.length - reframes.length,
+    reframes: reframes.length,
+    completeReframes: reframes.filter((entry) => entry.status === 'complete').length,
+  };
+  const mood = dayMood(written.map((entry) => ({ ...entry, reframe: entry })));
+  return {
+    date,
+    mood,
+    kind: flowerKind(counts, mood),
+    gratitudeCount: counts.gratitude,
+    reframeCount: counts.reframes,
+    firstLine: firstLine(written[0]?.body ?? ''),
+  };
+}
+
 export async function gardenFlowers(
   owner: Owner,
   range?: { from: IsoDate; to: IsoDate },
 ): Promise<GardenFlower[]> {
-  const mine = eq(journalDays.userId, owner.id);
+  const ownedByWriter = eq(journalDays.userId, owner.id);
   const rows = await getDb()
     .select({
       date: journalDays.date,
@@ -71,69 +89,32 @@ export async function gardenFlowers(
     .innerJoin(entries, eq(entries.journalDayId, journalDays.id))
     .leftJoin(reframeDetails, eq(reframeDetails.entryId, entries.id))
     .where(
-      range ? and(mine, gte(journalDays.date, range.from), lte(journalDays.date, range.to)) : mine,
+      and(
+        ownedByWriter,
+        range && gte(journalDays.date, range.from),
+        range && lte(journalDays.date, range.to),
+      ),
     )
-    // Gratitude first, so the hover note starts with what made you glad.
     .orderBy(asc(journalDays.date), asc(entries.type), asc(entries.position));
 
-  const days = new Map<
-    IsoDate,
-    {
-      sources: MoodSource[];
-      gratitude: number;
-      reframes: number;
-      completeReframes: number;
-      first: string;
-    }
-  >();
-  for (const r of rows) {
-    const d = days.get(r.date) ?? {
-      sources: [],
-      gratitude: 0,
-      reframes: 0,
-      completeReframes: 0,
-      first: firstLine(r.body),
-    };
-    d.sources.push({
-      type: r.type,
-      moodRating: r.moodRating,
-      reframe: { moodBefore: r.moodBefore, moodAfter: r.moodAfter },
-    });
-    if (r.type === 'gratitude') d.gratitude++;
-    else {
-      d.reframes++;
-      if (r.status === 'complete') d.completeReframes++;
-    }
-    days.set(r.date, d);
-  }
-
-  return [...days].map(([date, d]) => {
-    const mood = dayMood(d.sources);
-    return {
-      date,
-      mood,
-      kind: flowerKind(d, mood),
-      gratitudeCount: d.gratitude,
-      reframeCount: d.reframes,
-      firstLine: d.first,
-    };
-  });
+  const entriesByDate = Map.groupBy(rows, (row) => row.date);
+  return [...entriesByDate].map(([date, written]) => growFlower(date, written));
 }
 
 export async function getGarden(owner: Owner): Promise<GardenView> {
   const today = todayIn(owner.timezone);
   const flowers = await gardenFlowers(owner);
-  const byMonth = new Map<IsoMonth, GardenFlower[]>();
-  for (const flower of flowers) {
-    const month = monthOf(flower.date);
-    byMonth.set(month, [...(byMonth.get(month) ?? []), flower]);
-  }
+  const flowersByMonth = Map.groupBy(flowers, (flower) => monthOf(flower.date));
 
   const beds: GardenBed[] = [];
-  const first = [...byMonth.keys()].sort()[0];
-  if (first) {
-    for (let m = monthOf(today); m >= first; m = addMonthsToMonth(m, -1)) {
-      beds.push({ month: m, flowers: byMonth.get(m) ?? [] });
+  const firstWrittenMonth = [...flowersByMonth.keys()].sort()[0];
+  if (firstWrittenMonth) {
+    for (
+      let month = monthOf(today);
+      month >= firstWrittenMonth;
+      month = addMonthsToMonth(month, -1)
+    ) {
+      beds.push({ month, flowers: flowersByMonth.get(month) ?? [] });
     }
   }
   return { today, totalFlowers: flowers.length, beds };

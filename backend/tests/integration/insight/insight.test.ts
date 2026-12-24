@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { summarizeMonth } from '../../../src/ai/service';
+import { summarizeMonth } from '../../../src/ai/month-summary';
 import { addDays, monthOf, todayIn } from '../../../src/dates';
 import type { User } from '../../../src/db/schema';
 import { getInsights } from '../../../src/journal/insights';
@@ -9,11 +9,10 @@ import { searchEntries } from '../../../src/journal/search';
 import {
   createGratitudeEntry,
   createReframeEntry,
-  deleteEntry,
-  getJournalDay,
-  restoreEntry,
   updateGratitudeEntry,
-} from '../../../src/journal/service';
+} from '../../../src/journal/entries';
+import { deleteEntry, restoreEntry } from '../../../src/journal/deleted-entries';
+import { getJournalDay } from '../../../src/journal/journal-day';
 import { listTags } from '../../../src/journal/tags';
 import { createTestUser, resetDb } from '../../support/db';
 import { MOCK_SUMMARY, startMockLlm, type MockLlm } from '../../support/mock-llm.mjs';
@@ -101,7 +100,6 @@ describe('search', () => {
     const tagged = await searchEntries(user, { tag: '#Cozy' });
     expect(tagged.results).toHaveLength(1);
     expect(tagged.results[0]!.tags).toEqual(['cozy']);
-    // Reframes use their "after" mood.
     expect((await searchEntries(user, { moodMin: 3 })).results).toHaveLength(2);
     expect(
       (await searchEntries(user, { from: addDays(today, -5), to: addDays(today, -2) })).results,
@@ -111,7 +109,7 @@ describe('search', () => {
   it('shows the latest entries when nothing is asked, and only the owner’s', async () => {
     const view = await searchEntries(user, {});
     expect(view.searched).toBe(false);
-    expect(view.results[0]!.type).toBe('reframe'); // newest first
+    expect(view.results[0]!.type).toBe('reframe');
     const stranger = await createTestUser('UTC');
     expect((await searchEntries(stranger, { q: 'cocoa' })).results).toEqual([]);
   });
