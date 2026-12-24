@@ -60,6 +60,16 @@ test('petting an animal makes it react with a heart', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('stroking a cat back and forth makes it purr with a heart', async ({ page }) => {
+  await page.goto(`/journal/${midApril()}`);
+  const cat = page.locator('[data-animal="siamese"]');
+  await expect(cat).toHaveCount(1);
+  const box = (await cat.boundingBox())!;
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  for (let i = 0; i < 12; i++) await page.mouse.move(middle.x + (i % 2 ? 12 : -12), middle.y);
+  await expect(cat.locator('.heart').first()).toBeAttached();
+});
+
 test('the meadow quiets down while you write, and wakes up after', async ({ page }) => {
   await page.goto(`/journal/${today()}`);
   await expect(page.getByRole('button', { name: /^Pet the / }).first()).toBeAttached();

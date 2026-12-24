@@ -156,6 +156,24 @@ test('doodles with the pixel pencil, undoes, erases and keeps the drawing', asyn
   await expect.poll(() => inkedPixels(page, 'left')).toBe(erased);
 });
 
+test('a sticker under a doodle can still be picked up', async ({ page }) => {
+  await page.goto(`/journal/${day}`);
+  await page.getByRole('button', { name: 'Decorate' }).click();
+  const cat = layer(page, 'right').getByRole('button', { name: 'Orange cat sticker' });
+  const { x, y } = await centre(cat);
+
+  await drawer(page).getByRole('tab', { name: 'Pencil' }).click();
+  await page.mouse.move(x - 60, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y, { steps: 10 });
+  await page.mouse.up();
+  await expect.poll(() => inkedPixels(page, 'right')).toBeGreaterThan(0);
+
+  await drawer(page).getByRole('tab', { name: 'Stickers' }).click();
+  await page.mouse.click(x, y);
+  await expect(cat).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('outside decorate mode the page works through the decorations', async ({ page }) => {
   await page.goto(`/journal/${day}`);
   await expect(page.getByRole('grid')).toBeVisible();
